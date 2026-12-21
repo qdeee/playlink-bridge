@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createHarness, jpeg, cmd, PARAMS } from './harness.mjs';
-import { createMemoryBackend } from '../../js/util/storage.js';
-import { createFakeClock, flush } from '../../js/util/clock.js';
-import { createReassembler, encodeChunks, parseTextFrame } from '../../js/net/frames.js';
+import { createMemoryBackend } from '../../../js/util/storage.js';
+import { createFakeClock, flush } from '../../../js/util/clock.js';
+import { createReassembler, encodeChunks, parseTextFrame } from '../../../js/net/frames.js';
 
 const START = 1_800_000_000_000;
 

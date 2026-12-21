@@ -20,7 +20,7 @@ export function mount(ctx, view) {
 
   const artUrl = assets && assets.url ? assets.url('ui.joker') : null;
   if (artUrl) art.appendChild(h('img', { class: 'joker-img', attrs: { src: artUrl, alt: '' } }));
-  else art.appendChild(icon('joker'));
+  else art.appendChild(icon('playing-card'));
   sound.play('GAIN_JOKER');
 
   function update(v) {

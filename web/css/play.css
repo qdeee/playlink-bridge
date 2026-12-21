@@ -1,5 +1,5 @@
-/* Play screens (U6): answer, draw, text, selfie, photo, mimic and their components.
-   Neutral style first; art (polaroid, text card, joker, sprites) is layered on
+/* Camera screens and the pieces play screens share: titles, round buttons,
+   pictures from the game. Neutral style first; art (photo frame, sprites) is layered on
    through the assets helpers (.has-art backgrounds set from JS).
    Ink rule: every light surface (paper card, pill, toggle, round button) sets
    an explicit dark ink from --play-ink-strong; text on the page background

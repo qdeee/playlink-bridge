@@ -6,37 +6,38 @@ import { SCREEN_MODULES, OVERLAY_MODULES, loadScreen, screenGame, clearRegistryC
 import {
   bodyDataset, topOverlay, shouldShowBadConnection, overlayStack, isSessionScreen, createApp, createDemoGame,
 } from '../../js/ui/app.js';
-import { EN as SHARED_EN } from '../../js/i18n/en.js';
-import { EN as THATSYOU_EN } from '../../js/games/thatsyou/texts.js';
+import { EN } from '../../js/i18n/en.js';
+import { GAMES } from '../../js/games/index.js';
 import { installFakeDom, findTestId, fire, tick } from './fakedom.mjs';
 
-// Section 5.6 of the contract.
-const EN = { ...SHARED_EN, ...THATSYOU_EN };
-const SCREEN_IDS = ['connect', 'joined', 'name', 'card', 'selfie', 'confirm', 'holding', 'quickdraw-holding',
-  'continue', 'joker', 'answer', 'draw', 'text', 'photo', 'mimic'];
-const U5_SCREENS = ['connect', 'joined', 'name', 'card', 'confirm', 'holding', 'quickdraw-holding', 'continue', 'joker'];
+const SHARED_SCREENS = ['connect', 'joined', 'name', 'selfie', 'holding', 'continue'];
 
 const i18n = { lang: 'en', locale: 'en-US', dir: 'ltr', t: (k, ...a) => (EN[k] ?? k).replace(/\{(\d)\}/g, (_, i) => String(a[i] ?? '')).replace(/\{n\}/g, '\n'), has: (k) => k in EN, addFallback() {} };
 const neutral = { mode: 'neutral', url: () => null, sprite: () => null, applySprite: () => false, backdrop: () => null, effectMap: () => null, logo: () => null, sound: () => null };
 const quietLog = { debug() {}, info() {}, warn() {}, error() {} };
 
-test('registry maps every screen id of the view machine', () => {
-  const own = Object.keys(SCREEN_MODULES).filter((id) => screenGame(id) !== 'kip');
-  assert.deepEqual(own.sort(), SCREEN_IDS.slice().sort());
-  for (const [id, p] of Object.entries(SCREEN_MODULES)) {
-    const game = screenGame(id);
-    assert.ok(p.startsWith(game ? `../games/${game}/screens/` : './screens/'), `${id}: ${p}`);
-    assert.match(p, /\/screens\/[a-z]+\.js$/);
-    assert.equal(game === 'kip', id.startsWith('kip-'), id);
+test('registry: the shared screens plus the screens of every game', () => {
+  const shared = Object.keys(SCREEN_MODULES).filter((id) => screenGame(id) === null);
+  assert.deepEqual(shared.sort(), SHARED_SCREENS.slice().sort());
+  for (const id of shared) assert.match(SCREEN_MODULES[id], /^\.\/screens\/[a-z]+\.js$/, id);
+  let own = 0;
+  for (const game of Object.values(GAMES)) {
+    for (const id of Object.keys(game.screens)) {
+      own++;
+      assert.equal(screenGame(id), game.id, id);
+      assert.match(SCREEN_MODULES[id], new RegExp(`^\\.\\./games/${game.id}/screens/[a-z]+\\.js$`), id);
+    }
   }
+  // no two games (or a game and the shared set) use the same screen id
+  assert.equal(Object.keys(SCREEN_MODULES).length, shared.length + own);
 });
 
 test('registry maps every overlay the page renders', () => {
   assert.deepEqual(Object.keys(OVERLAY_MODULES).sort(), ['bad-connection', 'leave', 'pause', 'popup', 'reconnecting']);
 });
 
-test('U5 screen and overlay modules exist and export mount and demos', async () => {
-  for (const id of U5_SCREENS) {
+test('every screen and overlay module exists and exports mount and demos', async () => {
+  for (const id of Object.keys(SCREEN_MODULES)) {
     const file = fileURLToPath(new URL(`../../js/ui/${SCREEN_MODULES[id]}`, import.meta.url));
     assert.ok(existsSync(file), file);
     const mod = await loadScreen(id);
@@ -54,8 +55,8 @@ test('registry rejects unknown ids and modules without mount, and retries after 
   await assert.rejects(loadScreen('nope'));
   let calls = 0;
   const bad = async () => { calls++; return {}; };
-  await assert.rejects(loadScreen('answer', bad));
-  await assert.rejects(loadScreen('answer', bad));
+  await assert.rejects(loadScreen('holding', bad));
+  await assert.rejects(loadScreen('holding', bad));
   assert.equal(calls, 2);
   clearRegistryCache();
 });
@@ -63,7 +64,7 @@ test('registry rejects unknown ids and modules without mount, and retries after 
 test('body dataset helper', () => {
   assert.deepEqual(bodyDataset(null, []), { screen: 'boot', variant: '', overlay: '' });
   assert.deepEqual(bodyDataset({ screen: 'holding', variant: 'look-at-tv' }, ['pause']), { screen: 'holding', variant: 'look-at-tv', overlay: 'pause' });
-  assert.deepEqual(bodyDataset({ screen: 'card', variant: undefined }, ['bad-connection', 'popup', 'leave']), { screen: 'card', variant: '', overlay: 'popup' });
+  assert.deepEqual(bodyDataset({ screen: 'name', variant: undefined }, ['bad-connection', 'popup', 'leave']), { screen: 'name', variant: '', overlay: 'popup' });
 });
 
 test('overlay priority', () => {
@@ -182,14 +183,14 @@ test('app shows the bad-connection indicator from link silence', async () => {
 test('a broken screen module only breaks its own screen', async () => {
   const document = installFakeDom();
   clearRegistryCache();
-  const game = createDemoGame({ view: { screen: 'answer', variant: 'texts', data: {} }, log: quietLog });
+  const game = createDemoGame({ view: { screen: 'name', variant: '', data: {} }, log: quietLog });
   const importer = async (path) => {
-    if (path.includes('answer')) throw new Error('boom');
+    if (path.includes('name')) throw new Error('boom');
     return import(new URL(`../../js/ui/${path.slice(2)}`, import.meta.url));
   };
   const app = createApp({ root: document.body, body: document.body, game, i18n, assets: neutral, log: quietLog, timers: fakeTimers(), importer });
   await app.start();
-  assert.equal(document.body.dataset.screen, 'answer');
+  assert.equal(document.body.dataset.screen, 'name');
   assert.ok(findTestId(document.body, 'screen-error'));
   game.view = { screen: 'joined', variant: '', data: {}, seq: 3 };
   game.emit('view', game.view);
@@ -207,12 +208,12 @@ test('the newest view wins when modules load out of order', async () => {
   let releaseSlow;
   const slow = new Promise((r) => { releaseSlow = r; });
   const importer = async (path) => {
-    if (path.includes('joker')) await slow;
+    if (path.includes('holding')) await slow;
     return import(new URL(`../../js/ui/${path.slice(2)}`, import.meta.url));
   };
   const app = createApp({ root: document.body, body: document.body, game, i18n, assets: neutral, log: quietLog, timers: fakeTimers(), importer });
   await app.start();
-  game.emit('view', { screen: 'joker', variant: '', data: { pre: 0, cur: 1 }, seq: 2 });
+  game.emit('view', { screen: 'holding', variant: 'general', data: {}, seq: 2 });
   game.emit('view', { screen: 'continue', variant: 'continue', data: {}, seq: 3 });
   await settle();
   releaseSlow();

@@ -98,7 +98,7 @@ export const EN = {
   'port.loadError': 'The page could not start',
   'port.loadErrorHelp': 'Reload the page. If this keeps happening, the page files are incomplete',
   'port.screenError': 'This screen could not be shown',
-  'port.otherUgc': 'Another player is choosing',
+  'port.otherChoosing': 'Another player is choosing',
   'port.wait': 'Please wait',
   'port.holdToStart': 'Press and hold to start',
   'port.start': 'START',

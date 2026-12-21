@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPhotoFlow, photoAction } from '../../js/ui/components/photo-flow.js';
+import { createPhotoFlow as rawFlow } from '../../js/ui/components/photo-flow.js';
+
+// the uses the screens make of the flow
+const MODES = {
+  selfie: { action: 'profilePhoto' },
+  topdrawer: { action: 'submitPhoto', announce: true },
+  quickdraw: { action: 'submitPhoto' },
+  mimic: { action: 'submitPhoto' },
+};
+const createPhotoFlow = (o) => rawFlow({ ...MODES[o.mode], ...o });
 
 function fakeActions() {
   const calls = [];
@@ -17,12 +26,8 @@ function capturer(usesFX = true) {
   return fn;
 }
 
-test('photoAction maps modes to game actions', () => {
-  assert.equal(photoAction('selfie'), 'profilePhoto');
-  assert.equal(photoAction('topdrawer'), 'submitPhoto');
-  assert.equal(photoAction('quickdraw'), 'submitPhoto');
-  assert.equal(photoAction('mimic'), 'submitPhoto');
-  assert.throws(() => photoAction('nope'));
+test('a flow needs the action that takes the photo', () => {
+  assert.throws(() => rawFlow({ mode: 'x', actions: {}, capture: async () => null }));
 });
 
 test('topdrawer: photoTaken at the shutter, submitPhoto on use', async () => {

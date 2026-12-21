@@ -10,6 +10,7 @@ export function mount(ctx, view) {
   const title = h('h1', { class: 'play-title', text: tr(i18n, 'TakePhotoTitle', 'TAKE A SELFIE') });
   const cam = createCameraView(ctx, {
     mode: 'selfie',
+    action: 'profilePhoto',
     facing: (view.data && view.data.facing) || 'user',
     placeholderName: profile.name || '',
   });

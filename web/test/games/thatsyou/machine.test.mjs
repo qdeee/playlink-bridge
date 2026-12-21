@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createHarness, jpeg, cmd } from '../../game/harness.mjs';
+import { createHarness, jpeg, cmd } from './harness.mjs';
 import { answerVariant } from '../../../js/games/thatsyou/machine.js';
 import { createMemoryBackend } from '../../../js/util/storage.js';
 import { flush } from '../../../js/util/clock.js';
@@ -117,7 +117,7 @@ test('holding screen variants', async () => {
     [holdingMsg(4), 'holding:look-at-tv', { text: '', playerName: '' }],
     [holdingMsg(1), 'holding:wait', { text: '', playerName: '' }],
     [holdingMsg(3, 'Bo', 2), 'holding:other-photo', { text: 'Bo', playerName: 'Bo' }],
-    [holdingMsg(2, 'x', 1), 'holding:other-ugc', { text: 'x', playerName: '' }],
+    [holdingMsg(2, 'x', 1), 'holding:other-choosing', { text: 'x', playerName: '' }],
     [holdingMsg(8), 'holding:rejoin', { text: '', playerName: '' }],
     [holdingMsg(6, 'Hello'), 'holding:custom', { text: 'Hello', playerName: '' }],
     [holdingMsg(7, 'Q'), 'holding:custom', { text: 'Q', playerName: '' }],

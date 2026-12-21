@@ -11,6 +11,8 @@ export function mount(ctx, view) {
   const title = h('h1', { class: 'play-title play-command', text: displayText(data.commandText) });
   const cam = createCameraView(ctx, {
     mode,
+    action: 'submitPhoto',
+    announce: mode === 'topdrawer', // Top Drawer: the TV flashes at the first shutter press
     facing: data.facing || (mode === 'quickdraw' ? 'user' : 'environment'),
     placeholderName: (game.state && game.state.profile && game.state.profile.name) || '',
   });

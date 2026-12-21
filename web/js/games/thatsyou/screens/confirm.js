@@ -25,7 +25,7 @@ export function mount(ctx, view) {
     return b;
   };
   const editName = editBtn('profile-edit-name', 'port.editName', 'name', 'person');
-  const editCard = editBtn('profile-edit-card', 'port.editCard', 'card', 'joker');
+  const editCard = editBtn('profile-edit-card', 'port.editCard', 'card', 'playing-card');
   const editPhoto = editBtn('profile-edit-photo', 'port.editPhoto', 'photo', 'camera');
   const confirm = h('button', { class: 'btn btn-primary btn-icon', testid: 'profile-confirm', type: 'button' },
     icon('check'), h('span', { text: i18n.t('port.confirm') }));

@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import {
   build, checkGameMessage, isValidGameMessage, PHONE_TO_GAME, GAME_TO_PHONE, SENTINEL,
+  isCardId,
 } from '../../../js/games/thatsyou/messages.js';
 
 const S = (o) => JSON.stringify(o);
@@ -225,4 +226,10 @@ test('builders match docs/messages.json', { skip: !existsSync(catalogue) && 'doc
     }
   }
   for (const name of GAME_TO_PHONE) assert.ok(msgs[name], 'catalogue lists ' + name);
+});
+
+test('card ids', () => {
+  assert.ok(isCardId('CARD_12'));
+  assert.ok(!isCardId('CARD_13'));
+  assert.ok(!isCardId('CARD_0'));
 });

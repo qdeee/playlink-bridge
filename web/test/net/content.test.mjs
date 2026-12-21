@@ -93,38 +93,24 @@ function fakeLink() {
   };
 }
 
-test('upload sequences and transfer ids from a random start', () => {
+test('image upload: header, binary, own blob, transfer ids from a random start', () => {
   const link = fakeLink();
   const store = createBlobStore({ ...fakeUrls() });
   let g = 0;
   const up = createUploads({ getLink: () => link, store, random: () => 0.5, uuid: () => 'guid-' + (++g) });
   assert.equal(up.peekTransferId(), 1000 + 499500);
-  const jpeg = new Uint8Array(10);
-  const p = up.photo({ jpeg, usesFX: true, imgType: 3, usePic: true });
+  const p = up.image(new Uint8Array(10), 3);
   assert.equal(p.guid, 'guid-1');
   assert.equal(p.transferId, 500500);
-  up.drawing({ jpeg, coloursAvailable: 32766, coloursUsed: 2, imgType: 5 });
-  up.portrait({ jpeg, usesFX: false, profile: { TypeString: 'ClientPlayerProfileMessage' } });
-  up.photo({ jpeg, usesFX: false, imgType: 4 });
+  up.image(new Uint8Array(4), 2, 'same');
   assert.deepEqual(link.sent, [
     '{"TypeString":"ClientImageResourceContentTransferMessage","TransferID":500500,"ImageGUID":"guid-1","ImgType":3}',
     'bin:500500:10',
-    '{"TypeString":"TrophyPhotoFXInfoMessage","ImageGUID":"guid-1","usesFX":true}',
-    '{"TypeString":"UsePicPressedResponseMessage","Response":4}',
-    '{"TypeString":"ClientImageResourceContentTransferMessage","TransferID":500501,"ImageGUID":"guid-2","ImgType":5}',
-    'bin:500501:10',
-    '{"TypeString":"TrophyDrawingColouringInfoMessage","ImageGUID":"guid-2","ColoursAvailable":32766,"ColoursUsed":2}',
-    '{"TypeString":"ClientImageResourceContentTransferMessage","TransferID":500502,"ImageGUID":"guid-3","ImgType":2}',
-    'bin:500502:10',
-    '{"TypeString":"TrophyPhotoFXInfoMessage","ImageGUID":"guid-3","usesFX":false}',
-    '{"TypeString":"ClientPlayerProfileMessage"}',
-    '{"TypeString":"ClientImageResourceContentTransferMessage","TransferID":500503,"ImageGUID":"guid-4","ImgType":4}',
-    'bin:500503:10',
-    '{"TypeString":"TrophyPhotoFXInfoMessage","ImageGUID":"guid-4","usesFX":false}',
+    '{"TypeString":"ClientImageResourceContentTransferMessage","TransferID":500501,"ImageGUID":"same","ImgType":2}',
+    'bin:500501:4',
   ]);
-  // own uploads are registered
-  for (const k of ['guid-1', 'guid-2', 'guid-3', 'guid-4']) assert.ok(store.has(k));
   assert.ok(store.isOwn('guid-1'));
+  assert.ok(store.has('same'));
 });
 
 test('transfer id range bounds', () => {
@@ -139,13 +125,13 @@ test('uploads over 128000 bytes, empty or offline are rejected', () => {
   const link = fakeLink();
   const store = createBlobStore({ ...fakeUrls() });
   const up = createUploads({ getLink: () => link, store });
-  assert.equal(up.photo({ jpeg: new Uint8Array(MAX_UPLOAD + 1), usesFX: false, imgType: 4 }), null);
-  assert.equal(up.photo({ jpeg: new Uint8Array(0), usesFX: false, imgType: 4 }), null);
-  assert.equal(up.photo({ jpeg: null, usesFX: false, imgType: 4 }), null);
-  assert.ok(up.photo({ jpeg: new Uint8Array(MAX_UPLOAD), usesFX: false, imgType: 4 }));
+  assert.equal(up.image(new Uint8Array(MAX_UPLOAD + 1), 4), null);
+  assert.equal(up.image(new Uint8Array(0), 4), null);
+  assert.equal(up.image(null, 4), null);
+  assert.ok(up.image(new Uint8Array(MAX_UPLOAD), 4));
   link.state = 'closed';
-  assert.equal(up.drawing({ jpeg: new Uint8Array(5), coloursAvailable: 0, coloursUsed: 0 }), null);
-  assert.equal(link.sent.length, 3);
+  assert.equal(up.image(new Uint8Array(5), 1), null);
+  assert.equal(link.sent.length, 2);
 });
 
 test('defaultUuid is a v4 UUID', () => {

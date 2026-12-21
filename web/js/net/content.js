@@ -2,7 +2,7 @@
 
 import { createEmitter } from '../util/emitter.js';
 import { nullLog } from '../util/log.js';
-import { build, IMG } from './messages.js';
+import { build } from './messages.js';
 
 export const MAX_UPLOAD = 128000;
 export const ORPHAN_KEEP_MS = 10000;
@@ -203,7 +203,7 @@ export function createDownloads({ clock, log = nullLog, onImage, onThumbnail }) 
   return { header, binary, reset, get pending() { return headers.size + orphans.size; } };
 }
 
-// Upload sequences. Transfer ids start at a random integer in
+// Image uploads (a game builds its own sequences on `image`). Transfer ids start at a random integer in
 // [1000, 1000000) per page load and increase by one per upload.
 // getLink() returns the current link (or null).
 export function createUploads({ getLink, store, log = nullLog, random = Math.random, uuid = defaultUuid }) {
@@ -232,37 +232,8 @@ export function createUploads({ getLink, store, log = nullLog, random = Math.ran
     return { link, guid: g, transferId: tid, done };
   }
 
-  // Photo: header -> binary -> TrophyPhotoFXInfoMessage -> (usePic) UsePicPressedResponseMessage.
-  function photo({ jpeg, usesFX, imgType, usePic = false }) {
-    const up = image(jpeg, imgType);
-    if (!up) return null;
-    up.link.sendMsg(build.trophyPhotoFX(up.guid, usesFX));
-    if (usePic) up.link.sendMsg(build.usePicPressed());
-    return up;
-  }
-
-  // Drawing: header -> binary -> TrophyDrawingColouringInfoMessage.
-  function drawing({ jpeg, coloursAvailable, coloursUsed, imgType = IMG.PlayerDrawing }) {
-    const up = image(jpeg, imgType);
-    if (!up) return null;
-    up.link.sendMsg(build.trophyDrawingColouring(up.guid, coloursAvailable, coloursUsed));
-    return up;
-  }
-
-  // Profile: portrait (ImgType 2) -> TrophyPhotoFXInfoMessage -> ClientPlayerProfileMessage.
-  function portrait({ jpeg, usesFX, profile }) {
-    const up = image(jpeg, IMG.PlayerPortrait);
-    if (!up) return null;
-    up.link.sendMsg(build.trophyPhotoFX(up.guid, usesFX));
-    up.link.sendMsg(profile);
-    return up;
-  }
-
   return {
     image,
-    photo,
-    drawing,
-    portrait,
     peekTransferId: () => nextId,
   };
 }

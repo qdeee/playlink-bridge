@@ -1,13 +1,13 @@
 // Drives createGame with a fake transport and a fake clock, playing the
 // game side by hand.
 
-import { createGame } from '../../js/game/game.js';
-import { def as thatsyouDef } from '../../js/games/thatsyou/def.js';
-import { createFakeClock, flush } from '../../js/util/clock.js';
-import { createStorage, createMemoryBackend } from '../../js/util/storage.js';
-import { createLog } from '../../js/util/log.js';
-import { encodeChunks } from '../../js/net/frames.js';
-import { createFakeTransportFactory } from '../net/fake-transport.mjs';
+import { createGame } from '../../../js/game/game.js';
+import { def as thatsyouDef } from '../../../js/games/thatsyou/def.js';
+import { createFakeClock, flush } from '../../../js/util/clock.js';
+import { createStorage, createMemoryBackend } from '../../../js/util/storage.js';
+import { createLog } from '../../../js/util/log.js';
+import { encodeChunks } from '../../../js/net/frames.js';
+import { createFakeTransportFactory } from '../../net/fake-transport.mjs';
 
 export const FP = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
 export const PARAMS = { h: '192.168.1.23', p: 47000, u: 'AbCd1234', w: 'abcdefghijklmnopqrstuvwx', f: FP, t: 'TOKEN0123456789' };

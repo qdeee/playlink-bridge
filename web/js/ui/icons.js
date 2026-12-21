@@ -58,7 +58,7 @@ export const ICONS = {
     ['path', { d: 'M3.5 12a8.5 8.5 0 1 0 2.6-6.1' }],
     ['path', { d: 'M3 3v5h5' }],
   ],
-  joker: [
+  'playing-card': [
     ['rect', { x: 5, y: 2.5, width: 14, height: 19, rx: 2 }],
     ['path', { d: 'M12 7.5l1.3 2.8 3 .3-2.3 2 .7 3L12 14l-2.7 1.6.7-3-2.3-2 3-.3z' }],
   ],

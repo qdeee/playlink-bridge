@@ -13,7 +13,7 @@ test('fragment: join keys pass through, page keys are taken out', () => {
 
 test('fragment: demo and overlay', () => {
   assert.deepEqual(parseFragment('#demo=holding:look-at-tv').demo, { index: false, screen: 'holding', variant: 'look-at-tv' });
-  assert.deepEqual(parseFragment('#demo=card').demo, { index: false, screen: 'card', variant: null });
+  assert.deepEqual(parseFragment('#demo=name').demo, { index: false, screen: 'name', variant: null });
   assert.equal(parseFragment('#demo').demo.index, true);
   assert.equal(parseFragment('#demo=').demo.index, true);
   assert.deepEqual(parseFragment('#demo=joined&overlay=popup:failed:reconnect').overlay, { id: 'popup', args: ['failed', 'reconnect'] });

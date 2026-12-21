@@ -1,27 +1,18 @@
-// Photo flow state machine shared by the selfie, photo and mimic screens.
+// Photo flow state machine of the camera screens.
 // States: live -> capturing -> captured -> used; retake: captured -> live
 // (or back to nocamera after a placeholder). No DOM, imports in Node.
-
-const ACTIONS = {
-  selfie: 'profilePhoto',
-  topdrawer: 'submitPhoto',
-  quickdraw: 'submitPhoto',
-  mimic: 'submitPhoto',
-};
-
-export function photoAction(mode) {
-  const a = ACTIONS[mode];
-  if (!a) throw new Error(`unknown photo mode ${mode}`);
-  return a;
-}
 
 function validShot(r) {
   return !!(r && r.jpeg && r.jpeg.length > 0);
 }
 
-// capture() -> Promise<{ jpeg, usesFX }>; actions = game.actions
-export function createPhotoFlow({ mode, actions, capture, onError }) {
-  const actionName = photoAction(mode);
+// capture() -> Promise<{ jpeg, usesFX }>; actions = game.actions.
+// action: the game action that takes the finished photo; announce: also call
+// actions.photoTaken() once, at the first shutter press or placeholder use;
+// mode: the caller's own name for this use (kept on the flow).
+export function createPhotoFlow({ mode, action, announce = false, actions, capture, onError }) {
+  if (typeof action !== 'string' || !action) throw new Error('photo flow needs an action');
+  const actionName = action;
   const listeners = new Set();
   let destroyed = false;
   let photoTakenSent = false;
@@ -125,9 +116,8 @@ export function createPhotoFlow({ mode, actions, capture, onError }) {
     },
   };
 
-  // Top Drawer: TV flash once, at the first shutter press or placeholder use
   function sendPhotoTaken() {
-    if (mode !== 'topdrawer' || photoTakenSent) return;
+    if (!announce || photoTakenSent) return;
     photoTakenSent = true;
     actions.photoTaken();
   }

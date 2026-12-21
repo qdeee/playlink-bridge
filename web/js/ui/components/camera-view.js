@@ -1,4 +1,4 @@
-// Camera view used by the selfie, photo and mimic screens: live feed with effects
+// Camera view of the photo screens: live feed with effects
 // (media.createRenderer), flip, shutter, retake, use, effects panel and a no-camera
 // path with media.placeholderPortrait. Browser only.
 
@@ -11,7 +11,8 @@ import {
 import { attachFlick } from '../flick.js';
 import { cameraOwners } from './camera-owner.js';
 
-// opts: { mode: 'selfie'|'topdrawer'|'quickdraw'|'mimic', facing, effect, placeholderName, caption }
+// opts: { mode (the screen's name for this use, also a CSS class), action and
+// announce (see photo-flow.js), facing, effect, placeholderName, caption }
 export function createCameraView(ctx, opts) {
   const { h, media, game, i18n, log } = ctx;
   const mode = opts.mode;
@@ -30,6 +31,8 @@ export function createCameraView(ctx, opts) {
 
   const flow = createPhotoFlow({
     mode,
+    action: opts.action,
+    announce: !!opts.announce,
     actions: game.actions,
     capture: () => (renderer ? renderer.capture() : Promise.reject(new Error('no renderer'))),
     onError: (e) => { if (log) log.warn('photo capture failed', String(e && e.message)); },

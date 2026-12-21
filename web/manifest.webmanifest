@@ -1,7 +1,7 @@
 {
-  "name": "That's You! phone controller",
-  "short_name": "That's You!",
-  "description": "Phone controller for the PC and Mac port of That's You!",
+  "name": "PlayLink phone controller",
+  "short_name": "PlayLink",
+  "description": "Phone controller for PS4 PlayLink games",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

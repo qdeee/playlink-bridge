@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { createHarness, PARAMS, START, jpeg } from './harness.mjs';
-import { createMemoryBackend } from '../../js/util/storage.js';
-import { createFakeClock, flush } from '../../js/util/clock.js';
+import { createMemoryBackend } from '../../../js/util/storage.js';
+import { createFakeClock, flush } from '../../../js/util/clock.js';
 
 const UIDRE = /^00000000-0000-4000-8000-0+1$/;
 

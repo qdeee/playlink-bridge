@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { detectDevice, deviceInfoFields } from '../../js/game/device.js';
 import { createProfile, bytesToBase64, base64ToBytes } from '../../js/game/profile.js';
 import { clampText } from '../../js/game/state.js';
-import { isCardId } from '../../js/games/thatsyou/messages.js';
 import { createStorage, createMemoryBackend } from '../../js/util/storage.js';
 import { createFakeClock } from '../../js/util/clock.js';
 
@@ -107,23 +106,20 @@ test('session restore keeps or clears the saved profile', () => {
   const jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 0xff, 0xd9]);
   assert.equal(profile.applySession(42), false);
   assert.equal(backend.getItem('playlink.session'), '42');
-  profile.saveProfile({ name: 'Ann', characterId: 'CARD_2', isGuest: true, portraitId: 'pg', jpeg });
+  profile.saveProfile({ name: 'Ann', characterId: 'c-2', isGuest: true, portraitId: 'pg', jpeg });
   profile.setPlayerId(3);
   assert.equal(profile.applySession(42), true);
   let s = profile.saved();
   assert.deepEqual({ ...s, portrait: [...s.portrait] },
-    { name: 'Ann', characterId: 'CARD_2', isGuest: true, playerId: 3, portraitId: 'pg', portrait: [...jpeg], profileDone: true });
+    { name: 'Ann', characterId: 'c-2', isGuest: true, playerId: 3, portraitId: 'pg', portrait: [...jpeg], profileDone: true });
   assert.equal(profile.applySession(43), false);
   s = profile.saved();
-  assert.deepEqual(s, { name: 'Ann', characterId: 'CARD_2', isGuest: true, playerId: -1, portraitId: '', portrait: null, profileDone: false });
+  assert.deepEqual(s, { name: 'Ann', characterId: 'c-2', isGuest: true, playerId: -1, portraitId: '', portrait: null, profileDone: false });
   assert.equal(backend.getItem('playlink.session'), '43');
 });
 
-test('clampText counts code points; card ids', () => {
+test('clampText counts code points', () => {
   assert.equal(clampText('abcdefghijkl', 10), 'abcdefghij');
   assert.equal(clampText('\u{1F600}'.repeat(12), 10), '\u{1F600}'.repeat(10));
   assert.equal(clampText(null, 3), '');
-  assert.ok(isCardId('CARD_12'));
-  assert.ok(!isCardId('CARD_13'));
-  assert.ok(!isCardId('CARD_0'));
 });

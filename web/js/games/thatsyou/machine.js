@@ -4,10 +4,10 @@
 
 import { createEmitter } from '../../util/emitter.js';
 import { nullLog } from '../../util/log.js';
-import { IMG } from '../../net/messages.js';
 import {
-  build, ACTION, HOLDING, ROUND, isCardId, NAME_MAX, TEXT_MAX,
+  build, ACTION, HOLDING, ROUND, IMG, isCardId, NAME_MAX, TEXT_MAX,
 } from './messages.js';
+import { createGameUploads } from './uploads.js';
 import {
   createGameState, clampText, rosterJoined, rosterName, rosterLeft,
 } from '../../game/state.js';
@@ -16,7 +16,7 @@ export const DRAFT_TIMEOUT_MS = 5000;
 
 const HOLDING_VARIANT = {
   [HOLDING.BLANK]: 'wait',
-  [HOLDING.OTHER_PLAYER_CHOOSING_UGC]: 'other-ugc',
+  [HOLDING.OTHER_PLAYER_CHOOSING_UGC]: 'other-choosing',
   [HOLDING.OTHER_PLAYER_TAKING_PHOTO]: 'other-photo',
   [HOLDING.LOOK_AT_TV]: 'look-at-tv',
   [HOLDING.CUSTOM_MESSAGE]: 'custom',
@@ -51,7 +51,8 @@ const int = (v, d = 0) => (Number.isInteger(v) ? v : d);
 // deps: { clock, log, locale, profile, uploads, store, sendMsg(obj) -> bool,
 //         deviceFields() -> DeviceInfo fields, draftTimeoutMs }
 export function createMachine(deps) {
-  const { clock, log = nullLog, profile, uploads, store, sendMsg } = deps;
+  const { clock, log = nullLog, profile, store, sendMsg } = deps;
+  const uploads = createGameUploads(deps.uploads);
   const locale = deps.locale || 'en-US';
   const draftTimeoutMs = deps.draftTimeoutMs || DRAFT_TIMEOUT_MS;
   const em = createEmitter({ onError: (e) => log.error('listener: ' + (e && e.stack || e)) });

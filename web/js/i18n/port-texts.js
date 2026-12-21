@@ -24,7 +24,7 @@ export const PORT_TEXTS = {
     'port.loadError': 'Str\u00e1nku se nepoda\u0159ilo spustit',
     'port.loadErrorHelp': 'Na\u010dti str\u00e1nku znovu. Pokud se to opakuje, soubory str\u00e1nky nejsou kompletn\u00ed',
     'port.screenError': 'Tuto obrazovku nelze zobrazit',
-    'port.otherUgc': 'Jin\u00fd hr\u00e1\u010d vyb\u00edr\u00e1',
+    'port.otherChoosing': 'Jin\u00fd hr\u00e1\u010d vyb\u00edr\u00e1',
     'port.wait': 'Pros\u00edm \u010dekej',
     'port.holdToStart': 'Podr\u017e pro spu\u0161t\u011bn\u00ed',
     'port.start': 'START',

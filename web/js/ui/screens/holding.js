@@ -1,4 +1,4 @@
-// Holding screens: general, wait, look-at-tv, other-photo, other-ugc, rejoin
+// Holding screens: general, wait, look-at-tv, other-photo, other-choosing, rejoin
 // and custom. Game texts are shown with textContent (white-space: pre-line).
 
 export const demos = [
@@ -6,7 +6,7 @@ export const demos = [
   { variant: 'wait', data: {} },
   { variant: 'look-at-tv', data: {} },
   { variant: 'other-photo', data: { playerName: 'Sam' } },
-  { variant: 'other-ugc', data: {} },
+  { variant: 'other-choosing', data: {} },
   { variant: 'rejoin', data: {} },
   { variant: 'custom', data: { text: 'The host is choosing\nthe next round' } },
 ];
@@ -21,8 +21,8 @@ export function holdingContent(variant, data, t) {
       return { icon: 'tv', title: t('LookAtTvInstruction'), body: '', dots: false };
     case 'other-photo':
       return { icon: 'camera', title: t('OtherPersonTakingPhotoMessage', d.playerName || d.text || ''), body: t('OtherPersonTakingPhotoInstruction'), dots: false };
-    case 'other-ugc':
-      return { icon: 'person', title: t('port.otherUgc'), body: d.text || '', dots: true };
+    case 'other-choosing':
+      return { icon: 'person', title: t('port.otherChoosing'), body: d.text || '', dots: true };
     case 'rejoin':
       return { icon: 'check', title: t('JoinedGameMessage'), body: t('WaitForNextQuestionInstruction'), dots: true };
     case 'get-ready':

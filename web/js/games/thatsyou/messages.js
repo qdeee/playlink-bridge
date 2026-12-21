@@ -2,7 +2,7 @@
 // game message (exact field order) and validators for every game -> phone
 // message. The builders both games share live in js/net/messages.js.
 
-import { build as shared, RESPONSE } from '../../net/messages.js';
+import { build as shared, RESPONSE as SHARED_RESPONSE } from '../../net/messages.js';
 
 export const INTERFACE_VERSION = '2016-07-12-1645';
 
@@ -15,6 +15,16 @@ export const CARD_IDS = Object.freeze(Array.from({ length: 12 }, (_, i) => 'CARD
 export function isCardId(id) {
   return CARD_IDS.includes(id);
 }
+
+export const IMG = Object.freeze({
+  Unspecified: 0, PlayerDrawing: 1, PlayerPortrait: 2, DrawingCanvas: 3, MimicPhoto: 4, QuickDraw: 5,
+});
+
+export const RESPONSE = Object.freeze({
+  ...SHARED_RESPONSE,
+  NotSet: 0, AnswerIndex: 1, JokerConsumed: 2, UsePicPressed: 4, TextAnswer: 5,
+  PlayerName: 6, UGCDeclined: 7, PlayerCard: 8, TopDrawerPhotoTaken: 11,
+});
 
 export const ACTION = Object.freeze({
   NotSet: -1, Idle: 1, JokerScreen: 2, AnswerQuestion: 3, ContinueButton: 4, HoldingScreen: 5,
@@ -51,6 +61,17 @@ const str = (v) => (v === undefined || v === null ? '' : String(v));
 
 export const build = {
   ...shared,
+
+  usePicPressed: () => ({ TypeString: 'UsePicPressedResponseMessage', Response: RESPONSE.UsePicPressed }),
+
+  trophyPhotoFX: (guid, usesFX) => ({ TypeString: 'TrophyPhotoFXInfoMessage', ImageGUID: str(guid), usesFX: !!usesFX }),
+
+  trophyDrawingColouring: (guid, available, used) => ({
+    TypeString: 'TrophyDrawingColouringInfoMessage',
+    ImageGUID: str(guid),
+    ColoursAvailable: int(available),
+    ColoursUsed: int(used),
+  }),
 
   clientPlayerProfile: ({ name, locale, isGuest, cardId }) => {
     const n = str(name);

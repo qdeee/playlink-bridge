@@ -12,6 +12,7 @@ export function mount(ctx, view) {
   const refCard = h('div', { class: 'play-mimic-ref play-polaroid-mini' }, ref.el);
   const cam = createCameraView(ctx, {
     mode: 'mimic',
+    action: 'submitPhoto',
     facing: data.facing || 'user',
     effect: 0,
     placeholderName: (game.state && game.state.profile && game.state.profile.name) || '',
