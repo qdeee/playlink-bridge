@@ -24,6 +24,7 @@ var (
 	procCreateJobObjectW         = kernel32.NewProc("CreateJobObjectW")
 	procSetInformationJobObject  = kernel32.NewProc("SetInformationJobObject")
 	procAssignProcessToJobObject = kernel32.NewProc("AssignProcessToJobObject")
+	procQueryFullProcessImageW   = kernel32.NewProc("QueryFullProcessImageNameW")
 )
 
 // jobObjectExtendedLimitInformation with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE: when the game exits,
@@ -55,6 +56,7 @@ const (
 	jobObjectExtendedLimitInformationClass = 9
 	killOnJobClose                         = 0x2000
 	processAllAccess                       = 0x1F0FFF
+	processQueryLimitedInformation         = 0x1000
 )
 
 func theJob() syscall.Handle {
@@ -86,8 +88,23 @@ func attachChild(cmd *exec.Cmd) {
 	procAssignProcessToJobObject.Call(uintptr(j), uintptr(ph))
 }
 
-// processPath is not needed on Windows: the job object already ends cloudflared with the game.
-func processPath(pid int) string { return "" }
+// processPath is the executable of a running process ("" if unknown). The job object
+// already ends cloudflared with the bridge; this covers a tunnel left by a bridge that
+// was not started from this code, as on the other systems.
+func processPath(pid int) string {
+	h, err := syscall.OpenProcess(processQueryLimitedInformation, false, uint32(pid))
+	if err != nil {
+		return ""
+	}
+	defer syscall.CloseHandle(h)
+	buf := make([]uint16, syscall.MAX_LONG_PATH)
+	n := uint32(len(buf))
+	ok, _, _ := procQueryFullProcessImageW.Call(uintptr(h), 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n)))
+	if ok == 0 {
+		return ""
+	}
+	return syscall.UTF16ToString(buf[:n])
+}
 
 func killTree(cmd *exec.Cmd) {
 	if cmd.Process != nil {

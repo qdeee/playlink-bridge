@@ -64,7 +64,7 @@ func endStale(pidFile, cloudflared string) {
 		return
 	}
 	exe := processPath(pid)
-	if exe == "" || filepath.Base(exe) != filepath.Base(cloudflared) {
+	if exe == "" || !strings.EqualFold(filepath.Base(exe), filepath.Base(cloudflared)) { // Windows names ignore case
 		return
 	}
 	if p, err := os.FindProcess(pid); err == nil {
