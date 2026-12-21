@@ -84,7 +84,7 @@ test('profile flow: name -> card -> selfie -> confirm -> upload and profile', as
   assert.equal(h.backend.getItem('playlink.profileDone'), '1');
   assert.equal(h.backend.getItem('playlink.portraitId'), guid);
   assert.equal(h.backend.getItem('playlink.name'), 'Annabelle-');
-  assert.equal(h.backend.getItem('playlink.card'), 'CARD_7');
+  assert.equal(h.backend.getItem('playlink.character'), 'CARD_7');
   assert.equal(h.backend.getItem('playlink.guest'), '1');
   assert.equal(Buffer.from(h.backend.getItem('playlink.portrait'), 'base64').length, 2000);
   assert.ok(h.game.resources.has(guid));
@@ -100,7 +100,7 @@ test('profile flow: name -> card -> selfie -> confirm -> upload and profile', as
 });
 
 test('profile confirm without a photo does nothing; saved name is suggested', async () => {
-  const h = createHarness({ backend: createMemoryBackend({ 'playlink.name': 'Bo', 'playlink.card': 'CARD_2', 'playlink.guest': '1' }) });
+  const h = createHarness({ backend: createMemoryBackend({ 'playlink.name': 'Bo', 'playlink.character': 'CARD_2', 'playlink.guest': '1' }) });
   await h.start();
   h.cmd(31);
   h.take();
@@ -502,7 +502,7 @@ test('roster, online, ugc state and own profile on rejoin', async () => {
   h.content(3, jpeg(20));
   h.g2p({ TypeString: 'RejoiningClientOwnProfileMessage', Name: 'Ann', PortraitGUID: 'pp', CardID: 'CARD_3' });
   assert.equal(h.game.state.profile.name, 'Ann');
-  assert.equal(h.game.state.profile.cardId, 'CARD_3');
+  assert.equal(h.game.state.profile.characterId, 'CARD_3');
   assert.equal(h.game.state.profile.portraitUrl, h.game.resources.url('pp'));
 });
 

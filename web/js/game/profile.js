@@ -1,6 +1,7 @@
 // Persistent identity and profile (contract 5.4, protocol.md 3.5).
 // Keys (prefixed per game by the storage): uid, lastJoin, session, playerId,
-// portraitId, portrait (base64 JPEG), card, name, guest, profileDone.
+// portraitId, portrait (base64 JPEG), character (what the player picked to
+// play as), name, guest, profileDone.
 
 import { defaultUuid } from '../net/content.js';
 
@@ -104,7 +105,7 @@ export function createProfile({ storage, uuid = defaultUuid, clock }) {
     const portraitB64 = storage.get('portrait');
     return {
       name: storage.get('name') || '',
-      cardId: storage.get('card') || '',
+      characterId: storage.get('character') || '',
       isGuest: storage.get('guest') === '1',
       playerId: storage.get('playerId') === null ? -1 : Number(storage.get('playerId')),
       portraitId: storage.get('portraitId') || '',
@@ -113,9 +114,9 @@ export function createProfile({ storage, uuid = defaultUuid, clock }) {
     };
   }
 
-  function saveProfile({ name, cardId, isGuest, portraitId, jpeg }) {
+  function saveProfile({ name, characterId, isGuest, portraitId, jpeg }) {
     storage.set('name', name);
-    storage.set('card', cardId);
+    storage.set('character', characterId);
     storage.set('guest', isGuest ? '1' : '0');
     if (portraitId) storage.set('portraitId', portraitId);
     if (jpeg) storage.set('portrait', bytesToBase64(jpeg));

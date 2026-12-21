@@ -1,6 +1,7 @@
 // Card choice (CARD_ENTRY): 12 personality cards, tap to pick, flick up or
 // press the confirm button.
 
+import { cardUrl } from '../art.js';
 import { attachFlick } from '../../../ui/flick.js';
 
 export const CARD_IDS = Array.from({ length: 12 }, (_, i) => `CARD_${i + 1}`);
@@ -20,7 +21,7 @@ export function cardNumber(cardId) {
 export function cardFace(ctx, cardId, extraClass) {
   const { h, assets, i18n } = ctx;
   const n = cardNumber(cardId);
-  const url = assets && assets.card ? assets.card(cardId) : null;
+  const url = cardUrl(assets, cardId);
   if (url) {
     return h('img', { class: ['card-face', 'card-art', extraClass], attrs: { src: url, alt: i18n.t('port.card', n), draggable: 'false' } });
   }

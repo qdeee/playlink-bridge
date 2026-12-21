@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   parseManifest, spriteBackground, nineSlice, normalizeBorder, logoCode, loadAssets, cssUrl, isSafePath,
 } from '../../js/assets/assets.js';
+// the sample manifest has That's You!'s own sections too, to check that a game's sections are read
+import { SECTIONS, cardUrl, scenarioArt, loadArt } from '../../js/games/thatsyou/art.js';
 
 const MANIFEST = {
   schema: 1,
@@ -27,7 +29,7 @@ const MANIFEST = {
 };
 
 test('parseManifest accepts schema 1 and drops unsafe paths', () => {
-  const m = parseManifest(MANIFEST);
+  const m = parseManifest(MANIFEST, SECTIONS);
   assert.ok(m);
   assert.equal(m.atlas.sprites.icon_camera.w, 348);
   assert.equal(m.effects.Warp, 'art/fx/Warp.png');
@@ -47,7 +49,8 @@ test('parseManifest tolerates missing sections', () => {
   const m = parseManifest({ schema: 1 });
   assert.ok(m);
   assert.equal(m.atlas, null);
-  assert.deepEqual(m.cards, {});
+  assert.deepEqual(m.effects, {});
+  assert.deepEqual(parseManifest({ schema: 1 }, SECTIONS).cards, {});
 });
 
 test('parseManifest drops sprites with bad rects', () => {
@@ -131,11 +134,11 @@ function fetchOf(files) {
 }
 
 test('neutral mode without a manifest', async () => {
-  const a = await loadAssets({ fetch: fetchOf({}) });
+  const a = await loadAssets({ sections: SECTIONS, fetch: fetchOf({}) });
   assert.equal(a.mode, 'neutral');
   assert.equal(a.sprite('icon_camera'), null);
-  assert.equal(a.card('CARD_1'), null);
-  assert.equal(a.scenario(-1), null);
+  assert.equal(cardUrl(a, 'CARD_1'), null);
+  assert.equal(scenarioArt(a, -1), null);
   assert.equal(a.effectMap('Warp'), null);
   assert.equal(a.logo('en'), null);
   assert.equal(a.sound('GENERIC_BUTTON_CLICKED'), null);
@@ -153,7 +156,7 @@ test('neutral mode when fetch throws or the manifest is broken', async () => {
 });
 
 test('art mode lookups', async () => {
-  const a = await loadAssets({ fetch: fetchOf({ 'art/manifest.json': MANIFEST }) });
+  const a = await loadAssets({ sections: SECTIONS, fetch: fetchOf({ 'art/manifest.json': MANIFEST }) });
   assert.equal(a.mode, 'art');
   assert.deepEqual(a.sprite('icon_camera'), {
     url: 'art/gui/atlas.png', x: 338, y: 922, w: 348, h: 282, sheetW: 2048, sheetH: 2048,
@@ -161,11 +164,11 @@ test('art mode lookups', async () => {
   });
   assert.deepEqual(a.sprite('popup').border, { left: 0, right: 0, top: 70, bottom: 5 });
   assert.equal(a.sprite('nope'), null);
-  assert.equal(a.card('CARD_1'), 'art/cards/card_artist.png');
-  assert.equal(a.card('CARD_9'), null);
-  assert.deepEqual(a.scenario(-1), { background: 'art/scenarios/Home_BG_Tiled.png', card: 'art/scenarios/Wild.png', tiled: true });
-  assert.deepEqual(a.scenario('3'), { background: 'art/scenarios/ScenarioBackground_3_Train.png', card: null, tiled: false });
-  assert.equal(a.scenario(7), null);
+  assert.equal(cardUrl(a, 'CARD_1'), 'art/cards/card_artist.png');
+  assert.equal(cardUrl(a, 'CARD_9'), null);
+  assert.deepEqual(scenarioArt(a, -1), { background: 'art/scenarios/Home_BG_Tiled.png', card: 'art/scenarios/Wild.png', tiled: true });
+  assert.deepEqual(scenarioArt(a, '3'), { background: 'art/scenarios/ScenarioBackground_3_Train.png', card: null, tiled: false });
+  assert.equal(scenarioArt(a, 7), null);
   assert.equal(a.effectMap('Warp'), 'art/fx/Warp.png');
   assert.equal(a.logo('pt-BR'), 'art/logos/mainLogo_PT.png');
   assert.equal(a.logo('de'), 'art/logos/mainLogo_EN.png');
@@ -180,14 +183,14 @@ test('art mode lookups', async () => {
 });
 
 test('base prefix applies to the manifest fetch and to every url', async () => {
-  const a = await loadAssets({ fetch: fetchOf({ 'p/art/manifest.json': MANIFEST }), base: 'p/' });
+  const a = await loadAssets({ sections: SECTIONS, fetch: fetchOf({ 'p/art/manifest.json': MANIFEST }), base: 'p/' });
   assert.equal(a.mode, 'art');
-  assert.equal(a.card('CARD_1'), 'p/art/cards/card_artist.png');
+  assert.equal(cardUrl(a, 'CARD_1'), 'p/art/cards/card_artist.png');
   assert.equal(a.sprite('popup').url, 'p/art/gui/atlas.png');
 });
 
 test('applySprite sets background styles', async () => {
-  const a = await loadAssets({ fetch: fetchOf({ 'art/manifest.json': MANIFEST }) });
+  const a = await loadAssets({ sections: SECTIONS, fetch: fetchOf({ 'art/manifest.json': MANIFEST }) });
   const el = { style: {}, classList: { add() {} } };
   assert.equal(a.applySprite(el, 'icon_camera'), true);
   assert.equal(el.style.backgroundImage, 'url("art/gui/atlas.png")');
@@ -236,4 +239,16 @@ test('applyTheme does not double-encode spaces in absolute urls', async () => {
   b.ownerDocument = { baseURI: 'https://example.invalid/page/index.html' };
   a.applyTheme(b);
   assert.equal(b.props['--art-table'], 'url("https://example.invalid/page/art/ui/Table%20Top.png")');
+});
+
+test("a game's backdrop comes from its own art", async () => {
+  const plain = await loadAssets({ fetch: fetchOf({ 'art/manifest.json': MANIFEST }) });
+  assert.equal(plain.backdrop({ scenario: 3 }), null);
+  assert.equal(plain.manifest.cards, undefined);
+  const a = await loadArt({ fetch: fetchOf({ 'art/manifest.json': MANIFEST }) });
+  assert.deepEqual(a.backdrop({ scenario: 3 }), { url: 'art/scenarios/ScenarioBackground_3_Train.png', tiled: false });
+  assert.deepEqual(a.backdrop({ scenario: 7 }), { url: 'art/scenarios/Home_BG_Tiled.png', tiled: true });
+  assert.deepEqual(a.backdrop(null), { url: 'art/scenarios/Home_BG_Tiled.png', tiled: true });
+  const none = await loadArt({ fetch: fetchOf({}) });
+  assert.equal(none.backdrop({ scenario: 3 }), null);
 });

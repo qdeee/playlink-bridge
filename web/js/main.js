@@ -11,19 +11,21 @@
 
 import { h, clear } from './util/dom.js';
 import { loadI18n } from './i18n/i18n.js';
-import { loadAssets, neutralAssets } from './assets/assets.js';
+import { neutralAssets } from './assets/assets.js';
 import { createApp, createDemoGame, applyBodyDataset } from './ui/app.js';
 import { createSound } from './ui/sound.js';
 import { loadScreen, screenGame, SCREEN_MODULES } from './ui/registry.js';
+import { GAMES, GAME_IDS } from './games/index.js';
 
 const LOCAL_KEYS = new Set(['demo', 'overlay', 'debug', 'g']);
 
-// Games the page can play; the bridge names one in the join link (g=kip).
-export const GAME_IDS = ['thatsyou', 'kip'];
+// The bridge names the game in the join link (g=<id>); a link without it
+// gets the first game of the table.
+export { GAME_IDS };
 
 export function parseFragment(hash) {
   const raw = String(hash || '').replace(/^#/, '');
-  const out = { demo: null, overlay: null, debug: false, gameId: 'thatsyou', joinHash: '' };
+  const out = { demo: null, overlay: null, debug: false, gameId: GAME_IDS[0], joinHash: '' };
   const rest = [];
   for (const part of raw.split('&')) {
     if (!part) continue;
@@ -78,14 +80,6 @@ export function demoOverlay(overlay) {
   else if (id === 'leave' || id === 'effects') res.local = id;
   else if (id === 'bad-connection') res.lastRxAgo = 9000;
   return res;
-}
-
-// Knowledge is Power: the round colours the console sends, as CSS variables.
-export function applyTints(body, tints) {
-  const set = (name, value) => (value ? body.style.setProperty(name, value) : body.style.removeProperty(name));
-  set('--kip-bg', tints && tints.background);
-  set('--kip-primary', tints && tints.primary);
-  set('--kip-secondary', tints && tints.secondary);
 }
 
 function simpleLog() {
@@ -175,19 +169,17 @@ async function loadLog() {
   }
 }
 
-// A game's demo list: its own screens and the shared ones it uses.
-const SHARED_DEMOS = { kip: ['name', 'selfie', 'holding', 'continue'] };
+// A game's demo list: the shared screens and its own.
 export function demoScreensFor(gameId, ids) {
   return ids.filter((id) => {
     const owner = screenGame(id);
-    if (owner) return owner === gameId;
-    return !SHARED_DEMOS[gameId] || SHARED_DEMOS[gameId].includes(id);
+    return !owner || owner === gameId;
   });
 }
 
 async function renderDemoIndex(root, i18n, gameId) {
   const items = [];
-  const g = gameId === 'kip' ? '&g=kip' : '';
+  const g = `&g=${gameId}`;
   for (const id of demoScreensFor(gameId, Object.keys(SCREEN_MODULES))) {
     let demos = [];
     try { demos = (await loadScreen(id)).demos || []; } catch { demos = null; }
@@ -213,21 +205,17 @@ export async function boot() {
   const root = document.getElementById('app') || document.body;
   const frag = parseFragment(location.hash);
   const log = await loadLog();
-  // a demo of a Knowledge is Power screen is shown in that game's look
+  // a demo of a game's own screen is shown in that game's look
   if (frag.demo && frag.demo.screen && screenGame(frag.demo.screen)) frag.gameId = screenGame(frag.demo.screen);
   document.body.dataset.game = frag.gameId;
   globalThis.addEventListener('error', (e) => log.error(`error: ${e && e.message}`));
   globalThis.addEventListener('unhandledrejection', (e) => log.error(`unhandled: ${e && e.reason && e.reason.message ? e.reason.message : e && e.reason}`));
 
-  // each game has its own built-in texts, and its extracted strings and art
-  // in a folder of the built page named after it
-  const gameBase = `${frag.gameId}/`;
-  let texts = null;
-  try {
-    texts = (await import(`./games/${frag.gameId}/texts.js`)).TEXTS;
-  } catch (e) {
-    log.warn(`texts: ${e && e.message}`);
-  }
+  // a game's extracted strings and art are in a folder of the built page
+  // named after it
+  const page = GAMES[frag.gameId];
+  const gameBase = `${page.id}/`;
+  const texts = page.texts;
   const i18nBase = { base: gameBase, texts };
   let i18n = null;
   try {
@@ -243,16 +231,10 @@ export async function boot() {
 
   let assets;
   try {
-    // this loader reads That's You!'s art; Knowledge is Power has its own (games/kip/art.js)
-    assets = frag.gameId === 'kip' ? neutralAssets() : await loadAssets({ base: gameBase });
-  } catch {
+    assets = await page.loadArt({ base: gameBase, body: document.body });
+  } catch (e) {
+    log.warn(`art: ${e && e.message}`);
     assets = neutralAssets();
-  }
-  if (frag.gameId === 'kip') {
-    const { loadKipArt, applyKipArt } = await import('./games/kip/art.js');
-    assets.kip = await loadKipArt({});
-    applyKipArt(document.body, assets.kip);
-    (await import('./games/kip/fullscreen.js')).installFullscreen();
   }
   assets.applyTheme(document.body);
   assets.fonts.load(document.documentElement).catch(() => {});
@@ -273,7 +255,7 @@ export async function boot() {
     try { mod = await loadScreen(frag.demo.screen); } catch (e) { log.warn(`demo: ${e && e.message}`); }
     const view = demoView(frag.demo.screen, frag.demo.variant, mod && mod.demos);
     document.body.appendChild(h('a', {
-      class: 'demo-back', testid: 'demo-back', attrs: { href: `#demo${frag.gameId === 'kip' ? '&g=kip' : ''}` }, text: '\u2039 demo',
+      class: 'demo-back', testid: 'demo-back', attrs: { href: `#demo&g=${page.id}` }, text: '\u2039 demo',
     }));
     const ov = demoOverlay(frag.overlay);
     let media;
@@ -297,9 +279,7 @@ export async function boot() {
   let media;
   let params = null;
   try {
-    const def = frag.gameId === 'kip'
-      ? (await import('./games/kip/def.js')).kipDef
-      : (await import('./games/thatsyou/def.js')).thatsyouDef;
+    const def = await page.loadDef();
     const [gameMod, mediaMod, storageMod, clockMod, paramsMod] = await Promise.all([
       import('./game/game.js'),
       import('./camera/media.js'),
@@ -322,10 +302,7 @@ export async function boot() {
   }
   const app = createApp({ root, game, media, i18n, assets, log, sound });
   await app.start();
-  if (frag.gameId === 'kip') {
-    document.title = 'Knowledge is Power';
-    game.on('state', (s) => applyTints(document.body, s && s.tints));
-  }
+  if (page.start) page.start({ game, body: document.body });
   globalThis.addEventListener('hashchange', () => {
     // a new QR code scanned while the page is open
     const next = parseFragment(location.hash);

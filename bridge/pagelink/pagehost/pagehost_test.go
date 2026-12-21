@@ -182,11 +182,11 @@ func TestMissingDirRefused(t *testing.T) {
 	}
 }
 
-// TestRealTunnel opens a real quick tunnel; run with IWYK_REAL_CLOUDFLARED=/path/to/cloudflared.
+// TestRealTunnel opens a real quick tunnel; run with PLAYLINK_REAL_CLOUDFLARED=/path/to/cloudflared.
 func TestRealTunnel(t *testing.T) {
-	cf := os.Getenv("IWYK_REAL_CLOUDFLARED")
+	cf := os.Getenv("PLAYLINK_REAL_CLOUDFLARED")
 	if cf == "" {
-		t.Skip("set IWYK_REAL_CLOUDFLARED to run")
+		t.Skip("set PLAYLINK_REAL_CLOUDFLARED to run")
 	}
 	h, err := Start(Config{Dir: site(t), Cloudflared: cf})
 	if err != nil {

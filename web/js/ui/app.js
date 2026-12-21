@@ -1,5 +1,5 @@
 // Screen host: mounts the screen module of game.view, keeps the body test
-// datasets, the nav bar, the scenario background and the overlays.
+// datasets, the nav bar, the backdrop and the overlays.
 
 import { h, clear } from '../util/dom.js';
 import { loadScreen, loadOverlay, OVERLAY_MODULES } from './registry.js';
@@ -77,7 +77,7 @@ export function createApp(options) {
   const t = (k, ...a) => i18n.t(k, ...a);
   const icon = iconFactory(assets);
 
-  const bg = h('div', { class: 'scenario-bg', attrs: { 'aria-hidden': 'true' } });
+  const bg = h('div', { class: 'backdrop', attrs: { 'aria-hidden': 'true' } });
   const leaveBtn = h('button', {
     class: 'nav-leave', testid: 'leave', type: 'button', attrs: { 'aria-label': t('port.leave') },
     on: { click: () => { sound.play('BACK_BUTTON_CLICKED'); openLocal('leave'); } },
@@ -240,13 +240,11 @@ export function createApp(options) {
     }
   }
 
-  function applyScenario() {
-    if (!assets || assets.mode !== 'art') return;
-    const id = game.state && game.state.scenario !== undefined && game.state.scenario !== null ? game.state.scenario : -1;
-    const s = assets.scenario(id) || assets.scenario(-1);
-    if (s && s.background) {
-      bg.style.backgroundImage = cssUrl(s.background);
-      bg.classList.toggle('tiled', !!s.tiled);
+  function applyBackdrop() {
+    const b = assets && assets.backdrop ? assets.backdrop(game.state) : null;
+    if (b && b.url) {
+      bg.style.backgroundImage = cssUrl(b.url);
+      bg.classList.toggle('tiled', !!b.tiled);
     } else {
       bg.style.backgroundImage = '';
     }
@@ -267,8 +265,8 @@ export function createApp(options) {
         if (game.popup) local.delete('leave');
         renderOverlays();
       }));
-      offs.push(game.on('state', () => { applyScenario(); checkLink(); }));
-      applyScenario();
+      offs.push(game.on('state', () => { applyBackdrop(); checkLink(); }));
+      applyBackdrop();
       renderOverlays();
       const linkTimer = timers.setInterval(checkLink, 500);
       offs.push(() => timers.clearInterval(linkTimer));
@@ -296,8 +294,8 @@ export function createDemoGame({ view, popup = null, overlays = [], log = consol
     overlays,
     popup,
     state: {
-      phase: 'lobby', playerId: 2, slotId: 0, jokers: 2, scenario: -1, roundType: 0, question: '',
-      profile: { name: 'Alex', cardId: 'CARD_3', isGuest: false, portraitUrl: null }, connected: true,
+      phase: 'lobby', playerId: 2, slotId: 0,
+      profile: { name: 'Alex', characterId: '', isGuest: false, portraitUrl: null }, connected: true,
       ...state,
     },
     resources: { url: () => null, has: () => false, on: () => () => {} },

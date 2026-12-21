@@ -45,7 +45,7 @@ function setup() {
     sendMsg: (m) => { sent.push(m); return true; },
     deviceFields: () => ({ DeviceSize: 2, DeviceOS: 2, DeviceModel: 'Phone', DeviceType: 'Handheld', DeviceUID: 'uid', DeviceOperatingSystem: 'OS' }),
     profile: {
-      saved: () => ({ name: '', cardId: '', isGuest: false, portrait: null, portraitId: '', profileDone: false, ...saved }),
+      saved: () => ({ name: '', characterId: '', isGuest: false, portrait: null, portraitId: '', profileDone: false, ...saved }),
       saveProfile: (p) => Object.assign(saved, p, { profileDone: true }),
       setPlayerId() {},
     },

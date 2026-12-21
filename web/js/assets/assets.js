@@ -1,5 +1,7 @@
-// Build-time art (from the person's own APK) described by art/manifest.json.
-// Without it every lookup returns null and the page uses its neutral style.
+// Build-time art (from the person's own APK) described by a game's
+// art/manifest.json. Without it every lookup returns null and the page uses
+// its neutral style. The sections every screen may use are read here; a game
+// adds its own through `sections` (name -> parser of that part of the file).
 
 const SAFE_PATH = /^[A-Za-z0-9._~ ()+,-]+(\/[A-Za-z0-9._~ ()+,-]+)*$/;
 
@@ -25,14 +27,14 @@ export function normalizeBorder(b) {
   return out;
 }
 
-function pathMap(obj) {
+export function pathMap(obj) {
   const out = {};
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
   for (const [k, v] of Object.entries(obj)) if (isSafePath(v)) out[k] = v;
   return out;
 }
 
-export function parseManifest(json) {
+export function parseManifest(json, sections = {}) {
   if (!json || typeof json !== 'object' || Array.isArray(json) || json.schema !== 1) return null;
   let atlas = null;
   const a = json.atlas;
@@ -53,23 +55,14 @@ export function parseManifest(json) {
       else if (Array.isArray(v)) ui[k] = v.filter(isSafePath);
     }
   }
-  const scenarios = {};
-  if (json.scenarios && typeof json.scenarios === 'object') {
-    for (const [id, s] of Object.entries(json.scenarios)) {
-      if (!s || typeof s !== 'object') continue;
-      const background = isSafePath(s.background) ? s.background : null;
-      const card = isSafePath(s.card) ? s.card : null;
-      if (!background && !card) continue;
-      scenarios[String(id)] = { background, card, tiled: s.tiled === true };
-    }
-  }
+  const own = {};
+  for (const [name, parse] of Object.entries(sections)) own[name] = parse(json[name]);
   return {
+    ...own,
     schema: 1,
     atlas,
     ui,
     effects: pathMap(json.effects),
-    cards: pathMap(json.cards),
-    scenarios,
     logos: pathMap(json.logos),
     fonts: pathMap(json.fonts),
     sounds: pathMap(json.sounds),
@@ -140,8 +133,8 @@ export function logoCode(lang) {
 }
 
 const FONT_FAMILIES = {
-  heading: 'IwykHeading', body: 'IwykBody', text: 'IwykText', slab: 'IwykSlab',
-  cyrillic: 'IwykCyrillic', typewriter: 'IwykTypewriter', symbols: 'IwykSymbols',
+  heading: 'ArtHeading', body: 'ArtBody', text: 'ArtText', slab: 'ArtSlab',
+  cyrillic: 'ArtCyrillic', typewriter: 'ArtTypewriter', symbols: 'ArtSymbols',
 };
 
 const FALLBACK_STACK = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -193,12 +186,10 @@ function createAssets(manifest, base) {
       if (el.classList) el.classList.add('nine');
       return true;
     },
-    card(cardId) {
-      return m && Object.prototype.hasOwnProperty.call(m.cards, cardId) ? full(m.cards[cardId]) : null;
-    },
-    scenario(id) {
-      const s = m && m.scenarios[String(id)];
-      return s ? { background: full(s.background), card: full(s.card), tiled: s.tiled } : null;
+    // The picture behind every screen for a game state: { url, tiled } or
+    // null. A game with such art replaces this.
+    backdrop() {
+      return null;
     },
     effectMap(name) {
       return m && Object.prototype.hasOwnProperty.call(m.effects, name) ? full(m.effects[name]) : null;
@@ -255,8 +246,6 @@ function createAssets(manifest, base) {
       set('--art-polaroid', assets.url('ui.polaroid'));
       set('--art-polaroid-light', assets.url('ui.polaroidLight'));
       set('--art-photo-frame', assets.url('ui.photoFrame'));
-      set('--art-text-card', assets.url('ui.textCard'));
-      set('--art-joker', assets.url('ui.joker'));
       set('--art-feed', assets.url('ui.blankFeed'));
     },
   };
@@ -274,13 +263,13 @@ async function cropSprite(s) {
   return blob ? URL.createObjectURL(blob) : null;
 }
 
-export async function loadAssets({ fetch: fetchFn, base = '' } = {}) {
+export async function loadAssets({ fetch: fetchFn, base = '', sections = {} } = {}) {
   const f = fetchFn || globalThis.fetch?.bind(globalThis);
   let manifest = null;
   if (f) {
     try {
       const res = await f(`${base}art/manifest.json`, { cache: 'no-cache' });
-      if (res && res.ok) manifest = parseManifest(await res.json());
+      if (res && res.ok) manifest = parseManifest(await res.json(), sections);
     } catch {
       manifest = null;
     }

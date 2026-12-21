@@ -56,7 +56,8 @@ export function createMachine(deps) {
   const draftTimeoutMs = deps.draftTimeoutMs || DRAFT_TIMEOUT_MS;
   const em = createEmitter({ onError: (e) => log.error('listener: ' + (e && e.stack || e)) });
 
-  const state = createGameState();
+  // the shared state plus this game's round facts
+  const state = Object.assign(createGameState(), { jokers: 0, scenario: -1, roundType: 0, question: '', ugcState: 0 });
   let view = { screen: 'connect', variant: '', data: { state: 'noparams' }, seq: 0 };
   let paused = false;
   let commandViewThisConnection = false;
@@ -98,16 +99,16 @@ export function createMachine(deps) {
   function editProfile() {
     sendMsg(build.deviceInfo(deps.deviceFields()));
     const saved = profile.saved();
-    if (saved.profileDone && saved.name && isCardId(saved.cardId) && saved.portrait && saved.portrait.length) {
+    if (saved.profileDone && saved.name && isCardId(saved.characterId) && saved.portrait && saved.portrait.length) {
       draft = {
-        name: saved.name, isGuest: saved.isGuest, cardId: saved.cardId,
+        name: saved.name, isGuest: saved.isGuest, cardId: saved.characterId,
         jpeg: saved.portrait, usesFX: false, portraitUrl: portraitUrlFor(saved.portrait),
       };
       setView('confirm', '', confirmData(), true);
       return;
     }
     draft = {
-      name: clampText(saved.name, NAME_MAX), isGuest: saved.isGuest, cardId: isCardId(saved.cardId) ? saved.cardId : '',
+      name: clampText(saved.name, NAME_MAX), isGuest: saved.isGuest, cardId: isCardId(saved.characterId) ? saved.characterId : '',
       jpeg: null, usesFX: false, portraitUrl: null,
     };
     setView('name', '', nameData(), true);
@@ -178,8 +179,8 @@ export function createMachine(deps) {
       const msg = build.clientPlayerProfile({ name: d.name, locale, isGuest: d.isGuest, cardId: d.cardId });
       const up = uploads.portrait({ jpeg: d.jpeg, usesFX: d.usesFX, profile: msg });
       if (!up) return;
-      profile.saveProfile({ name: d.name, cardId: d.cardId, isGuest: d.isGuest, portraitId: up.guid, jpeg: d.jpeg });
-      state.profile = { name: d.name, cardId: d.cardId, isGuest: d.isGuest, portraitUrl: store.url(up.guid) };
+      profile.saveProfile({ name: d.name, characterId: d.cardId, isGuest: d.isGuest, portraitId: up.guid, jpeg: d.jpeg });
+      state.profile = { name: d.name, characterId: d.cardId, isGuest: d.isGuest, portraitUrl: store.url(up.guid) };
       changed();
       holding('general');
     },
@@ -190,7 +191,7 @@ export function createMachine(deps) {
     const s = profile.saved();
     let portraitUrl = null;
     if (s.profileDone && s.portrait && s.portraitId) portraitUrl = store.put(s.portraitId, s.portrait, { own: true });
-    state.profile = { name: s.name, cardId: s.cardId, isGuest: s.isGuest, portraitUrl };
+    state.profile = { name: s.name, characterId: s.characterId, isGuest: s.isGuest, portraitUrl };
     changed();
   }
 
@@ -506,7 +507,7 @@ export function createMachine(deps) {
         return true;
       case 'RejoiningClientOwnProfileMessage': {
         const url = m.PortraitGUID ? store.url(m.PortraitGUID) : null;
-        state.profile = { ...state.profile, name: m.Name, cardId: m.CardID, portraitUrl: url || state.profile.portraitUrl };
+        state.profile = { ...state.profile, name: m.Name, characterId: m.CardID, portraitUrl: url || state.profile.portraitUrl };
         changed();
         return true;
       }

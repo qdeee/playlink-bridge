@@ -12,14 +12,10 @@ export function createGameState() {
     phase: 'none', // 'none' | 'lobby' | 'game'
     playerId: -1,
     slotId: -1,
-    jokers: 0,
-    scenario: -1,
-    roundType: 0,
-    question: '',
-    profile: { name: '', cardId: '', isGuest: false, portraitUrl: null },
+    // characterId: what the player picked to play as
+    profile: { name: '', characterId: '', isGuest: false, portraitUrl: null },
     connected: false,
     online: false,
-    ugcState: 0,
     gameId: '',
     // other players: [{ playerId, slotId, name }]
     players: [],

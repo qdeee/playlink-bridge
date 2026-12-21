@@ -17,7 +17,7 @@ const SCREEN_IDS = ['connect', 'joined', 'name', 'card', 'selfie', 'confirm', 'h
 const U5_SCREENS = ['connect', 'joined', 'name', 'card', 'confirm', 'holding', 'quickdraw-holding', 'continue', 'joker'];
 
 const i18n = { lang: 'en', locale: 'en-US', dir: 'ltr', t: (k, ...a) => (EN[k] ?? k).replace(/\{(\d)\}/g, (_, i) => String(a[i] ?? '')).replace(/\{n\}/g, '\n'), has: (k) => k in EN, addFallback() {} };
-const neutral = { mode: 'neutral', url: () => null, sprite: () => null, applySprite: () => false, card: () => null, scenario: () => null, effectMap: () => null, logo: () => null, sound: () => null };
+const neutral = { mode: 'neutral', url: () => null, sprite: () => null, applySprite: () => false, backdrop: () => null, effectMap: () => null, logo: () => null, sound: () => null };
 const quietLog = { debug() {}, info() {}, warn() {}, error() {} };
 
 test('registry maps every screen id of the view machine', () => {

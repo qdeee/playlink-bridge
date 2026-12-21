@@ -21,7 +21,7 @@ type Config struct {
 	CertPath     string        // required
 	PingInterval time.Duration // 0 = 2s (tests may shorten)
 	HelloTimeout time.Duration // 0 = 10s
-	LogLevel     int           // IWYK_LOG_* values
+	LogLevel     int           // 0 = off .. 4 = debug
 
 	// Not part of the C ABI; zero values give the contract defaults.
 	StunTimeout     time.Duration // pending peer without a hello; 0 = 15s
@@ -148,7 +148,7 @@ func Start(cfg Config) (*Server, error) {
 	return s, nil
 }
 
-// SetLogLevel changes the level of LOG events (IWYK_LOG_*).
+// SetLogLevel changes the level of LOG events.
 func (s *Server) SetLogLevel(level int) error {
 	if level < LogDebug || level > LogOff {
 		return fmt.Errorf("%w: log level %d", ErrArg, level)

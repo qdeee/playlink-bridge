@@ -102,17 +102,17 @@ test('reload rejoin: same QR, active and younger than 6 h connects at once', asy
 test('session restore keeps the profile for the same SessionID', async () => {
   const backend = createMemoryBackend({
     'playlink.session': '77', 'playlink.playerId': '5', 'playlink.portraitId': 'pg-1', 'playlink.portrait': '/9j/AQI=',
-    'playlink.card': 'CARD_4', 'playlink.name': 'Ann', 'playlink.guest': '0', 'playlink.profileDone': '1',
+    'playlink.character': 'CARD_4', 'playlink.name': 'Ann', 'playlink.guest': '0', 'playlink.profileDone': '1',
   });
   const h = createHarness({ backend });
   await h.start({ sessionId: 77 });
   assert.deepEqual({ ...h.game.state.profile, portraitUrl: !!h.game.state.profile.portraitUrl },
-    { name: 'Ann', cardId: 'CARD_4', isGuest: false, portraitUrl: true });
+    { name: 'Ann', characterId: 'CARD_4', isGuest: false, portraitUrl: true });
   assert.ok(h.game.resources.has('pg-1'));
 
   const backend2 = createMemoryBackend({
     'playlink.session': '77', 'playlink.playerId': '5', 'playlink.portraitId': 'pg-1', 'playlink.portrait': '/9j/AQI=',
-    'playlink.card': 'CARD_4', 'playlink.name': 'Ann', 'playlink.guest': '1', 'playlink.profileDone': '1',
+    'playlink.character': 'CARD_4', 'playlink.name': 'Ann', 'playlink.guest': '1', 'playlink.profileDone': '1',
   });
   const h2 = createHarness({ backend: backend2 });
   await h2.start({ sessionId: 99 });
@@ -121,7 +121,7 @@ test('session restore keeps the profile for the same SessionID', async () => {
   assert.equal(backend2.getItem('playlink.portraitId'), null);
   assert.equal(backend2.getItem('playlink.name'), 'Ann');
   assert.equal(backend2.getItem('playlink.session'), '99');
-  assert.deepEqual(h2.game.state.profile, { name: 'Ann', cardId: 'CARD_4', isGuest: true, portraitUrl: null });
+  assert.deepEqual(h2.game.state.profile, { name: 'Ann', characterId: 'CARD_4', isGuest: true, portraitUrl: null });
 });
 
 test('refusals show their popup and never reconnect', async () => {

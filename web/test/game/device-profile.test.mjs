@@ -107,15 +107,15 @@ test('session restore keeps or clears the saved profile', () => {
   const jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 0xff, 0xd9]);
   assert.equal(profile.applySession(42), false);
   assert.equal(backend.getItem('playlink.session'), '42');
-  profile.saveProfile({ name: 'Ann', cardId: 'CARD_2', isGuest: true, portraitId: 'pg', jpeg });
+  profile.saveProfile({ name: 'Ann', characterId: 'CARD_2', isGuest: true, portraitId: 'pg', jpeg });
   profile.setPlayerId(3);
   assert.equal(profile.applySession(42), true);
   let s = profile.saved();
   assert.deepEqual({ ...s, portrait: [...s.portrait] },
-    { name: 'Ann', cardId: 'CARD_2', isGuest: true, playerId: 3, portraitId: 'pg', portrait: [...jpeg], profileDone: true });
+    { name: 'Ann', characterId: 'CARD_2', isGuest: true, playerId: 3, portraitId: 'pg', portrait: [...jpeg], profileDone: true });
   assert.equal(profile.applySession(43), false);
   s = profile.saved();
-  assert.deepEqual(s, { name: 'Ann', cardId: 'CARD_2', isGuest: true, playerId: -1, portraitId: '', portrait: null, profileDone: false });
+  assert.deepEqual(s, { name: 'Ann', characterId: 'CARD_2', isGuest: true, playerId: -1, portraitId: '', portrait: null, profileDone: false });
   assert.equal(backend.getItem('playlink.session'), '43');
 });
 

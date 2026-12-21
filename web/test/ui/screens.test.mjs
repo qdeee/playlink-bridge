@@ -23,7 +23,7 @@ import * as badconnection from '../../js/ui/overlays/badconnection.js';
 const EN = { ...SHARED_EN, ...THATSYOU_EN };
 const t = (k, ...a) => formatText(EN[k] ?? k, a);
 const i18n = { lang: 'en', locale: 'en-US', dir: 'ltr', t, has: (k) => k in EN, addFallback() {} };
-const neutral = { mode: 'neutral', url: () => null, sprite: () => null, applySprite: () => false, card: () => null, scenario: () => null, logo: () => null, sound: () => null };
+const neutral = { mode: 'neutral', url: () => null, sprite: () => null, applySprite: () => false, backdrop: () => null, logo: () => null, sound: () => null };
 const sound = { played: [], unlocked: false, unlock() { this.unlocked = true; }, play(e) { this.played.push(e); } };
 const log = { debug() {}, info() {}, warn() {}, error() {} };
 

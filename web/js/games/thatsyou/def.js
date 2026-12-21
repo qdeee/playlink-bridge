@@ -3,7 +3,7 @@
 import { INTERFACE_VERSION, checkGameMessage } from './messages.js';
 import { createMachine } from './machine.js';
 
-export const thatsyouDef = Object.freeze({
+export const def = Object.freeze({
   id: 'thatsyou',
   storagePrefix: 'thatsyou.',
   interfaceVersion: INTERFACE_VERSION,

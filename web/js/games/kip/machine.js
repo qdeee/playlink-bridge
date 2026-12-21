@@ -225,8 +225,8 @@ export function createMachine(deps) {
       if (!up) return;
       sendMsg(build.playerProfile({ name: d.name, locale, avatarId: d.avatarId }));
       uploads.image(jpeg, IMG_PORTRAIT, up.guid);
-      profile.saveProfile({ name: d.name, cardId: d.avatarId, isGuest: false, portraitId: up.guid, jpeg });
-      state.profile = { name: d.name, cardId: d.avatarId, isGuest: false, portraitUrl: store.url(up.guid) };
+      profile.saveProfile({ name: d.name, characterId: d.avatarId, isGuest: false, portraitId: up.guid, jpeg });
+      state.profile = { name: d.name, characterId: d.avatarId, isGuest: false, portraitUrl: store.url(up.guid) };
       changed();
       setView('joined', '', { playerId: state.playerId, slotId: state.slotId });
     },
@@ -236,7 +236,7 @@ export function createMachine(deps) {
     const s = profile.saved();
     let portraitUrl = null;
     if (s.profileDone && s.portrait && s.portraitId) portraitUrl = store.put(s.portraitId, s.portrait, { own: true });
-    state.profile = { name: s.name, cardId: s.cardId, isGuest: false, portraitUrl };
+    state.profile = { name: s.name, characterId: s.characterId, isGuest: false, portraitUrl };
     changed();
   }
 
@@ -560,7 +560,7 @@ export function createMachine(deps) {
       case 'RejoiningClientOwnProfileMessage': {
         const url = m.PortraitGUID ? store.url(m.PortraitGUID) : null;
         state.profile = {
-          ...state.profile, name: str(m.Name) || state.profile.name, cardId: str(m.AvatarID) || state.profile.cardId,
+          ...state.profile, name: str(m.Name) || state.profile.name, characterId: str(m.AvatarID) || state.profile.characterId,
           portraitUrl: url || state.profile.portraitUrl,
         };
         changed();

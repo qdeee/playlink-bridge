@@ -2,7 +2,9 @@
 // loaded with a dynamic import, so a missing or broken module only breaks its
 // own screen.
 
-// Screens both games use.
+import { GAMES } from '../games/index.js';
+
+// Screens every game uses.
 const SHARED_SCREENS = {
   connect: './screens/connect.js',
   joined: './screens/joined.js',
@@ -12,32 +14,12 @@ const SHARED_SCREENS = {
   continue: './screens/continue.js',
 };
 
-// Screens of one game each, keyed by the game id of the join link.
-const GAME_SCREENS = {
-  thatsyou: {
-    card: '../games/thatsyou/screens/card.js',
-    confirm: '../games/thatsyou/screens/confirm.js',
-    'quickdraw-holding': '../games/thatsyou/screens/quickdrawholding.js',
-    joker: '../games/thatsyou/screens/joker.js',
-    answer: '../games/thatsyou/screens/answer.js',
-    draw: '../games/thatsyou/screens/draw.js',
-    text: '../games/thatsyou/screens/text.js',
-    photo: '../games/thatsyou/screens/photo.js',
-    mimic: '../games/thatsyou/screens/mimic.js',
-  },
-  kip: {
-    'kip-avatar': '../games/kip/screens/avatar.js',
-    'kip-category': '../games/kip/screens/category.js',
-    'kip-powerplay': '../games/kip/screens/powerplay.js',
-    'kip-trivia': '../games/kip/screens/trivia.js',
-    'kip-linking': '../games/kip/screens/linking.js',
-    'kip-sorting': '../games/kip/screens/sorting.js',
-    'kip-guesstimate': '../games/kip/screens/guesstimate.js',
-    'kip-fact': '../games/kip/screens/fact.js',
-  },
-};
+// Each game's own screens (js/games/<id>/page.js), by game id.
+const GAME_SCREENS = Object.fromEntries(Object.values(GAMES).map((g) => [
+  g.id, Object.fromEntries(Object.entries(g.screens).map(([id, path]) => [id, `../games/${g.id}/${path}`])),
+]));
 
-export const SCREEN_MODULES = { ...SHARED_SCREENS, ...GAME_SCREENS.thatsyou, ...GAME_SCREENS.kip };
+export const SCREEN_MODULES = Object.assign({ ...SHARED_SCREENS }, ...Object.values(GAME_SCREENS));
 
 // The game a screen belongs to, or null for a shared one.
 export function screenGame(id) {

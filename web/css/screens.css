@@ -8,12 +8,12 @@
   flex-direction: column;
   padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
 }
-.scenario-bg {
+.backdrop {
   position: fixed; inset: 0; z-index: -1;
   background-position: center; background-size: cover; background-repeat: no-repeat;
   pointer-events: none;
 }
-.scenario-bg.tiled { background-size: 50vmax auto; background-repeat: repeat; }
+.backdrop.tiled { background-size: 50vmax auto; background-repeat: repeat; }
 
 .navbar {
   display: flex;
