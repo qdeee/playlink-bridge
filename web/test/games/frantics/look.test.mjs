@@ -502,7 +502,7 @@ test('the app\'s game titles: the language is picked and the texts are checked',
   assert.equal(pickLanguage(langs, 'zz'), 'en-gb');
   assert.equal(pickLanguage([], 'ru'), null);
   assert.deepEqual(readTexts({ titles: { Jog: 'Run', 'bad key': 'x', Chu: 5 }, howToWin: 'nonsense', other: { A: 'b' } }),
-    { titles: { Jog: 'Run' }, howToWin: {}, missions: {}, gameMissions: {} });
+    { titles: { Jog: 'Run' }, howToWin: {}, missions: {}, gameMissions: {}, ui: {}, boosts: {}, howToPlay: {} });
   const files = {
     'frantics/art/manifest.json': { images: { button: 'b.png' }, languages: ['en-gb', 'ru-ru', '../x'] },
     'frantics/art/texts/ru-ru.json': {
@@ -543,4 +543,127 @@ test('the app\'s game titles: the language is picked and the texts are checked',
   assert.equal(findTestId(list.root, 'fr-game-10').textContent, 'Made-up title');
   assert.equal(findTestId(list.root, 'fr-game-12').textContent, 'Bouncy'); // no title: the short name
   list.inst.unmount();
+});
+
+// ---------------------------------------------------------------- the app's wording, pictures and sounds
+
+function appArt(texts = {}, manifest = {}) {
+  const art = readArt({ images: { button: 'b.png', 'boost.12': 'sauce.png', 'buttonIcon.Jog': 'jog.png', tiltAny: 'g3.png' }, ...manifest }, 'art/');
+  art.texts = readTexts(texts);
+  return art;
+}
+
+// Counts what would be played; a fake of the browser's Audio.
+function fakeAudio() {
+  const made = [];
+  class Audio {
+    constructor(url) { this.url = url; this.loop = false; this.paused = false; this.on = {}; made.push(this); }
+    addEventListener(ev, fn) { this.on[ev] = fn; }
+    play() { return Promise.resolve(); }
+    pause() { this.paused = true; }
+  }
+  const before = globalThis.Audio;
+  globalThis.Audio = Audio;
+  return { made, restore: () => { globalThis.Audio = before; } };
+}
+
+test('with the app\'s texts the screens speak its words, with ours for the rest', () => {
+  const art = appArt({ ui: { lookAtTv: 'Watch the telly', accept: 'Take it' }, boosts: { 140: 'Quake' } });
+  const tv = mountDemo('LOOK_AT_TV', art);
+  assert.ok(tv.root.textContent.includes('Watch the telly'));
+  tv.inst.unmount();
+  const data = { level: 'Final', me: 'a', state: {}, players: [{ guid: 'a', name: 'Me', me: true }, { guid: 'b', name: 'Alex' }] };
+  const choice = mountDemo('PLAYER_CHOICE', art, data);
+  assert.equal(findTestId(choice.root, 'fr-choice-accept').textContent, 'Take it');
+  assert.equal(findTestId(choice.root, 'fr-sabotage').textContent, 'Sabotage: Quake'); // "Sabotage" is ours, the name theirs
+  choice.inst.unmount();
+});
+
+test('auction lots show the boost\'s picture and name when the app gave them', () => {
+  const art = appArt({ boosts: { 12: 'Hot Sauce' } });
+  const { root, inst, ctx } = mountDemo('AUCTION', art, { level: 'Auction', state: { Boosts: [12, 99], CoinsCount: 5 }, players: [] });
+  const known = findTestId(root, 'fr-lot-0');
+  assert.ok(known.classList.contains('pictured'));
+  assert.equal(known.childNodes[0].style.backgroundImage, 'url("art/sauce.png")');
+  assert.equal(known.textContent, 'Hot Sauce');
+  assert.equal(findTestId(root, 'fr-lot-1').textContent, 'Lot2'); // no picture of that boost: its number
+  known.click();
+  findTestId(root, 'fr-bid').click();
+  assert.deepEqual(ctx.game.calls, [['frBid', 0, 0]]);
+  inst.unmount();
+});
+
+test('how to play: on the intro and behind the "?" of the top bar', () => {
+  const art = appArt({ titles: { Chu: 'Made-up Fall' }, howToWin: { Chu: 'Land last' }, howToPlay: { 'Chu-0': 'Tilt to steer', 'Chu-1': 'Hold to open' } },
+    { howToPlay: { Chu: ['gyro3d', 'button', 'nonsense'], 'bad level': ['button'] } });
+  assert.deepEqual(art.howToPlay('Chu'), ['gyro3d', 'button', '']);
+  assert.deepEqual(art.howToPlay('Jog'), []);
+  const data = { level: 'Chu', state: {}, players: [] };
+  const { root, inst } = mountDemo('LOOK_AT_TV', art, data);
+  const help = findTestId(root, 'fr-help');
+  assert.equal(help.hidden, false);
+  assert.ok(findTestId(root, 'fr-how-to-play') === null);
+  help.click();
+  const rows = findTestId(root, 'fr-how-to-play').childNodes;
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].textContent, 'Tilt to steer');
+  assert.equal(rows[0].childNodes[0].style.backgroundImage, 'url("art/g3.png")');
+  assert.equal(findTestId(root, 'fr-title').textContent, 'Made-up Fall');
+  findTestId(root, 'fr-help-close').click();
+  assert.ok(findTestId(root, 'fr-how-to-play') === null);
+  // a new level closes it; a level without help has no "?"
+  help.click();
+  inst.update({ screen: 'fr-play', variant: 'LOOK_AT_TV', seq: 2, data: { level: 'Walk', state: {}, players: [] } });
+  assert.ok(findTestId(root, 'fr-how-to-play') === null);
+  assert.equal(help.hidden, true);
+  inst.unmount();
+  const own = mountDemo('LOOK_AT_TV', null, data);
+  assert.equal(findTestId(own.root, 'fr-help').hidden, true);
+  own.inst.unmount();
+});
+
+test('Secret with the app\'s sounds: the phone rings, the fox talks and his last word ends the call', () => {
+  const art = appArt({}, { sounds: { ring: 'sound-ring.ogg', message: 'm.ogg', evil: '../x.ogg' }, voice: { 'en-gb': ['fox-1.ogg'], 'ru-ru': ['fox-ru.ogg', 'x.exe'] } });
+  assert.equal(art.sound('ring'), 'art/sound-ring.ogg');
+  assert.equal(art.sound('evil'), null);
+  assert.deepEqual(art.voice('ru'), ['art/fox-ru.ogg']);
+  assert.deepEqual(art.voice('de-DE'), ['art/fox-1.ogg']);
+  assert.deepEqual(NO_ART.voice('en'), []);
+
+  const audio = fakeAudio();
+  try {
+    const mountWith = (variant, sound) => {
+      const document = installFakeDom();
+      const ctx = ctxFor(document, { assets: { frantics: { art } }, sound });
+      const demo = play.demos.find((d) => d.variant === variant);
+      const inst = play.mount(ctx, { screen: 'fr-play', variant, data: demo.data, seq: 1 });
+      return { ctx, inst, root: ctx.el.firstChild };
+    };
+    const on = { unlocked: true, muted: false, play() {} };
+    const call = mountWith('FOX_CALL', on);
+    assert.deepEqual(audio.made.map((a) => [a.url, a.loop]), [['art/sound-ring.ogg', true]]);
+    call.inst.unmount();
+    assert.equal(audio.made[0].paused, true); // the ring stops with the screen
+
+    const talk = mountWith('FOX_TALK', on);
+    const line = audio.made[1];
+    assert.equal(line.url, 'art/fox-1.ogg'); // the test page is English
+    assert.deepEqual(talk.ctx.game.calls, [['frSecret', 'started']]);
+    line.on.ended();
+    line.on.ended();
+    findTestId(talk.root, 'fr-fox-heard').click();
+    assert.deepEqual(talk.ctx.game.calls, [['frSecret', 'started'], ['frSecret', 'heard']]);
+    talk.inst.unmount();
+
+    // muted, or before the tap that unlocks audio: silence, and the button ends the call
+    const before = audio.made.length;
+    const quiet = mountWith('FOX_TALK', { unlocked: true, muted: true, play() {} });
+    mountWith('FOX_CALL', { unlocked: false, muted: false, play() {} }).inst.unmount();
+    assert.equal(audio.made.length, before);
+    findTestId(quiet.root, 'fr-fox-heard').click();
+    assert.deepEqual(quiet.ctx.game.calls, [['frSecret', 'started'], ['frSecret', 'heard']]);
+    quiet.inst.unmount();
+  } finally {
+    audio.restore();
+  }
 });

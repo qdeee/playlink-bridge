@@ -860,6 +860,50 @@
   clip-path: polygon(0 100%, 17% 20%, 33% 100%, 50% 20%, 67% 100%, 83% 20%, 100% 100%);
 }
 
+/* the app's wording comes in sentence case: buttons shout as ours do */
+.fr-wide, .fr-big-label { text-transform: uppercase; }
+
+/* how to play: the "?" of the top bar and its rows */
+.fr-help {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--fr-text);
+  font: inherit;
+  font-size: 22px;
+  font-weight: 900;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.fr-help.open { color: #2a1a00; background: var(--fr-lemon); }
+.fr-help[hidden] { display: none; }
+
+.fr-how { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+
+.fr-how-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: clamp(15px, 4vmin, 20px);
+  font-weight: 700;
+  text-align: left;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.fr-how-pic { width: 56px; height: 56px; flex: none; }
+.fr-how-pic:not(.fr-art) { border-radius: 50%; background: var(--fr-accent); }
+
+/* boosts: auction lots and what was bid on */
+.fr-boost { display: block; width: 72px; height: 72px; flex: none; }
+.fr-boost.big { width: min(40vmin, 24vh); height: min(40vmin, 24vh); }
+.fr-lot.pictured { aspect-ratio: auto; padding: 10px 6px; gap: 6px; }
+.fr-lot-pic { display: block; width: 78%; aspect-ratio: 1; }
+.fr-lot-name { font-size: 13px; line-height: 1.15; text-transform: uppercase; }
+
 /* Lobby: the animals */
 .fr-animals { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 

@@ -15,6 +15,7 @@ import { ANIMALS, LEVELS, MODE, NO_PRACTICE, NO_SABOTAGE, pickSabotage } from '.
 
 export const demos = [
   { variant: 'LOOK_AT_TV', data: { level: 'Jog', state: { CoinsCount: 120, CrownsCount: 1 }, players: [] } },
+  { variant: 'INTRO', data: { level: 'Chu', state: {}, players: [] } },
   { variant: 'ACTION_BUTTON', data: { level: 'Walk', state: { ActionButtonInteractable: true }, players: [] } },
   { variant: 'ACTION_SWIPE', data: { level: 'Jog', state: {}, players: [] } },
   { variant: 'ACTION_LAUNCHER', data: { level: 'Chair', state: { ActionLauncherInteractable: true }, players: [] } },
@@ -41,7 +42,7 @@ export const demos = [
   { variant: 'LOSE_ROUND', data: { level: 'Jog', state: {}, players: [] } },
   { variant: 'SABOTAGE_TIMER', data: { level: 'Jog', state: { SabotageCooldown: 6 }, players: [] } },
   { variant: 'AUCTION', data: { level: 'Auction', state: { Boosts: [4, 11, 0], CoinsCount: 120 }, players: [] } },
-  { variant: 'BID_ITEM', data: { level: 'Auction', state: { Bid: 45, SelectedStand: 1, CoinsCount: 120 }, players: [] } },
+  { variant: 'BID_ITEM', data: { level: 'Auction', state: { Boosts: [4, 11, 0], Bid: 45, SelectedStand: 1, CoinsCount: 120 }, players: [] } },
   { variant: 'WIN', data: { level: 'Final', state: { Bid: 45, SelectedStand: 1 }, players: [] } },
   { variant: 'LOSE', data: { level: 'Final', state: { Bid: 45, SelectedStand: 1 }, players: [] } },
   {
@@ -228,7 +229,7 @@ export function trapAllowed(grid, x, y) {
   return y > 1 && y !== grid.h - 1 && !grid.at(x, y);
 }
 
-function ft(ctx, key) {
+function ownText(ctx, key) {
   const locale = (ctx.i18n && ctx.i18n.locale) || (typeof navigator !== 'undefined' ? navigator.language : 'en');
   const t = pickTexts(locale);
   return t[key] !== undefined ? t[key] : EN[key] !== undefined ? EN[key] : key;
@@ -241,6 +242,28 @@ const buzz = (ms) => {
 export function mount(ctx, view) {
   const { h, el, game } = ctx;
   const art = (ctx.assets && ctx.assets.frantics && ctx.assets.frantics.art) || NO_ART;
+
+  // The wording: the app's where the build took it, otherwise our own.
+  const ft = (c, key) => art.texts.ui[key] || ownText(c, key);
+  const locale = (ctx.i18n && ctx.i18n.locale) || '';
+
+  // Plays a sound of the art until the screen changes. Like the page's
+  // other sounds it needs the tap on PLAY that unlocked audio.
+  function playSound(url, { loop = false, onEnd = null } = {}) {
+    const s = ctx.sound;
+    if (!url || !s || !s.unlocked || s.muted || typeof globalThis.Audio !== 'function') return false;
+    try {
+      const a = new globalThis.Audio(url);
+      a.loop = loop;
+      if (onEnd) a.addEventListener('ended', onEnd);
+      const r = a.play();
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+      cleanup.push(() => { try { a.pause(); } catch { /* gone already */ } });
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   // Shows a picture of the art on an element; false without the art.
   const paint = (target, slot, ...more) => {
@@ -257,7 +280,10 @@ export function mount(ctx, view) {
   }
   const crowns = counter('fr-crowns', 'crown', 'fr-crowns');
   const coins = counter('fr-coins', 'coin', 'fr-coins');
-  const bar = h('div', { class: 'fr-bar' }, crowns.box, coins.box);
+  // "How to play" for the level, when the build took it from the app
+  const help = h('button', { class: 'fr-help', type: 'button', testid: 'fr-help', text: '?' });
+  help.hidden = true;
+  const bar = h('div', { class: 'fr-bar' }, crowns.box, help, coins.box);
   const body = h('div', { class: 'fr-body' });
   const root = h('div', { class: 'fr' }, bar, body);
   root.dataset.look = art.has ? 'app' : 'own';
@@ -266,6 +292,13 @@ export function mount(ctx, view) {
 
   let key = null;
   let cleanup = [];
+  let helpOpen = false;
+  let helpLevel = '';
+  help.addEventListener('click', () => {
+    helpOpen = !helpOpen;
+    key = null;
+    update(view);
+  });
   let tiltOn = false;
   let lastTilt = 0;
   let tiltDot = null;
@@ -628,6 +661,36 @@ export function mount(ctx, view) {
     return ring;
   }
 
+  // A boost (an auction lot, a sabotage) as the app names and draws it.
+  const boostName = (type) => art.texts.boosts[type] || ownText(ctx, 'sab' + type);
+  function boostPicture(type, cls = 'fr-boost') {
+    const p = h('i', { class: cls });
+    return paint(p, 'boost', type) ? p : null;
+  }
+
+  // The level's controls as the app's how-to-play panel lists them: a
+  // picture of each and what it does.
+  function howToPlay(level) {
+    const rows = [];
+    art.howToPlay(level).forEach((kind, i) => {
+      const text = art.texts.howToPlay[level + '-' + i];
+      if (!text) return;
+      const pic = h('i', { class: 'fr-how-pic' });
+      const slot = { button: 'buttonIcon', gyro2d: 'tiltSide', gyro3d: 'tiltAny', drag: 'knob', swipe: 'padIcon' }[kind];
+      if (slot) paint(pic, slot, level);
+      rows.push(h('div', { class: 'fr-how-row' }, pic, h('span', { text })));
+    });
+    return rows.length ? h('div', { class: 'fr-how', testid: 'fr-how-to-play' }, ...rows) : null;
+  }
+
+  // Which game this is and how it is won, in the app's words.
+  function aboutLevel(level) {
+    const title = art.texts.titles[level];
+    const how = art.texts.howToWin[level];
+    return [title ? h('p', { class: 'fr-say fr-title', testid: 'fr-title', text: title }) : null,
+      how ? h('p', { class: 'fr-hint', testid: 'fr-how', text: how }) : null, howToPlay(level)];
+  }
+
   // Pick a player, then accept. The app tells the console of both steps
   // (see frChoose in machine.js). In most levels the pick is the target of
   // a sabotage, which the phone chooses as the app does; in Hot and Rocket
@@ -664,7 +727,7 @@ export function mount(ctx, view) {
       grid.appendChild(b);
     }
     const what = sabotage !== NO_SABOTAGE
-      ? h('p', { class: 'fr-hint', testid: 'fr-sabotage', text: ft(ctx, 'sabotage') + ': ' + ft(ctx, 'sab' + sabotage) })
+      ? h('p', { class: 'fr-hint', testid: 'fr-sabotage', text: ft(ctx, 'sabotage') + ': ' + boostName(sabotage) })
       : null;
     return [say(gift ? 'chooseGift' : 'choose', 'small'), what, grid, accept];
   }
@@ -726,8 +789,14 @@ export function mount(ctx, view) {
     const note = say('auctionPick', 'small');
     slider.addEventListener('input', () => { amount.textContent = String(value()); });
     lots.forEach((_boost, i) => {
-      const b = h('button', { class: 'fr-lot', type: 'button', testid: 'fr-lot-' + i },
-        h('span', { text: ft(ctx, 'lot') }), h('b', { text: String(i + 1) }));
+      const b = h('button', { class: 'fr-lot', type: 'button', testid: 'fr-lot-' + i });
+      const pic = boostPicture(_boost, 'fr-lot-pic');
+      const name = art.texts.boosts[_boost];
+      // the lot itself, as on the TV's stands; without the art, its number
+      if (pic) b.appendChild(pic);
+      else b.append(h('span', { text: ft(ctx, 'lot') }), h('b', { text: String(i + 1) }));
+      if (name) b.appendChild(h('span', { class: 'fr-lot-name', text: name }));
+      if (pic) b.classList.add('pictured');
       b.addEventListener('click', () => {
         if (sent) return;
         buzz(15);
@@ -745,7 +814,10 @@ export function mount(ctx, view) {
   // The bid as the console holds it, while it is settled and after.
   function bidResult(s, k, cls) {
     const parts = [say(k, cls)];
-    if (Number.isInteger(s.SelectedStand) && s.SelectedStand >= 0) parts.push(fact('lot', s.SelectedStand + 1, 'fr-bid-lot'));
+    const lot = s.Boosts && Number.isInteger(s.SelectedStand) ? Array.from(s.Boosts)[s.SelectedStand] : undefined;
+    const pic = lot === undefined ? null : boostPicture(lot, 'fr-boost big');
+    if (pic) parts.push(pic, art.texts.boosts[lot] ? h('p', { class: 'fr-hint', text: art.texts.boosts[lot] }) : null);
+    else if (Number.isInteger(s.SelectedStand) && s.SelectedStand >= 0) parts.push(fact('lot', s.SelectedStand + 1, 'fr-bid-lot'));
     if (Number.isInteger(s.Bid)) parts.push(fact('bidYours', s.Bid, 'fr-bid-own'));
     return parts;
   }
@@ -855,6 +927,11 @@ export function mount(ctx, view) {
     const parts = [];
     root.dataset.ui = ui;
     pulseTarget = null;
+    if (helpOpen) {
+      // the level's how-to-play, over whatever the console shows meanwhile
+      return [say('howToPlay', 'small'), ...aboutLevel(d.level),
+        wide('ready', () => help.click(), 'fr-help-close', 'accent')].filter(Boolean);
+    }
     switch (ui) {
       case 'CHOOSE_ANIMAL': parts.push(...animalChoice(d)); break;
       case 'CUSTOMIZE_AVATAR': {
@@ -937,6 +1014,7 @@ export function mount(ctx, view) {
         if (paint(handset, 'phone')) answer.insertBefore(handset, answer.firstChild);
         parts.push(ring, say('foxCall'), answer);
         buzz([200, 100, 200]);
+        playSound(art.sound('ring'), { loop: true });
         break;
       }
       case 'FOX_TALK': {
@@ -944,17 +1022,23 @@ export function mount(ctx, view) {
         // Here the mission is read instead, and "got it" ends the call.
         game.actions.frSecret('started');
         let heard = false;
-        const done = wide('foxHeard', () => {
+        const hangUp = () => {
           if (heard) return;
           heard = true;
           done.disabled = true;
           game.actions.frSecret('heard');
-        }, 'fr-fox-heard', 'accent');
+        };
+        const done = wide('foxHeard', hangUp, 'fr-fox-heard', 'accent');
+        // with the app's sounds the fox talks, and the call ends with his
+        // line as in the app; the button ends it sooner
+        const lines = art.voice(locale);
+        if (lines.length) playSound(lines[Math.floor(Math.random() * lines.length)], { onEnd: hangUp });
         parts.push(foxFace(), say('foxTalk', 'small'), ...mission(d), done);
         break;
       }
       case 'WAIT_FOR_ACCEPT_MESSAGE':
         parts.push(letter(), h('div', { class: 'fr-dots' }, h('i'), h('i'), h('i')), say('foxMessage'));
+        playSound(art.sound('hangup'));
         break;
       case 'WAIT_FOR_READ_MESSAGE': {
         let read = false;
@@ -965,6 +1049,7 @@ export function mount(ctx, view) {
           game.actions.frSecret('read');
         }, 'fr-fox-read', 'accent');
         parts.push(letter(), say('foxMessage', 'small'), ...mission(d), done);
+        playSound(art.sound('message'));
         break;
       }
       // ---- Walk
@@ -983,11 +1068,9 @@ export function mount(ctx, view) {
         break;
       }
       case 'INTRO': {
-        // with the app's texts: which game it is and how it is won
-        const title = art.texts.titles[d.level];
-        const how = art.texts.howToWin[d.level];
-        parts.push(title ? h('p', { class: 'fr-say fr-title', testid: 'fr-title', text: title }) : null, say('intro', 'huge'),
-          how ? h('p', { class: 'fr-hint', testid: 'fr-how', text: how }) : null);
+        // with the app's texts: which game it is, how it is won and played
+        const [title, ...rest] = aboutLevel(d.level);
+        parts.push(title, say('intro', 'huge'), ...rest);
         break;
       }
       case 'WIN_ROUND': case 'WIN_GAME': parts.push(confetti(), picture('win', 'fr-win'), say('win', 'huge')); break;
@@ -1019,6 +1102,13 @@ export function mount(ctx, view) {
     crowns.n.textContent = String(s.CrownsCount || 0);
     coins.n.textContent = String(s.CoinsCount || 0);
     bar.hidden = d.level === 'Cust';
+    if (d.level !== helpLevel) {
+      helpLevel = d.level;
+      helpOpen = false;
+      key = null;
+    }
+    help.hidden = !(art.howToPlay(d.level).length || art.texts.howToWin[d.level]);
+    help.classList.toggle('open', helpOpen);
     root.classList.toggle('attract', !!s.ActionButtonDoAttract); // the console wants the button noticed
     const k = controlsKey(v && v.variant, s, d.players);
     if (k === key) return;

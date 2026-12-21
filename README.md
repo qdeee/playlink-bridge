@@ -139,11 +139,13 @@ python3 -m pipeline.build_page \
 - Each app is unpacked once and kept in `work/`, so later builds can leave
   its option out. `--no-art` builds the plain page again without removing
   anything.
-- For Frantics the build takes the pictures, the font and, in every
-  language of the app, each game's title, its line on how to win and the
-  fox's secret missions; the
-  rest of the wording stays ours. A page built with the art still shows our
-  own look when `&look=own` is added to its link.
+- For Frantics the build takes the pictures (each level's button, the
+  auction's lots, the controls of "how to play"), the font, the sounds of
+  the fox's phone call with his voice and, in every language of the app,
+  its wording: game titles, how to win and to play, the fox's missions,
+  buttons and headings. What the app has no text for stays ours. A page
+  built with the art still shows our own look when `&look=own` is added to
+  its link.
 
 - Only these versions are accepted; the build checks each file's SHA-256.
 - The build unpacks the apps with [AssetRipper](https://github.com/AssetRipper/AssetRipper).

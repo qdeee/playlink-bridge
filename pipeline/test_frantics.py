@@ -128,7 +128,32 @@ def fake_export(root: Path) -> Path:
         "  games:\n  - levelName: Jog\n    displayName: JOG_Title\n    disabled: 0\n"
         "  - levelName: Chu\n    displayName: CHU_Title\n    disabled: 0\n")
     (assets / "MonoBehaviour").mkdir()
-    (assets / "MonoBehaviour" / "JogClientUISettings.asset").write_text("  HowToWinLocalizationKey: JOG_HowToWin\n")
+    (assets / "MonoBehaviour" / "JogClientUISettings.asset").write_text(
+        "  HowToWinLocalizationKey: JOG_HowToWin\n  HowToPlayInstructions:\n"
+        "  - Prefab: {fileID: 1, guid: aa01, type: 2}\n    CustomSprite: {fileID: 0}\n    LabelLocalizationKey: JOG_Swipe\n"
+        "  - Prefab: {fileID: 1, guid: aa02, type: 2}\n    CustomSprite: {fileID: 0}\n    LabelLocalizationKey: JOG_Unknown\n"
+        "  ButtonSprite2D: {fileID: 21300000, guid: bb01, type: 2}\n")
+    (assets / "GameObject").mkdir()
+    for guid, name in (("aa01", "HowToPlay_InputType_Swipe"), ("aa02", "HowToPlay_InputType_Odd")):
+        (assets / "GameObject" / f"{name}.prefab").write_text("x")
+        (assets / "GameObject" / f"{name}.prefab.meta").write_text(f"fileFormatVersion: 2\nguid: {guid}\n")
+    # the button's picture is the red sprite of the atlas; boost 12 is a loose texture
+    (assets / "Sprite" / "Button_Big.asset").write_text("x")
+    (assets / "Sprite" / "Button_Big.asset.meta").write_text("fileFormatVersion: 2\nguid: bb01\n")
+    png.write(tex / "Sauce.png", solid(2, 2, GREEN))
+    (tex / "Sauce.png.meta").write_text("fileFormatVersion: 2\nguid: cc01\n")
+    (assets / "MonoBehaviour" / "GameBoostInfoIconList_Client.asset").write_text(
+        "  m_BoostIconInfos:\n  - BoostType: 12\n    Sprite: {fileID: 21300000, guid: cc01, type: 3}\n"
+        "  - BoostType: 13\n    Sprite: {fileID: 21300000, guid: gone, type: 3}\n")
+    (assets / "MonoBehaviour" / "GameBoostInfoList.asset").write_text(
+        "  m_BoostInfos:\n  - BoostType: 12\n    DisplayName: BOOST_Sauce\n    Description: x\n")
+    snd = assets / "Games" / "Secret" / "sound"
+    (snd / "sfx").mkdir(parents=True)
+    (snd / "sfx" / "Ringing_Phone_06.ogg").write_bytes(b"ring")
+    for code in ("en-gb", "xx-yy"):
+        (snd / "lams" / code).mkdir(parents=True)
+        (snd / "lams" / code / "SECRET_FOX_01.ogg").write_bytes(b"fox1")
+    (snd / "lams" / "en-gb" / "SECRET_FOX_02.ogg").write_bytes(b"fox2")
     (assets / "MonoBehaviour" / "HotUIClientSettings.asset").write_text("  HowToWinLocalizationKey: HOT_HowToWin\n")
     loc = assets / "Resources" / "naploc"
     loc.mkdir()
@@ -136,7 +161,10 @@ def fake_export(root: Path) -> Path:
         '"0";"JOG_Title";"Made-up Run";"Made-up Run";"a note; with ""quotes"""\n'
         '"0";"JOG_HowToWin";"Be <b>first</b>";"Be <b>first</b>";""\n"0";"OTHER";"x";"x";""\n'
         '"0";"SECRET_MISSION_MAKE_OTHER_WIN";"Help {0}";"Help {0}";""\n'
-        '"0";"SECRET_MISSION_GAME_SPECIFIC_JOG";"Ride the most";"Ride the most";""\n', encoding="utf-8")
+        '"0";"SECRET_MISSION_GAME_SPECIFIC_JOG";"Ride the most";"Ride the most";""\n'
+        '"0";"GEN_Accept";"Accept";"Accept";""\n"0";"SECRET_C_CallerName";"Fox";"Fox";""\n'
+        '"0";"SECRET_C_IsCalling";"is calling";"is calling";""\n"0";"BOOST_Sauce";"Sauce";"Sauce";""\n'
+        '"0";"JOG_Swipe";"Swipe to run";"Swipe to run";""\n', encoding="utf-8")
     (loc / "xx-yy.txt").write_text('"0";"JOG_Title";"Made-up Run";"Le ""Run""";""\n"0";"CHU_Title";"Fuse";"";""\n', encoding="utf-8")
     (loc / "NapLocSettings.asset").write_text("x")
     return assets
@@ -151,8 +179,17 @@ class BuildTest(unittest.TestCase):
             res = build_frantics.build(assets, dist, warn=notes.append)
             art = dist / "frantics" / "art"
             manifest = json.loads((art / "manifest.json").read_text())
-            self.assertEqual(set(manifest["images"]), {"button", "wait", "chairMap.1", "chairMask.1"})
-            self.assertEqual(res, {"pictures": 4, "fonts": 1, "languages": 2})
+            self.assertEqual(set(manifest["images"]), {"button", "wait", "chairMap.1", "chairMask.1", "buttonIcon.Jog", "boost.12"})
+            self.assertEqual(res, {"pictures": 6, "fonts": 1, "languages": 2, "sounds": 4})
+            # what the app's own data names: the level's button picture, the boosts that resolve
+            self.assertEqual(pixel(png.read(art / manifest["images"]["buttonIcon.Jog"]), 0, 0), RED)
+            self.assertEqual(pixel(png.read(art / manifest["images"]["boost.12"]), 0, 0), GREEN)
+            self.assertNotIn("boost.13", manifest["images"])
+            # a control the page has no picture for is left out, with its line
+            self.assertEqual(manifest["howToPlay"], {"Jog": ["swipe"]})
+            self.assertEqual(manifest["sounds"], {"ring": "sound-ring.ogg"})
+            self.assertEqual(manifest["voice"], {"en-gb": ["fox-en-gb-1.ogg", "fox-en-gb-2.ogg"], "xx-yy": ["fox-xx-yy-1.ogg"]})
+            self.assertEqual((art / "fox-en-gb-2.ogg").read_bytes(), b"fox2")
             self.assertEqual(manifest["tint"], ["button"])
             self.assertEqual(manifest["font"], "font.ttf")
             self.assertEqual((art / "font.ttf").read_bytes(), b"font")
@@ -179,10 +216,13 @@ class BuildTest(unittest.TestCase):
             self.assertEqual(json.loads((art / "manifest.json").read_text())["languages"], ["en-gb", "xx-yy"])
             en = json.loads((art / "texts" / "en-gb.json").read_text())
             self.assertEqual(en, {"titles": {"Jog": "Made-up Run"}, "howToWin": {"Jog": "Be first"},
-                                  "missions": {"0": "Help {0}"}, "gameMissions": {"Jog": "Ride the most"}})
+                                  "missions": {"0": "Help {0}"}, "gameMissions": {"Jog": "Ride the most"},
+                                  "ui": {"accept": "Accept", "foxCall": "Fox is calling"}, "boosts": {"12": "Sauce"},
+                                  "howToPlay": {"Jog-0": "Swipe to run"}})
             other = json.loads((art / "texts" / "xx-yy.json").read_text(encoding="utf-8"))
             # an empty translation falls back to the English column
-            self.assertEqual(other, {"titles": {"Chu": "Fuse", "Jog": 'Le "Run"'}, "howToWin": {}, "missions": {}, "gameMissions": {}})
+            self.assertEqual(other, {"titles": {"Chu": "Fuse", "Jog": 'Le "Run"'}, "howToWin": {}, "missions": {}, "gameMissions": {},
+                                     "ui": {}, "boosts": {}, "howToPlay": {}})
 
     def test_an_export_without_a_sprite_list_gives_our_own_look(self):
         with tempfile.TemporaryDirectory() as d:
@@ -201,7 +241,7 @@ class BuildTest(unittest.TestCase):
             web.mkdir()
             (web / "index.html").write_text("<!doctype html>")
             res = build_page.build(web, Path(d) / "out", work, note=lambda _m: None)
-            self.assertEqual(res["games"]["frantics"]["pictures"], 4)
+            self.assertEqual(res["games"]["frantics"]["pictures"], 6)
             self.assertIsNone(res["games"]["kip"])
             files = json.loads((Path(d) / "out" / "precache.json").read_text())["files"]
             self.assertEqual(files, ["index.html"])

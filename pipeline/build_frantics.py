@@ -2,7 +2,8 @@
 
 Input is the AssetRipper export of the Android app; output goes to
 <web-dist>/frantics/art/: one PNG per picture slot of the controller screen,
-the app's font, each game's title and how-to-win line per language, and a
+the app's font, the fox's phone call sounds and voice, the app's wording of
+what the screens say per language, and a
 manifest.json that names them (read by
 web/js/games/frantics/art.js). Without it the page shows the Frantics
 screens in our own look. Nothing here is ever written
@@ -27,7 +28,7 @@ EXPORT_REL = Path("export") / "frantics" / "ExportedProject" / "Assets"
 # Only this game's players need the art: the page fetches it on demand.
 PRECACHE = False
 # What the build says when it has no unpacked app to take art from.
-WITHOUT_APP = "our own look (pass --{}-apk for the original art and game titles)"
+WITHOUT_APP = "our own look (pass --{}-apk for the original art, texts and sounds)"
 # On top of the settings every app is unpacked with (see build_page.py).
 EXPORT_SETTINGS = {"SpriteExportMode": "Texture2D"}
 
@@ -63,6 +64,8 @@ TEXTURES = {
     "buttonIcon.Heavy": "Button_Icon_Heavy",
     "wait": "Icon_Waiting",
     "message": "Icon_Message",
+    "tiltSide": "2DGyroPhone",
+    "tiltAny": "3DGyroPhone",
 }
 # Chair's arena maps, in the order of the app's ChairClientUI: the tutorial's,
 # then one per round. Each is a sprite trimmed from a larger drawing; its
@@ -120,6 +123,30 @@ class _Atlases:
 # Texts the page takes from the app, per language: each game's title, its
 # one line on how to win, and the fox's secret missions. The rest of the
 # wording is our own.
+# Our own text keys (web/js/games/frantics/texts.js) and the app's texts that
+# say the same; several keys are joined with a space.
+UI_TEXTS = {
+    "lookAtTv": ["GEN_C_LookAtTV"], "waitOthers": ["GEN_C_WaitingForPlayers"], "dead": ["GEN_C_Dead"],
+    "coins": ["GEN_C_NoCoins"], "ready": ["GEN_C_Ready"], "skip": ["GEN_CLIENT_Skip"], "accept": ["GEN_Accept"],
+    "give": ["GEN_C_Give"], "choose": ["GEN_C_Sabotage_ChooseVictim"], "chooseGift": ["GEN_Assembly_Giving_Header"],
+    "customizeTitle": ["CUST_C_Shake"], "animalDone": ["CUST_C_ThatsMe"], "everybodyHelp": ["CUST_IsEverybodyReady"],
+    "auctionPick": ["AUCTION_IntroTextNormal"], "bid": ["AUCTION_PlaceBid"], "bidWon": ["AUCTION_Win"],
+    "bidLost": ["AUCTION_Lost"], "bidNone": ["AUCTION_YouDidNotBid"], "foxHeard": ["SECRET_C_GotIt"],
+    "foxRead": ["SECRET_C_Read"], "foxCall": ["SECRET_C_CallerName", "SECRET_C_IsCalling"],
+    "gamePractice": ["GEN_Practice"], "calibrate": ["GEN_Gyro_HoldNeutralTip"], "howToPlay": ["GEN_CLIENT_HTP_HEADER"],
+    "animal_chicken": ["GEN_Chicken"], "animal_elephant": ["GEN_Elephant"], "animal_elk": ["GEN_Elk"],
+    "animal_baboon": ["GEN_Baboon"], "animal_cow": ["GEN_Cow"], "animal_hound": ["GEN_Hound"],
+    "animal_crocodile": ["GEN_Croc"], "animal_giraffe": ["GEN_Giraffe"], "animal_horse": ["GEN_Horse"],
+    "animal_pig": ["GEN_Pig"], "animal_platypus": ["GEN_Platypus"], "animal_rhino": ["GEN_Rhino"],
+}
+# The kinds of control a level's how-to-play list names, by the app's prefab.
+HOW_TO_KINDS = {"Button": "button", "3DGyro": "gyro3d", "2DGyro": "gyro2d", "Drag": "drag", "Swipe": "swipe"}
+# Sounds of the fox's phone call, and his voice per language.
+SOUNDS = {"ring": "Ringing_Phone_06.ogg", "message": "Secret_Incoming_Message.ogg", "hangup": "Secret_DisconnectCall.ogg"}
+VOICE = "SECRET_FOX_*.ogg"
+SETTINGS_LEVEL = re.compile(r"(UIClientSettings|ClientUISettings)$")
+REF = r"\{fileID: \d+, guid: (\w+)"
+
 SECRET_MISSIONS = ["SECRET_MISSION_MAKE_OTHER_WIN", "SECRET_MISSION_OTHER_NOT_WIN", "SECRET_MISSION_GET_MOST_COINS",
                    "SECRET_MISSION_FINISH_3RD"]
 TEXT_LINE = re.compile(r'^"[^"]*";"([^"]+)";"((?:[^"]|"")*)";"((?:[^"]|"")*)"')
@@ -140,38 +167,89 @@ def text_table(text: str) -> dict:
     return out
 
 
-def text_keys(assets: Path) -> dict:
-    """{ "titles": { level: key }, "howToWin": { level: key } } from the app's
-    list of games and each level's phone settings."""
+def settings_files(assets: Path) -> dict:
+    """{ level: text of its phone settings }"""
+    out = {}
+    for f in sorted((assets / "MonoBehaviour").glob("*Settings.asset")):
+        level = SETTINGS_LEVEL.sub("", f.stem)
+        if level != f.stem and level.isalnum():
+            out[level] = f.read_text(encoding="utf-8", errors="replace")
+    return out
+
+
+def guid_index(assets: Path) -> dict:
+    """{ guid: file } for every file of the export that has one."""
+    out = {}
+    for meta in assets.rglob("*.meta"):
+        if meta.is_file():
+            m = re.search(r"^guid: (\w+)", meta.read_text(encoding="utf-8", errors="replace"), re.M)
+            if m:
+                out[m.group(1)] = meta.with_suffix("")
+    return out
+
+
+def how_to_play(assets: Path, index: dict) -> dict:
+    """{ level: [[kind, text key], ...] }: the controls a level's how-to-play
+    panel lists, in its order."""
+    out = {}
+    for level, text in settings_files(assets).items():
+        rows = []
+        for prefab, key in re.findall(r"- Prefab: " + REF + r"[^\n]*\n\s+CustomSprite: [^\n]*\n\s+LabelLocalizationKey: (\w+)", text):
+            name = index[prefab].stem if prefab in index else ""
+            kind = HOW_TO_KINDS.get(name.replace("HowToPlay_InputType_", ""))
+            if kind:
+                rows.append([kind, key])
+        if rows:
+            out[level] = rows
+    return out
+
+
+def boost_names(assets: Path) -> dict:
+    """{ boost type: text key } from the app's list of boosts."""
+    f = assets / "MonoBehaviour" / "GameBoostInfoList.asset"
+    if not f.is_file():
+        return {}
+    return dict(re.findall(r"- BoostType: (\d+)\n\s+DisplayName: (\w+)", f.read_text(encoding="utf-8", errors="replace")))
+
+
+def text_keys(assets: Path, how: dict | None = None) -> dict:
+    """Which of the app's texts the page takes, by section: { section:
+    { our id: the app's key, or several to join } }."""
     titles: dict = {}
     games = assets / "Resources" / "rules" / "EnabledGames.asset"
     if games.is_file():
         for level, key in re.findall(r"- levelName: (\w+)\n\s+displayName: (\w+)", games.read_text(encoding="utf-8", errors="replace")):
             titles[level] = key
-    how: dict = {}
-    for f in sorted((assets / "MonoBehaviour").glob("*ClientSettings.asset")) + sorted((assets / "MonoBehaviour").glob("*ClientUISettings.asset")):
-        level = re.sub(r"(UIClientSettings|ClientUISettings)$", "", f.stem)
-        m = re.search(r"HowToWinLocalizationKey: (\w+)", f.read_text(encoding="utf-8", errors="replace"))
-        if m and level.isalnum():
-            how[level] = m.group(1)
+    win: dict = {}
+    for level, text in settings_files(assets).items():
+        m = re.search(r"HowToWinLocalizationKey: (\w+)", text)
+        if m:
+            win[level] = m.group(1)
     # Secret: the fox's missions by kind (the order of the app's rules), and
     # the one each game has of its own
     missions = {str(i): key for i, key in enumerate(SECRET_MISSIONS)}
     own = {level: "SECRET_MISSION_GAME_SPECIFIC_" + level.upper() for level in titles}
-    return {"titles": titles, "howToWin": how, "missions": missions, "gameMissions": own}
+    play = {f"{level}-{i}": key for level, rows in (how or {}).items() for i, (_kind, key) in enumerate(rows)}
+    return {"titles": titles, "howToWin": win, "missions": missions, "gameMissions": own, "ui": UI_TEXTS,
+            "boosts": boost_names(assets), "howToPlay": play}
 
 
-def build_texts(assets: Path, out: Path) -> list:
+def build_texts(assets: Path, out: Path, how: dict | None = None) -> list:
     """Writes texts/<language>.json for every language of the app; returns
     the language codes."""
-    keys = text_keys(assets)
+    keys = text_keys(assets, how)
+
+    def worded(table: dict, key) -> str | None:
+        parts = [table.get(k) for k in ([key] if isinstance(key, str) else key)]
+        return " ".join(parts) if all(parts) else None
+
     codes = []
     for f in sorted((assets / "Resources" / "naploc").glob("*.txt")):
         code = f.stem.lower()
         if not re.fullmatch(r"[a-z]{2}-[a-z]{2}", code):
             continue
         table = text_table(f.read_text(encoding="utf-8", errors="replace"))
-        texts = {kind: {level: table[key] for level, key in sorted(of.items()) if key in table} for kind, of in keys.items()}
+        texts = {kind: {name: worded(table, key) for name, key in sorted(of.items()) if worded(table, key)} for kind, of in keys.items()}
         if not any(texts.values()):
             continue
         (out / "texts").mkdir(exist_ok=True)
@@ -225,6 +303,30 @@ def build(assets: Path, dist: Path, warn=print) -> dict | None:
         save(f"chairMap.{key}", full)
         save(f"chairMask.{key}", size)
 
+    # What the app's own data names: the picture on each level's button, and
+    # the picture of every boost (auction lots, sabotages).
+    index = guid_index(assets)
+
+    def referred(guid: str):
+        f = index.get(guid)
+        if f is None:
+            return None
+        if f.suffix == ".png":
+            return png.read(f) if f.is_file() else None
+        return atlases.cut(f.stem)
+
+    for level, text in settings_files(assets).items():
+        m = re.search(r"ButtonSprite2D: " + REF, text)
+        image = referred(m.group(1)) if m else None
+        if image:
+            save(f"buttonIcon.{level}", image)
+    boosts = assets / "MonoBehaviour" / "GameBoostInfoIconList_Client.asset"
+    if boosts.is_file():
+        for kind, guid in re.findall(r"- BoostType: (\d+)\n\s+Sprite: " + REF, boosts.read_text(encoding="utf-8", errors="replace")):
+            image = referred(guid)
+            if image:
+                save(f"boost.{kind}", image)
+
     pin, icon = (atlases.cut(n) for n in MINE_PIN)
     if pin:
         # the pin points down at the spot: put its tip in the middle of the picture
@@ -244,10 +346,33 @@ def build(assets: Path, dist: Path, warn=print) -> dict | None:
         shutil.copyfile(assets / "Font" / font, out / manifest["font"])
     else:
         warn("missing Frantics font")
-    languages = build_texts(assets, out)
+    how = how_to_play(assets, index)
+    if how:
+        manifest["howToPlay"] = {level: [kind for kind, _key in rows] for level, rows in how.items()}
+    languages = build_texts(assets, out, how)
     if languages:
         manifest["languages"] = languages
     else:
         warn("missing Frantics game titles")
+
+    # the fox's phone call: its sounds, and his voice in each language
+    sounds = {}
+    for name, file in SOUNDS.items():
+        src = next(iter(sorted(assets.rglob(file))), None)
+        if src:
+            shutil.copyfile(src, out / f"sound-{name}.ogg")
+            sounds[name] = f"sound-{name}.ogg"
+    voice: dict = {}
+    for src in sorted(assets.rglob(VOICE)):
+        code = src.parent.name.lower()
+        if re.fullmatch(r"[a-z]{2}-[a-z]{2}", code):
+            name = f"fox-{code}-{len(voice.setdefault(code, [])) + 1}.ogg"
+            shutil.copyfile(src, out / name)
+            voice[code].append(name)
+    if sounds:
+        manifest["sounds"] = sounds
+    if voice:
+        manifest["voice"] = voice
     (out / "manifest.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
-    return {"pictures": len(images), "fonts": 1 if font else 0, "languages": len(languages)}
+    return {"pictures": len(images), "fonts": 1 if font else 0, "languages": len(languages),
+            "sounds": len(sounds) + sum(len(v) for v in voice.values())}

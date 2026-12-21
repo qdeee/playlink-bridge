@@ -8,11 +8,16 @@
 //     "font": "file.otf",
 //     "images": { slot: "file.png", ... },
 //     "tint": [slot, ...],
-//     "languages": ["en-gb", "ru-ru", ...] }
+//     "languages": ["en-gb", "ru-ru", ...],
+//     "howToPlay": { level: ["gyro3d", "button", ...] },
+//     "sounds": { "ring" | "message" | "hangup": "file.ogg" },
+//     "voice": { language: ["file.ogg", ...] } }
 // For each language there is texts/<language>.json with the games' titles,
 // how-to-win lines and the fox's secret missions as the app words them:
 //   { "titles": { level: text }, "howToWin": { level: text },
-//     "missions": { kind: text with {0} for a player's name }, "gameMissions": { level: text } }
+//     "missions": { kind: text with {0} for a player's name }, "gameMissions": { level: text },
+//     "ui": { a key of our texts.js: the app's wording }, "boosts": { boost type: name },
+//     "howToPlay": { "<level>-<n>": the line beside the level's n-th control } }
 // Slots: see SLOTS. A slot can also be given per level ("buttonIcon.Chair")
 // or per round ("chairMap.2"); the screens ask for the most specific first.
 // A slot listed in "tint" is a grey picture that takes the accent colour.
@@ -38,6 +43,9 @@ export const SLOTS = Object.freeze({
   fox: 'the fox, on his phone call in Secret',
   phone: 'the handset on the button that answers the fox',
   message: 'the picture for a message coming in from the fox',
+  boost: 'an auction lot or a sabotage, per boost type ("boost.12")',
+  tiltSide: 'how to play: tilt left and right',
+  tiltAny: 'how to play: tilt any way',
 });
 
 const COLOR_VARS = Object.freeze({
@@ -53,13 +61,14 @@ const SAFE_FILE = /^[A-Za-z0-9_.-]+\.(png|jpe?g|webp|otf|ttf|woff2?)$/i;
 const SAFE_COLOR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\)|[a-z]+)$/i;
 const SAFE_KEY = /^[A-Za-z]+(\.[A-Za-z0-9_-]+)?$/;
 
-const NO_TEXTS = Object.freeze({
-  titles: Object.freeze({}), howToWin: Object.freeze({}), missions: Object.freeze({}), gameMissions: Object.freeze({}),
-});
+const TEXT_KINDS = ['titles', 'howToWin', 'missions', 'gameMissions', 'ui', 'boosts', 'howToPlay'];
+const NO_TEXTS = Object.freeze(Object.fromEntries(TEXT_KINDS.map((k) => [k, Object.freeze({})])));
+const HOW_TO_KINDS = ['button', 'gyro2d', 'gyro3d', 'drag', 'swipe'];
+const SAFE_SOUND = /^[A-Za-z0-9_.-]+\.(ogg|mp3|m4a|wav)$/i;
 
 export const NO_ART = Object.freeze({
   has: false, colors: Object.freeze({}), font: null, images: Object.freeze({}), image: () => null, tinted: () => false,
-  languages: Object.freeze([]), texts: NO_TEXTS,
+  languages: Object.freeze([]), texts: NO_TEXTS, howToPlay: () => [], sound: () => null, voice: () => [],
 });
 
 const SAFE_LANGUAGE = /^[a-z]{2}-[a-z]{2}$/;
@@ -75,11 +84,11 @@ export function pickLanguage(languages, locale) {
 
 // Checks a parsed texts file: level -> short plain text.
 export function readTexts(json) {
-  const out = { titles: {}, howToWin: {}, missions: {}, gameMissions: {} };
+  const out = Object.fromEntries(TEXT_KINDS.map((k) => [k, {}]));
   for (const kind of Object.keys(out)) {
     const part = json && typeof json === 'object' ? json[kind] : null;
     for (const [level, text] of Object.entries(part && typeof part === 'object' && !Array.isArray(part) ? part : {})) {
-      if (/^[A-Za-z0-9]+$/.test(level) && typeof text === 'string' && text) out[kind][level] = text.slice(0, 300);
+      if (/^[A-Za-z0-9_-]+$/.test(level) && typeof text === 'string' && text) out[kind][level] = text.slice(0, 300);
     }
   }
   return out;
@@ -101,9 +110,27 @@ export function readArt(json, base) {
   for (const k of Array.isArray(json.tint) ? json.tint : []) {
     if (typeof k === 'string' && images[k]) tints.add(images[k]);
   }
+  const object = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const sound = (f) => (typeof f === 'string' && SAFE_SOUND.test(f) ? base + f : null);
+  const sounds = {};
+  for (const [k, f] of Object.entries(object(json.sounds))) if (/^[a-z]+$/.test(k) && sound(f)) sounds[k] = sound(f);
+  const voices = {};
+  for (const [lang, files] of Object.entries(object(json.voice))) {
+    const list = (Array.isArray(files) ? files : []).map(sound).filter(Boolean);
+    if (SAFE_LANGUAGE.test(lang) && list.length) voices[lang] = list;
+  }
+  const how = {};
+  for (const [level, kinds] of Object.entries(object(json.howToPlay))) {
+    if (/^[A-Za-z0-9]+$/.test(level) && Array.isArray(kinds)) how[level] = kinds.map((k) => (HOW_TO_KINDS.includes(k) ? k : ''));
+  }
   return {
     has: true,
     colors,
+    // the controls a level's how-to-play panel lists, '' for one unknown here
+    howToPlay: (level) => how[level] || [],
+    sound: (name) => sounds[name] || null,
+    // the fox's lines in the language nearest to a locale
+    voice: (locale) => voices[pickLanguage(Object.keys(voices), locale)] || [],
     font: url(json.font),
     languages: (Array.isArray(json.languages) ? json.languages : []).filter((l) => typeof l === 'string' && SAFE_LANGUAGE.test(l)),
     texts: NO_TEXTS,

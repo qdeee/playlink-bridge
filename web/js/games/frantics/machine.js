@@ -34,8 +34,8 @@ const DRAWN = ['MustPressReady', 'GyroInputEnabled', 'ActionButtonInteractable',
 
 // The sabotages a knocked-out player may send in each level, as the app's
 // rules list them (the item's number goes into SabotagePlayerChoiceMessage).
-// 254 freeze, 12 moonshine, 14 bottle rocket, 100 homing target,
-// 140 earthquake. Levels not listed have none.
+// 254 freeze ray, 12 hot sauce (steering turned round), 14 bottle rocket,
+// 100 heat-seeking missile, 140 earthquake. Levels not listed have none.
 export const SABOTAGES = Object.freeze({
   Bike: [254], Bouncy: [254, 12, 100], Final: [140], Flap: [254, 14], Ice: [254, 14, 12], Jog: [254, 12, 14],
   Lock: [254, 12], Trappy: [254, 12],

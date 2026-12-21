@@ -41,12 +41,23 @@ other games:
   page and writes a `manifest.json` beside them: a picture per slot, a
   font and colours. A slot the app has no picture for keeps our own drawing.
   It also writes `texts/<language>.json` for every language of the app:
-  each game's title and its line on how to win, shown when a game starts
-  and in Walk's list of games.
+  game titles, how to win, the lines of "how to play", the fox's missions,
+  the names of the boosts and the app's wording for our own text keys
+  (`UI_TEXTS` in the builder maps a key of `texts.js` to the app's). A key
+  without a text there keeps our wording.
+  What the app's data names is followed, not guessed: the picture on a
+  level's button is its settings' `ButtonSprite2D`, a boost's picture comes
+  from the app's list of boost icons, and "how to play" (on the intro and
+  behind the "?" of the top bar) lists the controls of the level's
+  `HowToPlayInstructions`.
+  The fox's call rings and he talks: the app has one sound of nine lines
+  per language and the page plays one of them, ending the call with it as
+  the app does. Sounds need the PLAY tap that unlocks audio and follow the
+  page's mute.
 
 `&look=own` in the page's link shows our own look on a page built with the
 art. Only the controller changes; the shared screens (name, selfie) and
-the rest of the wording are ours in both looks.
+what the app has no text for are ours in both looks.
 
 What the app's art settles beyond looks: each arena of Chair is drawn on a
 sheet 768 wide and 1024 tall with a mask of where a mine may go, so the map
