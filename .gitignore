@@ -1,0 +1,10 @@
+# build output, downloaded tools and the unpacked original apps (Sony's assets: never commit)
+work/
+bin/
+config/local.json
+
+__pycache__/
+.state/
+.DS_Store
+*.pcap
+*.apk

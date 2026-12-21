@@ -1,0 +1,416 @@
+/* Knowledge is Power screens. The console sends three tints per round
+   (--kip-bg, --kip-primary, --kip-secondary are set from them by main.js);
+   they colour a dark base so text stays readable. */
+
+body[data-game="kip"] {
+  --kip-bg: #5b3fa0;
+  --kip-primary: #f39c12;
+  --kip-secondary: #ffd23f;
+  --accent: var(--kip-secondary);
+  --bg: color-mix(in srgb, var(--kip-bg) 38%, #120e1c);
+  --bg-2: color-mix(in srgb, var(--kip-bg) 22%, #1c1730);
+  --panel: color-mix(in srgb, var(--kip-primary) 20%, #221c36);
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--kip-primary) 34%, transparent), transparent 70%),
+    var(--bg);
+  transition: background-color 0.6s;
+}
+body[data-game="kip"] .screen-name .toggle { display: none; }
+
+.kip-question { margin: 0; font-size: clamp(1.05rem, 4.6vw, 1.45rem); text-align: center; line-height: 1.25; }
+.kip-note { margin: 0; min-height: 1.4em; text-align: center; font-weight: 700; color: var(--kip-secondary); }
+
+.kip-timer { width: 100%; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.16); overflow: hidden; flex: none; }
+.kip-timer-fill { height: 100%; background: var(--kip-secondary); transform-origin: left center; animation: kip-run-out linear forwards; }
+@keyframes kip-run-out { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+.kip-big-button {
+  appearance: none; border: 0; cursor: pointer; font: inherit; font-family: var(--font-heading); font-weight: 800;
+  font-size: 1.5rem; min-height: 120px; min-width: 240px; padding: 16px 28px; border-radius: 28px;
+  color: #1a1206; background: linear-gradient(var(--kip-secondary), var(--kip-primary));
+  box-shadow: 0 8px 0 color-mix(in srgb, var(--kip-primary) 55%, #000), 0 14px 26px rgba(0, 0, 0, 0.4);
+}
+.kip-big-button:active { transform: translateY(5px); box-shadow: 0 3px 0 color-mix(in srgb, var(--kip-primary) 55%, #000); }
+.kip-big-button:disabled { opacity: 0.5; transform: none; }
+
+/* avatar */
+.kip-avatar { width: 100%; }
+.kip-avatar-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; }
+@media (min-width: 420px) { .kip-avatar-grid { grid-template-columns: repeat(4, 1fr); } }
+.kip-avatar-choice {
+  position: relative; appearance: none; cursor: pointer; font: inherit; color: var(--fg); min-height: 84px; padding: 6px;
+  border-radius: var(--radius); border: 3px solid transparent; background: var(--panel);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.kip-avatar-choice.selected { border-color: var(--kip-secondary); background: color-mix(in srgb, var(--kip-secondary) 28%, var(--panel)); }
+.kip-avatar-choice.pending { opacity: 0.7; border-color: var(--line); border-style: dashed; }
+.kip-avatar-choice.taken { opacity: 0.35; }
+.kip-avatar-art { width: 100%; max-height: 120px; object-fit: contain; }
+.kip-avatar-tile { font-family: var(--font-heading); font-weight: 800; text-align: center; }
+.kip-avatar-taken { position: absolute; right: 6px; bottom: 4px; font-size: 0.7rem; text-transform: uppercase; }
+
+/* category */
+.kip-category { width: 100%; }
+.kip-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+.kip-door {
+  --door: var(--kip-secondary);
+  appearance: none; cursor: pointer; font: inherit; font-family: var(--font-heading); font-weight: 800; font-size: 1.05rem;
+  min-height: 132px; padding: 14px 10px; border-radius: 18px 18px 8px 8px; color: #1a1206;
+  border: 4px solid color-mix(in srgb, var(--door) 55%, #000);
+  background: linear-gradient(color-mix(in srgb, var(--door) 92%, #fff), color-mix(in srgb, var(--door) 78%, #000));
+  box-shadow: inset 0 -10px 0 rgba(0, 0, 0, 0.14);
+}
+.kip-door.selected { outline: 4px solid #fff; outline-offset: 2px; }
+.kip-door:disabled:not(.selected) { opacity: 0.4; }
+.kip-category-name { margin: 0; font-family: var(--font-heading); font-weight: 800; font-size: 1.6rem; text-align: center; color: var(--kip-secondary); }
+
+.kip-door-art { position: relative; display: block; width: 100%; height: 150px; margin-bottom: 6px; }
+.kip-door-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+.kip-door-tint {
+  position: absolute; inset: 0; background: var(--door, var(--kip-secondary));
+  -webkit-mask: var(--door-image) center / contain no-repeat; mask: var(--door-image) center / contain no-repeat;
+}
+body.kip-art .kip-door { background: none; border: 0; box-shadow: none; color: var(--fg); padding: 4px; min-height: 0; }
+body.kip-art .kip-door.selected { outline: 0; filter: drop-shadow(0 0 10px #fff); }
+.kip-category > .kip-door-art { width: 150px; height: 220px; --door: var(--kip-secondary); }
+
+/* power plays */
+/* Power play choice: the app's disc, star slots and fan of targets (see
+   powerplay.js; positions come from there in cqh). */
+.kip-wheel { position: absolute; inset: 0; z-index: 1; overflow: hidden; --kip-wedge-a: color-mix(in srgb, var(--kip-primary) 38%, transparent); --kip-wedge-b: color-mix(in srgb, var(--kip-secondary) 22%, transparent); }
+.kip-disc {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--kip-secondary) 75%, #fff), var(--kip-primary) 55%, color-mix(in srgb, var(--kip-primary) 70%, #000));
+  box-shadow: 0 2cqh 5cqh rgba(0, 0, 0, 0.45);
+  animation: kip-disc-in 0.35s ease-out;
+}
+@keyframes kip-disc-in { from { scale: 1.6; opacity: 0.4; } }
+.kip-wedges { position: absolute; left: 50%; top: var(--kip-wheel-centre); width: 300cqw; height: 300cqw; margin: -150cqw 0 0 -150cqw; pointer-events: none; animation: kip-fan 0.4s ease-out; }
+@keyframes kip-fan { from { opacity: 0; rotate: 25deg; } }
+.kip-wheel-title {
+  position: absolute; left: 0; right: 0; top: 2.4cqh; margin: 0; text-align: center; font-family: var(--font-heading); font-weight: 800;
+  font-size: 6.1cqh; line-height: 1.1; color: #fff; text-shadow: 0 0.4cqh 0 rgba(0, 0, 0, 0.3); pointer-events: none; padding: 0 9cqw;
+}
+.kip-wheel-hint {
+  position: absolute; left: 50%; top: 89.5cqh; translate: -50% 0; margin: 0; padding: 0.5cqh 3.5cqh; border-radius: 5cqh; white-space: nowrap;
+  font-family: var(--font-heading); font-weight: 800; font-size: 4.6cqh; line-height: 1.2; color: #1a1206; background: #fff; pointer-events: none; z-index: 3;
+}
+.kip-star {
+  position: absolute; appearance: none; border: 0; padding: 0; background: none; cursor: pointer; font: inherit; color: #1a1206;
+  touch-action: manipulation; z-index: 2; filter: drop-shadow(0 1cqh 0.4cqh rgba(0, 0, 0, 0.35)); transition: scale 0.15s;
+  animation: kip-star-in 0.35s ease-out backwards;
+}
+@keyframes kip-star-in { from { scale: 0.5; opacity: 0; } }
+.kip-star:active { scale: 0.95; }
+.kip-star.is-new { filter: drop-shadow(0 0 2.4cqh #fff) drop-shadow(0 1cqh 0.4cqh rgba(0, 0, 0, 0.35)); }
+.kip-star.empty { clip-path: polygon(50% 2%, 63% 34%, 98% 38%, 72% 62%, 80% 96%, 50% 79%, 20% 96%, 28% 62%, 2% 38%, 37% 34%); background: rgba(0, 0, 0, 0.22); filter: none; cursor: default; }
+.kip-star-icon { position: absolute; inset: 1%; display: flex; align-items: center; justify-content: center; font-size: 26cqh; }
+.kip-star-icon.art { font-size: 0; }
+.kip-star-name {
+  position: absolute; left: 50%; top: 66%; translate: -50% 0; min-width: 52%; max-width: 135%; padding: 0.6cqh 2cqh; box-sizing: border-box;
+  font-family: var(--font-heading); font-weight: 800; font-size: 5.6cqh; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: #fff; background: color-mix(in srgb, var(--kip-primary) 55%, #000);
+}
+.kip-star.picked .kip-star-name { font-size: 3.6cqh; }
+.kip-star-new {
+  position: absolute; right: 4%; top: 10%; padding: 0.4cqh 1.6cqh; border-radius: 1.4cqh; font-weight: 800; font-size: 3.4cqh; color: #1a1206;
+  background: var(--kip-secondary); rotate: 12deg;
+}
+.kip-star-desc {
+  position: absolute; margin: 0; overflow: hidden; text-align: center; font-weight: 700; font-size: 4.2cqh; line-height: 1.12; color: #fff;
+  text-shadow: 0 0.3cqh 0 rgba(0, 0, 0, 0.35); pointer-events: none; z-index: 2;
+}
+.kip-target {
+  position: absolute; appearance: none; padding: 0; cursor: pointer; font: inherit; border-radius: 50%; overflow: hidden; z-index: 2;
+  border: 1.6cqh solid #fff; background: var(--kip-secondary); box-shadow: 0 1.2cqh 0 rgba(0, 0, 0, 0.3); box-sizing: border-box;
+  touch-action: manipulation; transition: scale 0.2s, opacity 0.2s, filter 0.2s; animation: kip-target-in 0.4s ease-out backwards;
+}
+@keyframes kip-target-in { from { scale: 0.4; opacity: 0; translate: 0 30cqh; } }
+.kip-target:active { scale: 0.95; }
+.kip-target .kip-portrait { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.kip-target .kip-portrait-empty { font-size: 14cqh; }
+.kip-target-name {
+  position: absolute; left: 0; right: 0; bottom: 9%; padding: 0.3cqh 1cqh; font-family: var(--font-heading); font-weight: 800; font-size: 4.3cqh;
+  line-height: 1.15; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; background: rgba(0, 0, 0, 0.55);
+}
+.kip-target.all { border-radius: 30cqh; display: flex; }
+.kip-target.all .kip-portrait { position: relative; inset: auto; flex: 1 1 0; min-width: 0; height: 100%; }
+.kip-target.chosen { scale: 1.12; border-color: #ffed85; box-shadow: 0 0 0 0.6cqh #ffed85, 0 0 7cqh 2cqh rgba(255, 214, 40, 0.8); z-index: 3; }
+.kip-target.passed { scale: 0.8; opacity: 0.55; filter: grayscale(0.7); }
+.kip-portrait { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; background: var(--bg-2); }
+.kip-portrait-empty { display: flex; align-items: center; justify-content: center; font-size: 2.4rem; font-weight: 800; }
+
+/* trivia */
+.kip-trivia { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.kip-topbar { display: flex; align-items: center; gap: 10px; }
+.kip-topbar .kip-question { flex: 1; max-height: 5.2em; overflow: hidden; }
+.kip-clock {
+  flex: none; min-width: 2.2em; padding: 4px 8px; border-radius: 10px; text-align: center; font-family: var(--font-heading);
+  font-weight: 800; font-size: 1.5rem; color: #1a1206; background: var(--kip-secondary);
+}
+.kip-answer-area { position: relative; width: 100%; }
+.kip-answer-area.locked .kip-answer { filter: grayscale(0.7) brightness(0.7); }
+.kip-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; }
+.kip-answer {
+  position: relative; appearance: none; cursor: pointer; font: inherit; font-weight: 700; font-size: 1.1rem; color: #7c6453;
+  min-height: 96px; padding: 12px 16px; border-radius: var(--radius); touch-action: manipulation; user-select: none;
+  -webkit-user-select: none; border: 3px solid #ffcc5e;
+  background: linear-gradient(#fff8e6, #f1e2bd);
+}
+/* A taken answer, in the app's colours: the button lights up amber with gold
+   text, a burst runs out from its edge and a glow stays; the rest go dull. */
+.kip-answer.selected {
+  color: #d4aa57; border-color: #ffed85; z-index: 2;
+  background: radial-gradient(ellipse at 50% 50%, #b8690a 0%, #915200 45%, #5c3400 100%);
+  box-shadow: 0 0 0 0.5cqh #ffed85, 0 0 7cqh 2cqh rgba(255, 214, 40, 0.75), inset 0 0 4cqh rgba(255, 220, 120, 0.45);
+  animation: kip-picked 0.55s ease-out;
+}
+@keyframes kip-picked {
+  0% { scale: 0.94; box-shadow: 0 0 0 0 #ffed85, 0 0 0 0 rgba(255, 237, 133, 0.9), inset 0 0 0 rgba(255, 220, 120, 0); }
+  35% { scale: 1.04; box-shadow: 0 0 0 1cqh #ffed85, 0 0 4cqh 9cqh rgba(255, 237, 133, 0.55), inset 0 0 6cqh rgba(255, 240, 180, 0.9); }
+  100% { scale: 1; }
+}
+.kip-answer:disabled:not(.selected) { color: #988a80; border-color: #e5d6b6; background: #dcd6cc; filter: brightness(0.82); }
+.kip-answer.rejected { animation: kip-shake 0.4s; background: linear-gradient(#ffb4a8, #ff6b5b); }
+.kip-answer.cracked { animation: kip-crack 0.18s; }
+.kip-answer-text { position: relative; white-space: pre-wrap; max-width: 88%; max-height: 84%; overflow: hidden; }
+.kip-answer.frozen .kip-answer-text { color: #fff; text-shadow: 0 1px 3px #06324d, 0 0 8px #06324d; z-index: 2; }
+
+/* ice: the block is a little larger than the answer, as in the app */
+.kip-ice {
+  position: absolute; inset: -7.6% -2.3%; pointer-events: none; z-index: 1; border-radius: 12px;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.7) 47%, transparent 54%), linear-gradient(200deg, #bfe9ff, #4aa3d8);
+  background-size: 100% 100%; background-repeat: no-repeat;
+}
+body.kip-art .kip-ice { border-radius: 0; }
+body.kip-art .kip-ice[data-stage="1"] { background-image: var(--kip-ice1); }
+body.kip-art .kip-ice[data-stage="2"] { background-image: var(--kip-ice2); }
+body.kip-art .kip-ice[data-stage="3"] { background-image: var(--kip-ice3); }
+body.kip-art .kip-ice[data-stage="4"] { background-image: var(--kip-ice4); }
+body.kip-art .kip-ice[data-stage="5"] { background-image: var(--kip-ice5); }
+.kip-ice[data-stage="1"] { opacity: 0.8; }
+.kip-ice[data-stage="2"] { opacity: 0.86; }
+.kip-ice[data-stage="3"] { opacity: 0.91; }
+.kip-ice[data-stage="4"] { opacity: 0.96; }
+.kip-tapcrack {
+  position: absolute; width: 150px; height: 142px; margin: -71px 0 0 -75px; pointer-events: none; z-index: 3;
+}
+.kip-shards { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.kip-shard {
+  position: absolute; width: 16px; height: 22px; background: linear-gradient(135deg, #f3fbff, #6fc0ea);
+  clip-path: polygon(50% 0, 100% 40%, 70% 100%, 15% 80%, 0 30%); animation: kip-shard 0.75s ease-in forwards;
+}
+.kip-shard.art { width: 34px; height: 41px; clip-path: none; }
+@keyframes kip-shard { to { transform: translate(var(--dx), var(--dy)) rotate(var(--turn)); opacity: 0; } }
+
+/* gloop: one splat per answer, spilling over its edges */
+.kip-gloop {
+  position: absolute; left: -9.8%; top: -29%; width: 119.6%; height: 158%;
+  z-index: 4; touch-action: none; cursor: grab; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+}
+
+/* nibblers: a critter sits on the letters it has eaten */
+.kip-nibbler { position: relative; display: inline-block; }
+.kip-nibbled { visibility: hidden; }
+.kip-bug {
+  position: absolute; left: 50%; top: 50%; width: 1.7em; height: 1.28em; margin: -0.64em 0 0 -0.85em;
+  border-radius: 45%; background: radial-gradient(circle at 36% 36%, #fff 0 9%, transparent 10%), radial-gradient(circle at 64% 36%, #fff 0 9%, transparent 10%), #8e3fd1;
+  animation: kip-nibble 0.9s ease-in-out infinite alternate;
+}
+.kip-bug.art { border-radius: 0; background-color: transparent; }
+@keyframes kip-nibble { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-6%) rotate(6deg); } }
+
+/* bombs */
+.kip-bombs { position: absolute; inset: -16% -13%; pointer-events: none; z-index: 5; }
+.kip-bomb {
+  position: absolute; left: 0; top: 0; width: 72px; height: 72px; pointer-events: auto; appearance: none; border: 0; padding: 0;
+  background: none; cursor: pointer; touch-action: none; animation: kip-throb 1.76s ease-in-out infinite;
+}
+.kip-bomb-face {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #7d7d8a 0 9%, #23232b 34%, #08080b 70%); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+}
+.kip-bomb.art .kip-bomb-face { border-radius: 0; box-shadow: none; filter: drop-shadow(0 4px 5px rgba(0, 0, 0, 0.45)); }
+@keyframes kip-throb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.24); } }
+.kip-explosion {
+  position: absolute; inset: -30px; z-index: 6; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-heading); font-weight: 800; font-size: 2.4rem; color: #fff; text-shadow: 0 2px 0 #7a1500;
+}
+.kip-explosion::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(circle, #fff3b0 0 18%, #ffb020 38%, #ff5a1f 62%, #b81500 100%);
+  clip-path: polygon(50% 0, 60% 28%, 85% 8%, 76% 36%, 100% 38%, 80% 54%, 98% 74%, 72% 70%, 74% 100%, 54% 78%, 38% 100%, 34% 72%, 6% 84%, 22% 58%, 0 44%, 24% 36%, 12% 10%, 40% 26%);
+}
+body.kip-art .kip-explosion::before {
+  clip-path: none; -webkit-mask: var(--kip-explosion) center / contain no-repeat; mask: var(--kip-explosion) center / contain no-repeat;
+}
+.kip-explosion.go { animation: kip-blast 2s ease-out forwards; }
+@keyframes kip-blast { 0% { transform: scale(0.2); opacity: 0; } 12% { transform: scale(1.12); opacity: 1; } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { transform: scale(1.05); opacity: 0; } }
+@keyframes kip-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(6px); } }
+@keyframes kip-crack { 0% { transform: scale(0.95) rotate(-1deg); } 50% { transform: scale(1.02) rotate(1deg); } 100% { transform: scale(1); } }
+
+/* Linking, sorting and guesstimate: the app's layouts on its 2048 x 1152
+   canvas. Offsets from the middle are in cqh, as the app scales by height. */
+.kip-linking, .kip-sorting, .kip-guess { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+.kip-topbar.slim {
+  position: absolute; left: 0; right: 0; top: 0; height: 12cqh; gap: 2cqw; padding: 0 10cqw 0 1.4cqw; box-sizing: border-box;
+  pointer-events: none; z-index: 3;
+}
+.kip-topbar.slim .kip-clock { width: 9cqw; min-width: 0; padding: 0; height: 8cqh; line-height: 8cqh; font-size: 6cqh; border-radius: 1.4cqh; }
+.kip-topbar.slim .kip-question { font-size: 4.4cqh; line-height: 1.1; max-height: 10cqh; text-align: left; opacity: 0.9; }
+.kip-counter {
+  position: absolute; left: 50%; top: 50%; width: 37cqh; margin: -6.4cqh 0 0 -18.5cqh; height: 12.8cqh; line-height: 12.8cqh;
+  border-radius: 2.4cqh; text-align: center; font-family: var(--font-heading); font-weight: 800; font-size: 6.6cqh;
+  color: #1a1206; background: var(--kip-secondary); z-index: 2; pointer-events: none; white-space: nowrap;
+}
+.kip-spiral {
+  position: absolute; left: 50%; top: 50%; width: 72cqh; height: 72cqh; margin: -36cqh 0 0 -36cqh; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--kip-primary) 55%, transparent) 0 15deg, transparent 15deg 30deg);
+  opacity: 0.5; animation: kip-spin 24s linear infinite;
+}
+.kip-spiral.good { animation: kip-spin 24s linear infinite, kip-good 0.5s; }
+.kip-spiral.bad { animation: kip-spin 24s linear infinite, kip-bad 0.75s; }
+@keyframes kip-spin { to { rotate: 360deg; } }
+@keyframes kip-good { 0% { background-color: #3ddc84; opacity: 1; } 100% { background-color: transparent; } }
+@keyframes kip-bad { 0% { background-color: #ff5a4a; opacity: 1; } 100% { background-color: transparent; } }
+.kip-token {
+  position: absolute; left: 50%; top: 50%; width: 45cqh; height: 25cqh; margin: -12.5cqh 0 0 -22.5cqh; padding: 0;
+  appearance: none; cursor: grab; font: inherit; font-weight: 800; font-size: 7cqh; line-height: 1.05; color: #1a1206;
+  border-radius: 50% / 50%; border: 0.8cqh solid color-mix(in srgb, var(--kip-primary) 60%, #000);
+  background: radial-gradient(ellipse at 50% 30%, #fffaf0, #f1e2bd); box-shadow: 0 1cqh 0 rgba(0, 0, 0, 0.3);
+  display: flex; align-items: center; justify-content: center; touch-action: none; user-select: none; -webkit-user-select: none;
+  z-index: 4; transition: opacity 0.3s, scale 0.3s;
+}
+.kip-token.top.slot0 { transform: translate(-54.2cqh, -27.2cqh); }
+.kip-token.top.slot1 { transform: translate(6.3cqh, -23.2cqh); }
+.kip-token.top.slot2 { transform: translate(58.8cqh, -29.2cqh); }
+.kip-token.bottom.slot0 { transform: translate(-59.9cqh, 28.1cqh); }
+.kip-token.bottom.slot1 { transform: translate(-1.1cqh, 34.5cqh); }
+.kip-token.bottom.slot2 { transform: translate(56.3cqh, 29.9cqh); }
+.kip-token.bottom { background: radial-gradient(ellipse at 50% 30%, #fff, color-mix(in srgb, var(--kip-secondary) 55%, #fff)); }
+.kip-token.dragging { z-index: 6; cursor: grabbing; box-shadow: 0 2.4cqh 2cqh rgba(0, 0, 0, 0.45); pointer-events: none; }
+.kip-token.selected { outline: 1cqh solid #fff; }
+.kip-token.matched { opacity: 0; scale: 0.6; }
+.kip-token.rejected { animation: kip-wobble 0.5s; }
+@keyframes kip-wobble { 0%, 100% { rotate: 0deg; } 25% { rotate: -7deg; } 75% { rotate: 7deg; } }
+.kip-token-text { max-width: 76%; max-height: 62%; overflow: hidden; text-align: center; }
+.kip-token-text, .kip-bucket-label { overflow-wrap: normal; word-break: normal; }
+
+.kip-bucket {
+  position: absolute; top: 50%; width: 111cqh; height: 111cqh; margin-top: -55.5cqh; border-radius: 50%; padding: 0;
+  appearance: none; cursor: pointer; font: inherit; border: 1.2cqh solid #fff; color: #1a1206;
+  background: repeating-conic-gradient(from 0deg, var(--kip-secondary) 0 12deg, var(--kip-primary) 12deg 24deg);
+}
+.kip-bucket.left { left: -63cqh; }
+.kip-bucket.right { right: -63cqh; }
+.kip-bucket.good { animation: kip-bucket-good 0.5s; }
+.kip-bucket.bad { animation: kip-bucket-bad 0.5s; }
+@keyframes kip-bucket-good { 0% { filter: hue-rotate(80deg) brightness(1.4); scale: 1.06; } 100% { filter: none; scale: 1; } }
+@keyframes kip-bucket-bad { 0% { filter: hue-rotate(-50deg) saturate(2.4) brightness(0.9); scale: 0.95; } 100% { filter: none; scale: 1; } }
+.kip-bucket:disabled { opacity: 0.5; }
+.kip-bucket-label {
+  position: absolute; top: 50%; width: 41cqh; max-height: 22cqh; margin-top: -18cqh; overflow: hidden; box-sizing: border-box;
+  padding: 1.4cqh 2cqh; font-family: var(--font-heading); font-weight: 800; font-size: 8.4cqh; line-height: 1.05; text-align: center;
+  background: #fff; border-radius: 1.4cqh;
+}
+.kip-bucket.left .kip-bucket-label { right: 2.5cqh; }
+.kip-bucket.right .kip-bucket-label { left: 2.5cqh; }
+.kip-sort-arrows {
+  position: absolute; left: 50%; top: 50%; width: 84cqh; height: 6cqh; margin: -3cqh 0 0 -42cqh; pointer-events: none;
+  background:
+    conic-gradient(from 60deg at 0 50%, #fff 0 60deg, transparent 0) left / 5cqh 100% no-repeat,
+    conic-gradient(from 240deg at 100% 50%, #fff 0 60deg, transparent 0) right / 5cqh 100% no-repeat;
+  opacity: 0.8;
+}
+.kip-sort-token {
+  position: absolute; left: 50%; top: 50%; width: 52.8cqh; height: 52.8cqh; margin: -26.4cqh 0 0 -26.4cqh; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 8cqh; line-height: 1.05; color: #1a1206;
+  background: radial-gradient(circle at 50% 30%, #fffaf0, #f1e2bd); border: 1cqh solid color-mix(in srgb, var(--kip-primary) 60%, #000);
+  box-shadow: 0 1.2cqh 0 rgba(0, 0, 0, 0.3); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; z-index: 4;
+  transition: opacity 0.3s;
+}
+.kip-sort-token.gone-left { translate: -70cqh 0; opacity: 0; transition: translate 0.3s, opacity 0.3s; }
+.kip-sort-token.gone-right { translate: 70cqh 0; opacity: 0; transition: translate 0.3s, opacity 0.3s; }
+.kip-sorting .kip-counter { top: 88cqh; }
+
+.kip-guess-track { position: absolute; left: 13.6cqw; right: 13.6cqw; bottom: 4.4cqh; height: 13cqh; touch-action: none; cursor: pointer; z-index: 3; }
+.kip-guess-line { position: absolute; left: 0; right: 0; top: 50%; height: 1.8cqh; margin-top: -0.9cqh; border-radius: 0.9cqh; background: #fff; }
+.kip-guess-thumb {
+  position: absolute; top: 50%; width: 11.1cqh; height: 11.1cqh; margin: -5.55cqh 0 0 -5.55cqh; border-radius: 50%;
+  background: var(--kip-secondary); border: 1.1cqh solid #fff; box-sizing: border-box; pointer-events: none;
+}
+.kip-guess-bubble {
+  position: absolute; left: 50%; bottom: 15cqh; translate: -50% 0; min-width: 24cqh; padding: 1cqh 3cqh 1.6cqh; border-radius: 6cqh;
+  background: #fff; color: #1a1206; text-align: center; white-space: nowrap; box-shadow: 0 0.8cqh 0 rgba(0, 0, 0, 0.25);
+}
+.kip-guess-bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -3.4cqh; margin-left: -3cqh; border: 3cqh solid transparent; border-top-color: #fff; border-bottom: 0;
+}
+.kip-guess-value { font-family: var(--font-heading); font-weight: 800; font-size: 9.5cqh; line-height: 1.1; }
+.kip-guess-unit { margin-left: 1.2cqh; font-weight: 700; font-size: 4.4cqh; }
+.kip-guess-end {
+  position: absolute; bottom: 7.4cqh; width: 11cqw; height: 7cqh; padding: 0; appearance: none; border: 0; background: none;
+  cursor: pointer; font: inherit; font-weight: 800; font-size: 4.4cqh; color: #fff; z-index: 3;
+}
+.kip-guess-end.min { left: 1.6cqw; text-align: right; }
+.kip-guess-end.max { right: 1.6cqw; text-align: left; }
+.kip-guess-confirm {
+  position: absolute; right: 4.4cqh; top: 16cqh; width: 16cqh; height: 16cqh; border-radius: 50%; appearance: none; cursor: pointer;
+  border: 1.2cqh solid #fff; font-size: 8cqh; font-weight: 800; line-height: 1; color: #1a1206; background: var(--kip-secondary); z-index: 3;
+}
+.kip-guess-confirm:disabled, .kip-guess.sent .kip-guess-track { opacity: 0.45; }
+.kip-guess .kip-topbar.slim { height: 40cqh; align-items: flex-start; padding-top: 2cqh; padding-right: 26cqh; }
+.kip-guess .kip-topbar.slim .kip-question { font-size: 7cqh; max-height: 34cqh; text-align: center; opacity: 1; }
+
+/* end-of-game fact */
+.kip-scroll {
+  appearance: none; border: 0; cursor: pointer; font: inherit; color: #3a2a12; width: min(100%, 340px); min-height: 150px; padding: 18px;
+  border-radius: 12px; background: #f5e6c8; box-shadow: inset 0 0 0 3px #d9c08a;
+}
+.kip-scroll.open { min-height: 300px; cursor: default; }
+body.kip-art .kip-scroll { background: var(--kip-scrollClosed) center / contain no-repeat; box-shadow: none; min-height: 190px; }
+body.kip-art .kip-scroll.open { background-image: var(--kip-scrollOpen); width: 300px; min-height: 470px; padding: 110px 78px; }
+body.kip-art .kip-scroll.open .kip-fact-text { font-size: 0.9rem; line-height: 1.3; }
+.kip-fact-text { margin: 0; font-size: 1.05rem; line-height: 1.35; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kip-bug, .kip-bomb, .kip-spiral, .kip-disc, .kip-wedges, .kip-star, .kip-target, .kip-answer.rejected, .kip-answer.selected, .kip-token.rejected { animation: none; }
+}
+
+/* The original app was played with the phone held sideways. A browser cannot
+   lock the orientation, so on an upright phone the game screens are drawn
+   turned by a quarter; name entry and the camera stay upright. Sizes below
+   are the app's, measured on its 2048 x 1152 canvas (cqw / cqh units). */
+body[data-game="kip"] .rotate-hint { display: none !important; }
+body[data-game="kip"] #app { container-type: size; container-name: kipapp; position: relative; }
+body[data-game="kip"] .app { height: 100%; box-sizing: border-box; }
+@media (orientation: portrait) {
+  body[data-game="kip"]:is([data-screen^="kip-"], [data-screen="holding"], [data-screen="continue"]) #app {
+    position: fixed; top: 0; left: 100vw; width: 100vh; width: 100dvh; height: 100vw;
+    transform-origin: 0 0; transform: rotate(90deg);
+  }
+}
+@container kipapp (min-aspect-ratio: 1/1) {
+  .stack { max-width: 92cqw; }
+  .kip-trivia { position: absolute; inset: 0; display: block; width: auto; z-index: 1; }
+  .kip-topbar {
+    position: absolute; left: 0; right: 0; top: 0; height: 15cqh; gap: 2cqw; padding: 0 10cqw 0 1.4cqw;
+    background: rgba(0, 0, 0, 0.32); box-sizing: border-box;
+  }
+  .kip-clock { width: 10.7cqw; min-width: 0; padding: 0; height: 9.6cqh; line-height: 9.6cqh; font-size: 7.4cqh; border-radius: 1.6cqh; }
+  .kip-topbar .kip-question { font-size: 5.6cqh; line-height: 1.12; max-height: 13.4cqh; }
+  .kip-answer-area { position: absolute; left: 0; right: 0; top: 15cqh; bottom: 0; width: auto; }
+  .kip-answers { position: absolute; left: 3.9cqw; right: 3.9cqw; top: 5.4cqh; bottom: 6.1cqh; width: auto; gap: 6.6cqh 3.7cqw; grid-template-rows: 1fr 1fr; }
+  .kip-answer { min-height: 0; height: 100%; padding: 0; font-size: 8.4cqh; line-height: 1.08; border-radius: 3.4cqh; border-width: 0.7cqh; }
+  .kip-trivia > .kip-note { position: absolute; left: 0; right: 0; bottom: 0.7cqh; font-size: 3.7cqh; min-height: 0; pointer-events: none; z-index: 7; text-shadow: 0 1px 3px #000; }
+  .kip-bomb { width: 20.8cqh; height: 20.8cqh; }
+  .kip-tapcrack { width: 66cqh; height: 62cqh; margin: -31cqh 0 0 -33cqh; }
+  .kip-shard.art { width: 12cqh; height: 14.5cqh; }
+  .kip-explosion { inset: 0; font-size: 14cqh; }
+  .kip-doors { grid-template-columns: repeat(4, 1fr); gap: 2cqw; }
+  .kip-door { flex-direction: column-reverse; }
+  .kip-door-art { height: 54cqh; }
+  .kip-door-label { font-size: 4.3cqh; }
+  .kip-category > .kip-door-art { height: 40cqh; width: 26cqh; }
+  .kip-avatar-grid { grid-template-columns: repeat(8, 1fr); }
+}
