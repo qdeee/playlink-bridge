@@ -20,6 +20,7 @@ ordinary players.
 |---|---|
 | *That's You!* | Played against a real PS4. |
 | *Knowledge is Power* | All screens done, including the obstacles (ice, gloop, bombs, nibblers), the power-play wheel and the final. Checked against a recorded session and in a desktop browser. Not yet played against a console through this bridge. |
+| *Frantics* | Started. The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). The bridge's UNET transport joins a real PS4 and reaches the character screen (`bridge/cmd/probe-frantics`); there is no phone page yet. |
 
 The bridge runs on macOS, Linux and Windows. It has been played with on macOS
 (Apple silicon) with iPhones. On Linux the tests, the page build, the extra
@@ -148,7 +149,7 @@ python3 -m pipeline.build_page \
 | Path | What it is |
 |---|---|
 | `run.sh`, `run.ps1` | start the bridge for a game, or the demo (macOS and Linux; Windows) |
-| `bridge/` | the bridge (one Go module). `games.go` lists the games; `pagelink/` is the WebRTC link to the page and the tunnel |
+| `bridge/` | the bridge (one Go module). `games.go` lists the games; `pagelink/` is the WebRTC link to the page and the tunnel; `unet/` is the UNET transport for *Frantics*, `cmd/probe-frantics` joins it without a phone |
 | `web/` | the phone page. Shared code is in the top folders of `web/js/`; each game has `web/js/games/<game>/`, listed in `web/js/games/index.js` |
 | `pipeline/` | builds the page into `work/web-dist`; `build_thatsyou.py` and `build_kip.py` take the art from each app |
 | `scripts/` | extra local addresses for extra phones (`.sh` for macOS and Linux, `.ps1` for Windows) |
