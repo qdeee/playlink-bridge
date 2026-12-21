@@ -1,13 +1,14 @@
-"""Build the phone page with the original app's art, and fetch the tunnel tool.
+"""Build the phone page into work/web-dist, with the original apps' art when they are there.
 
-CLI: python3 -m pipeline.build_page [--apk PATH] [--kip-apk PATH] [--no-art]
+CLI: python3 -m pipeline.build_page [--thatsyou-apk PATH] [--kip-apk PATH] [--no-art]
 
-With --apk (the That's You! Android app, version 1.6) the app is unpacked with
-AssetRipper and its art, fonts and texts are copied into work/web-dist next to
-our page source. The unpacked app is kept in work/, so later runs can leave
---apk out. --kip-apk does the same for the Knowledge is Power app (version
-1.5). Without an app, or with --no-art, that game's screens keep their plain
-look. Nothing from the app is ever written outside work/.
+The page source comes from web/. For each game whose Android app is given
+(That's You! 1.6, Knowledge is Power 1.5) the app is unpacked with AssetRipper
+and its art, fonts and texts are copied into work/web-dist/<game>/ by
+build_<game>.py. The unpacked app is kept in work/, so later runs can leave
+the option out. Without an app, or with --no-art, that game's screens keep
+their plain look. Nothing from an app is ever written outside work/. The run
+also fetches the tunnel tool.
 """
 from __future__ import annotations
 
@@ -19,9 +20,15 @@ import sys
 import zipfile
 from pathlib import Path
 
-from pipeline import assetripper, build_kip, build_web, tools, web_common
+from pipeline import assetripper, build_kip, build_thatsyou, tools, web_common
 
-APK_SHA256 = "6bf13282cd189e3a960e56fff0f8f5acd1e4460d831d0c21ee022c55889379d5"  # com.playstation.iwyk 1.6 (1623)
+# Per game: its id (the folder under work/ and in the page), title and builder.
+GAMES = [
+    ("thatsyou", "That's You!", "1.6", build_thatsyou),
+    ("kip", "Knowledge is Power", "1.5", build_kip),
+]
+# Knowledge is Power's art is large and only its players need it: fetched on demand.
+NOT_PRECACHED_DIRS = ("kip/",)
 EXPORT_SETTINGS = {
     "ScriptExportMode": "Decompiled",
     "ScriptContentLevel": "Level2",
@@ -37,6 +44,10 @@ EXPORT_SETTINGS = {
 }
 
 
+NO_CACHE = ["/", "/index.html", "/sw.js", "/precache.json", "/manifest.webmanifest"]
+NOT_PRECACHED = {"precache.json", "sw.js", "_headers"}
+
+
 def sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -45,7 +56,7 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def unzip_apk(apk: Path, dest: Path, digest: str = APK_SHA256) -> None:
+def unzip_apk(apk: Path, dest: Path, digest: str) -> None:
     marker = dest / ".unzip-complete"
     if marker.is_file() and marker.read_text() == digest:
         return
@@ -59,56 +70,103 @@ def unzip_apk(apk: Path, dest: Path, digest: str = APK_SHA256) -> None:
     marker.write_text(digest)
 
 
-def export_app(apk: Path, work: Path) -> None:
-    if sha256(apk) != APK_SHA256:
-        raise SystemExit(f"{apk} is not the That's You! app version 1.6 that the page was made for")
-    unzip_apk(apk, work / "apk")
-    key = APK_SHA256 + json.dumps(EXPORT_SETTINGS, sort_keys=True)
-    assetripper.export(work / "apk", work / "export" / "app", EXPORT_SETTINGS,
+def export_app(game: str, title: str, version: str, builder, apk: Path, work: Path) -> None:
+    if sha256(apk) != builder.APK_SHA256:
+        raise SystemExit(f"{apk} is not the {title} app version {version} that the page was made for")
+    unzip_apk(apk, work / "apk" / game, builder.APK_SHA256)
+    key = builder.APK_SHA256 + json.dumps(EXPORT_SETTINGS, sort_keys=True)
+    assetripper.export(work / "apk" / game, work / "export" / game, EXPORT_SETTINGS,
                        exe=assetripper.default_exe(work), key=key)
 
 
-def export_kip(apk: Path, work: Path) -> None:
-    if sha256(apk) != build_kip.APK_SHA256:
-        raise SystemExit(f"{apk} is not the Knowledge is Power app version 1.5 that the page was made for")
-    unzip_apk(apk, work / "kip-apk", build_kip.APK_SHA256)
-    key = build_kip.APK_SHA256 + json.dumps(EXPORT_SETTINGS, sort_keys=True)
-    assetripper.export(work / "kip-apk", work / "export" / "kip", EXPORT_SETTINGS,
-                       exe=assetripper.default_exe(work), key=key)
+def copy_web(web: Path, dst: Path) -> None:
+    for p in sorted(web.rglob("*")):
+        rel = p.relative_to(web)
+        parts = rel.parts
+        if parts[0] == "test" or any(part.startswith(".") for part in parts):
+            continue
+        if p.is_dir():
+            continue
+        if p.suffix.lower() == ".md":
+            continue
+        target = dst / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(p, target)
+
+
+def output_files(root: Path) -> list[str]:
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
+
+
+def write_precache(root: Path) -> dict:
+    files = [f for f in output_files(root) if f not in NOT_PRECACHED and not f.startswith(NOT_PRECACHED_DIRS)]
+    h = hashlib.sha256()
+    for f in files:
+        h.update(f"{f}\t{hashlib.sha256((root / f).read_bytes()).hexdigest()}\n".encode("utf-8"))
+    data = {"version": h.hexdigest()[:16], "files": files}
+    (root / "precache.json").write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    return data
+
+
+def write_headers(root: Path) -> None:
+    lines = []
+    for p in NO_CACHE:
+        lines.append(f"{p}\n  Cache-Control: no-cache\n")
+    (root / "_headers").write_text("".join(lines), encoding="utf-8")
+
+
+def build(web: Path, out: Path, work: Path, art: bool = True, note=print) -> dict:
+    """Build into <out>.tmp and replace <out>. Returns {"files", "version", "games": {id: result or None}}."""
+    if not (web / "index.html").is_file():
+        raise SystemExit(f"page source not found: {web / 'index.html'}")
+    tmp = Path(str(out) + ".tmp")
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    tmp.mkdir(parents=True)
+    games = {}
+    try:
+        copy_web(web, tmp)
+        for game, _title, _version, builder in GAMES:
+            assets = work / builder.EXPORT_REL
+            games[game] = builder.build(assets, tmp, warn=lambda w: note(f"  note: {w}")) if art and assets.is_dir() else None
+        pre = write_precache(tmp)
+        write_headers(tmp)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    old = Path(str(out) + ".old")
+    if old.exists():
+        shutil.rmtree(old)
+    if out.exists():
+        out.rename(old)
+    tmp.rename(out)
+    if old.exists():
+        shutil.rmtree(old, ignore_errors=True)
+    return {"files": len(output_files(out)), "version": pre["version"], "games": games}
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python3 -m pipeline.build_page", description=__doc__.split("\n")[0])
-    ap.add_argument("--apk", type=Path, help="the That's You! Android app, version 1.6")
-    ap.add_argument("--kip-apk", type=Path, help="the Knowledge is Power Android app, version 1.5")
-    ap.add_argument("--no-art", action="store_true", help="plain page without the app's art and texts")
+    for game, title, version, _builder in GAMES:
+        ap.add_argument(f"--{game}-apk", type=Path, help=f"the {title} Android app, version {version}")
+    ap.add_argument("--no-art", action="store_true", help="plain page without the apps' art and texts")
     args = ap.parse_args(argv)
 
     work = web_common.work_dir()
-    assets = work / web_common.APP_ASSETS_REL
-    if args.apk and not args.no_art:
-        print("unpacking the app (the first run downloads AssetRipper)...")
-        export_app(args.apk.expanduser(), work)
-    if args.kip_apk and not args.no_art:
-        print("unpacking the Knowledge is Power app...")
-        export_kip(args.kip_apk.expanduser(), work)
-    art = not args.no_art and assets.is_dir()
-    if not art and not args.no_art:
-        print("no unpacked app in work/: building the plain page (pass --apk for the original art)")
+    for game, title, version, builder in GAMES:
+        apk = getattr(args, f"{game}_apk")
+        if apk and not args.no_art:
+            print(f"unpacking the {title} app (the first run downloads AssetRipper)...")
+            export_app(game, title, version, builder, apk.expanduser(), work)
 
-    warnings: list[str] = []
-    res = build_web.build(web_common.WEB_SRC, web_common.web_dist(), assets, art=art, sounds=True,
-                          warn=warnings.append)
-    print(f"built the {res['mode']} page: {res['files']} files -> {web_common.web_dist()}")
-    for w in warnings:
-        if not w.startswith("no app export") and not w.startswith("--no-art"):
-            print(f"  note: {w}")
-    kip_assets = work / build_kip.EXPORT_REL
-    if kip_assets.is_dir() and not args.no_art:
-        k = build_kip.build(kip_assets, web_common.web_dist(), warn=lambda w: print(f"  note: {w}"))
-        print(f"Knowledge is Power: {k['images']} images, {k['languages']} languages, {k['facts']} facts")
-    else:
-        print("Knowledge is Power: plain look (pass --kip-apk for the original art and texts)")
+    res = build(web_common.WEB_SRC, web_common.web_dist(), work, art=not args.no_art)
+    print(f"built the page: {res['files']} files -> {web_common.web_dist()}")
+    for game, title, _version, _builder in GAMES:
+        r = res["games"][game]
+        if r is None:
+            print(f"{title}: plain look (pass --{game}-apk for the original art and texts)")
+        else:
+            print(f"{title}: " + ", ".join(f"{v} {k}" for k, v in r.items()))
     cloudflared = tools.ensure("cloudflared", work)
     print(f"tunnel tool ready: {cloudflared / 'cloudflared'}")
     return 0

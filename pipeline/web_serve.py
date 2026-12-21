@@ -3,7 +3,7 @@
 CLI: python3 -m pipeline.web_serve [--art] [--port 8088] [--host 127.0.0.1]
 
 Without --art it serves web/ (the neutral page); with --art it serves <work>/web-dist (run
-pipeline.build_web first). Every response has Cache-Control: no-store. http://127.0.0.1 and
+pipeline.build_page first). Every response has Cache-Control: no-store. http://127.0.0.1 and
 http://localhost are secure contexts, so the camera and the service worker work.
 """
 from __future__ import annotations

@@ -6,6 +6,16 @@ import { build as shared, RESPONSE } from '../../net/messages.js';
 
 export const INTERFACE_VERSION = '2016-07-12-1645';
 
+// limits of the profile and of text answers
+export const NAME_MAX = 10;
+export const TEXT_MAX = 80;
+export const CHAT_MAX = 140;
+export const CARD_IDS = Object.freeze(Array.from({ length: 12 }, (_, i) => 'CARD_' + (i + 1)));
+
+export function isCardId(id) {
+  return CARD_IDS.includes(id);
+}
+
 export const ACTION = Object.freeze({
   NotSet: -1, Idle: 1, JokerScreen: 2, AnswerQuestion: 3, ContinueButton: 4, HoldingScreen: 5,
   Drawing: 7, TextEntry: 8, ScenarioTransition: 9, RoleCall: 11, TakeDrawingCanvasPhoto: 12,

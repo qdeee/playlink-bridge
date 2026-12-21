@@ -4,7 +4,7 @@
 #   ./run.sh kip      <PS4 IP> [extra player IP ...]
 #   ./run.sh demo     thatsyou|kip       every screen with sample data, no PS4 needed
 # Extra player IPs must already exist on this computer (see scripts/add-player-ips.sh).
-# Build the phone page first: python3 -m pipeline.build_page --apk <app.apk>
+# Build the phone page first: python3 -m pipeline.build_page --thatsyou-apk <app.apk> --kip-apk <app.apk>
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
 usage() { echo "usage: $0 thatsyou|kip <PS4 IP> [extra player IP ...]   or   $0 demo thatsyou|kip" >&2; exit 1; }

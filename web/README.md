@@ -8,7 +8,7 @@ build step, no dependencies. Works in iOS Safari 16.4+ and Android Chrome 120+.
 - Neutral mode (no art, built-in English): `python3 -m pipeline.web_serve`
   (or `python3 -m http.server -d web`), then open `http://127.0.0.1:8088/`.
 - Art mode (the app's art, fonts and texts from your own APK):
-  `python3 -m pipeline.build_web` then `python3 -m pipeline.web_serve --art`.
+  `python3 -m pipeline.build_page` then `python3 -m pipeline.web_serve --art`.
   The art is copied into `work/web-dist` at build time and is never committed.
 
 `http://127.0.0.1` and `http://localhost` are secure contexts, so the camera and
@@ -79,16 +79,19 @@ through `textContent` only and are shown with `white-space: pre-line`.
 
 ## Art versus neutral
 
-`js/assets/assets.js` reads `art/manifest.json` (written by
-`pipeline/build_web.py`). Missing or invalid -> neutral mode: system fonts,
+The art and texts of a game sit in a folder of the built page named after it
+(`thatsyou/`, `kip/`). `js/assets/assets.js` reads `thatsyou/art/manifest.json`
+(written by `pipeline/build_thatsyou.py`); Knowledge is Power has its own
+loader, `js/games/kip/art.js`. Missing or invalid -> neutral mode: system fonts,
 high contrast dark theme, numbered card tiles, our own icons and English
 texts. With the manifest `body.art` is set and CSS variables carry the fonts
 (`--font-heading`, `--font-body`, `--font-text`) and images (`--art-table`,
 `--art-polaroid`, ...). Sprite borders in the manifest are
 `[left, right, top, bottom]` as in the atlas prefab.
 
-`js/i18n/i18n.js` reads `i18n/index.json` and the picked language file; any
-missing key falls back to our own English wording in `js/i18n/en.js`, then to
+`js/i18n/i18n.js` reads the game's `i18n/index.json` and the picked language
+file; any missing key falls back to our own English wording (`js/i18n/en.js`
+for the shared screens, the game's `texts.js` for its own), then to
 the key itself. Language pick: exact match, `es-*` (not `es-ES`) to `es-MX`,
 `nb`/`nn` to `no`, language prefix, else English. Arabic switches to
 right-to-left.
@@ -115,27 +118,3 @@ connect `connect-play`; nav `leave`; leave overlay `leave-confirm`,
 
 `node --test web/test/` (U5 parts: `test/ui`, `test/i18n`, `test/assets`,
 `test/lint`). `test/ui/fakedom.mjs` is a tiny DOM stand-in for screen tests.
-
-## End-to-end runs
-
-`python3 -m pipeline.web_e2e --all --loopback` (add `--art` for the
-`build_web` output) drives headless Chrome against the mock console
-(`tools/mockconsole`) over WebRTC Direct. Results go to
-`work/reports/web-e2e.json`, screenshots and per-page logs to
-`work/e2e/<UTC stamp>/<scenario>/`.
-
-- Page-done signalling: for a step with page actions the harness starts it
-  with `{"page_actions": true}` and calls `POST /api/steps/<i>/page-done`
-  once the actions ran (also after a failed action), so the console's
-  `none_ms` expectations start after the page is done. A console without the
-  call (404, 400 or 405) is tolerated.
-- Fake camera: by default Chrome gets
-  `--use-file-for-fake-video-capture=<out>/test-pattern.y4m`, a 640x480,
-  15 fps, 30 frame C420jpeg pattern (colour bars, grid, both diagonals, a
-  circle and a moving marker) written in pure Python at run time, so camera
-  effect warps are easy to judge in screenshots. `--camera default` keeps
-  Chrome's built-in fake.
-- Page errors: `log.error` and `exception` lines of every `page-<n>.log` are
-  listed per scenario as `page_errors` in the report and counted at the end.
-  They do not fail the run (neutral mode always has the `art/manifest.json`
-  404).

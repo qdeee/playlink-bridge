@@ -2,7 +2,7 @@
 
 Reference for rebuilding the companion app ("It's Who You Know", `com.playstation.iwyk` 1.6, Unity 2017.4 IL2CPP) as a web page. Sources: `work/export/app-il2cpp/dump.cs` (names, enums, RVAs), `script.json`, `stringliteral.json`, the AssetRipper project `work/export/app/ExportedProject` (scene `Assets/_Scene/App-Master.unity`, materials, textures, localisation) and targeted ARM64 disassembly of `work/apk/lib/arm64-v8a/libil2cpp.so`. Behaviour is described in prose; no code is reproduced. The wire protocol is in `protocol.md`.
 
-Asset paths below are relative to `work/export/app/ExportedProject/Assets/`. They are extracted from each person's own APK and are never committed.
+Asset paths below are relative to `work/export/thatsyou/ExportedProject/Assets/`. They are extracted from each person's own APK and are never committed.
 
 ## 1. App structure
 

@@ -196,7 +196,7 @@ test('en.js is ASCII only', () => {
 
 test('app keys in en.js exist in the extracted localisation (skipped without the export)', async (t) => {
   const { readFile } = await import('node:fs/promises');
-  const path = new URL('../../../work/export/app/ExportedProject/Assets/Resources/localisation/appText_en.loc.loc', import.meta.url);
+  const path = new URL('../../../work/export/thatsyou/ExportedProject/Assets/Resources/localisation/appText_en.loc.loc', import.meta.url);
   let text;
   try { text = await readFile(path, 'utf8'); } catch { t.skip('no export'); return; }
   const keys = new Set(text.split(/\r?\n/).map((l) => l.split('\t')[0]));

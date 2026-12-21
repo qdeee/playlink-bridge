@@ -15,7 +15,7 @@ companion-app protocol.
 | `bridge/iwyknet/` | WebRTC library for the phone side, from thats-you-desktop |
 | `web/` | the phone page: plain HTML, CSS and ES modules, no build step |
 | `web/js/games/` | what differs per game: `thatsyou/` and `kip/`, each with its messages, state machine and screens |
-| `pipeline/` | builds the page into `work/web-dist`, unpacking the original apps for their art |
+| `pipeline/` | builds the page into `work/web-dist`: `build_page.py` runs it, `build_thatsyou.py` and `build_kip.py` unpack each app's art |
 | `scripts/` | `add-player-ips.sh`: extra local addresses for extra phones |
 | `docs/` | protocol notes and the message catalogue |
 | `work/`, `bin/` | build output, downloaded tools, unpacked apps; not tracked |
@@ -23,7 +23,7 @@ companion-app protocol.
 ## One-time setup
 
 ```
-python3 -m pipeline.build_page --apk /path/to/thats-you-1.6.apk --kip-apk /path/to/knowledge-is-power-1.5.apk
+python3 -m pipeline.build_page --thatsyou-apk /path/to/thats-you-1.6.apk --kip-apk /path/to/knowledge-is-power-1.5.apk
 ```
 
 This unpacks the Android apps (`com.playstation.iwyk` 1.6 and
@@ -92,7 +92,7 @@ commit `f6bfc505b2a90d2de87bbf23e52a2029feb38ac0`:
 |---|---|---|
 | `web/` | `web/` | live effect previews in the camera's effects panel; `js/games/kip/`, `css/kip.css`, the split into shared code and `js/games/thatsyou/` and the demo list per game are new |
 | `bridge/iwyknet/` | `native/iwyknet/` (without the Unity plugin parts) | none |
-| `pipeline/` | parts of `pipeline/` | `build_page.py`, `build_kip.py` and `config.py` are new |
+| `pipeline/` | parts of `pipeline/` | `build_page.py`, `build_kip.py` and `config.py` are new; upstream's `build_web.py` is split into `build_thatsyou.py` and `unity.py` |
 | `docs/` | `docs/notes/`, `protocol/` | none |
 
 The bridge itself (`bridge/*.go`) and the scripts are new.

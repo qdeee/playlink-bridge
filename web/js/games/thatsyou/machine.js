@@ -5,9 +5,11 @@
 import { createEmitter } from '../../util/emitter.js';
 import { nullLog } from '../../util/log.js';
 import { IMG } from '../../net/messages.js';
-import { build, ACTION, HOLDING, ROUND } from './messages.js';
 import {
-  createGameState, clampText, isCardId, NAME_MAX, TEXT_MAX, rosterJoined, rosterName, rosterLeft,
+  build, ACTION, HOLDING, ROUND, isCardId, NAME_MAX, TEXT_MAX,
+} from './messages.js';
+import {
+  createGameState, clampText, rosterJoined, rosterName, rosterLeft,
 } from '../../game/state.js';
 
 export const DRAFT_TIMEOUT_MS = 5000;

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 
 import { detectDevice, deviceInfoFields } from '../../js/game/device.js';
 import { createProfile, bytesToBase64, base64ToBytes } from '../../js/game/profile.js';
-import { clampText, isCardId } from '../../js/game/state.js';
+import { clampText } from '../../js/game/state.js';
+import { isCardId } from '../../js/games/thatsyou/messages.js';
 import { createStorage, createMemoryBackend } from '../../js/util/storage.js';
 import { createFakeClock } from '../../js/util/clock.js';
 

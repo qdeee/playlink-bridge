@@ -219,15 +219,16 @@ export async function boot() {
   globalThis.addEventListener('error', (e) => log.error(`error: ${e && e.message}`));
   globalThis.addEventListener('unhandledrejection', (e) => log.error(`unhandled: ${e && e.reason && e.reason.message ? e.reason.message : e && e.reason}`));
 
-  // each game has its own built-in texts; Knowledge is Power's extracted
-  // strings are in kip/i18n, That's You!'s in i18n
+  // each game has its own built-in texts, and its extracted strings and art
+  // in a folder of the built page named after it
+  const gameBase = `${frag.gameId}/`;
   let texts = null;
   try {
     texts = (await import(`./games/${frag.gameId}/texts.js`)).TEXTS;
   } catch (e) {
     log.warn(`texts: ${e && e.message}`);
   }
-  const i18nBase = frag.gameId === 'kip' ? { base: 'kip/', texts } : { texts };
+  const i18nBase = { base: gameBase, texts };
   let i18n = null;
   try {
     i18n = await loadI18n(i18nBase);
@@ -242,8 +243,8 @@ export async function boot() {
 
   let assets;
   try {
-    // the extracted art is That's You!'s; Knowledge is Power uses its own look
-    assets = frag.gameId === 'kip' ? neutralAssets() : await loadAssets({});
+    // this loader reads That's You!'s art; Knowledge is Power has its own (games/kip/art.js)
+    assets = frag.gameId === 'kip' ? neutralAssets() : await loadAssets({ base: gameBase });
   } catch {
     assets = neutralAssets();
   }

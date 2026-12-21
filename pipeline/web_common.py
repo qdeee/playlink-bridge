@@ -12,7 +12,6 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = REPO_ROOT / "config" / "local.json"
 WEB_SRC = REPO_ROOT / "web"
-APP_ASSETS_REL = Path("export") / "app" / "ExportedProject" / "Assets"
 
 
 class WebConfigError(Exception):
@@ -44,10 +43,6 @@ def work_dir(cfg: dict | None = None) -> Path:
 
 def web_dist(cfg: dict | None = None) -> Path:
     return work_dir(cfg) / "web-dist"
-
-
-def app_assets(cfg: dict | None = None) -> Path:
-    return work_dir(cfg) / APP_ASSETS_REL
 
 
 def phone_page_url(cfg: dict | None = None) -> str | None:

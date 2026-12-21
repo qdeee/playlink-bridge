@@ -1,19 +1,10 @@
-// game.state (contract 5.4) and small value helpers.
-
-export const NAME_MAX = 10;
-export const TEXT_MAX = 80;
-export const CHAT_MAX = 140;
-export const CARD_IDS = Object.freeze(Array.from({ length: 12 }, (_, i) => 'CARD_' + (i + 1)));
+// game.state (contract 5.4) and small value helpers both games use.
 
 // Cut a string to at most n code points.
 export function clampText(s, n) {
   const str = s === undefined || s === null ? '' : String(s);
   const cps = Array.from(str);
   return cps.length <= n ? str : cps.slice(0, n).join('');
-}
-
-export function isCardId(id) {
-  return CARD_IDS.includes(id);
 }
 
 export function createGameState() {

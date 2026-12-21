@@ -12,7 +12,7 @@ import re
 import shutil
 from pathlib import Path
 
-from pipeline import build_web
+from pipeline import unity
 
 APK_SHA256 = "b8382fe09858b5eabf953322ecefd0485db67c15c8e283ef083b89fc0e15892d"  # com.playstation.knowledge 1.5
 EXPORT_REL = Path("export") / "kip" / "ExportedProject" / "Assets"
@@ -76,11 +76,11 @@ def build(assets: Path, dist: Path, warn=print) -> dict:
     for atlas, names in ATLASES.items():
         prefab = assets / "GameObject" / f"{atlas}.prefab"
         image = copy(f"Texture2D/{atlas}.png", f"atlas-{atlas.lower()}.png")
-        size = build_web.png_size(assets / "Texture2D" / f"{atlas}.png") if image else None
+        size = unity.png_size(assets / "Texture2D" / f"{atlas}.png") if image else None
         if not (prefab.is_file() and image and size):
             warn(f"missing Knowledge is Power atlas: {atlas}")
             continue
-        table = build_web.parse_atlas_prefab(prefab.read_text(encoding="utf-8", errors="replace"))
+        table = unity.parse_atlas_prefab(prefab.read_text(encoding="utf-8", errors="replace"))
         for name in names:
             sp = table.get(name)
             if sp:
@@ -97,7 +97,7 @@ def build(assets: Path, dist: Path, warn=print) -> dict:
         if not m or m.group(1).startswith("DBG") or path.suffix == ".meta":
             continue
         code = m.group(1)
-        table = {k: v for k, v in build_web.parse_loc(path.read_bytes()).items() if not QUESTION_KEY.match(k)}
+        table = {k: v for k, v in unity.parse_loc(path.read_bytes()).items() if not QUESTION_KEY.match(k)}
         if not table:
             continue
         if code == "en":
