@@ -121,7 +121,7 @@ func newCert(now time.Time) (*Cert, []byte, error) {
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber:          serial,
-		Subject:               pkix.Name{CommonName: "iwyknet"},
+		Subject:               pkix.Name{CommonName: "pagelink"},
 		NotBefore:             now.Add(-24 * time.Hour),
 		NotAfter:              now.Add(certValidity),
 		KeyUsage:              x509.KeyUsageDigitalSignature,
@@ -150,7 +150,7 @@ func writeFile0600(path string, data []byte) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, ".iwyknet-cert-*")
+	f, err := os.CreateTemp(dir, ".pagelink-cert-*")
 	if err != nil {
 		return err
 	}

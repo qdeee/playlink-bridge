@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"iwyknet/server"
+	"pagelink/server"
 )
 
 type line map[string]any

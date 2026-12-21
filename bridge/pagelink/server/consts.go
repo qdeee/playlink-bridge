@@ -5,7 +5,7 @@ package server
 
 import "errors"
 
-// Values mirrored from include/iwyknet.h (a test keeps them in sync).
+// Limits and codes of the page link.
 const (
 	ABIVersion = 1
 
@@ -50,7 +50,7 @@ const (
 	peerPacketBacklog = 256
 )
 
-// EventKind is the kind of an Event (IWYK_EV_*).
+// EventKind is the kind of an Event.
 type EventKind int32
 
 // Event kinds.
@@ -87,7 +87,7 @@ var (
 	ErrNotStarted = errors.New("not started")
 )
 
-// Code maps an error of this package to its IWYK_E_* value (0 for nil).
+// Code maps an error of this package to its numeric code (0 for nil).
 func Code(err error) int32 {
 	switch {
 	case err == nil:

@@ -97,7 +97,7 @@ function simpleLog() {
     if (entries.length > 500) entries.shift();
     for (const fn of subs) fn(e);
     const c = globalThis.console;
-    if (c && c[level === 'debug' ? 'debug' : level]) c[level === 'debug' ? 'debug' : level](`[iwyk] ${e.msg}`);
+    if (c && c[level === 'debug' ? 'debug' : level]) c[level === 'debug' ? 'debug' : level](`[playlink] ${e.msg}`);
   };
   return {
     debug: add('debug'), info: add('info'), warn: add('warn'), error: add('error'),
@@ -289,7 +289,7 @@ export async function boot() {
     await app.start();
     if (ov.local) app.openOverlay(ov.local);
     if (ov.lastRxAgo) app.checkLink();
-    globalThis.iwykDemo = { game, app };
+    globalThis.playlinkDemo = { game, app };
     return;
   }
 
@@ -334,7 +334,7 @@ export async function boot() {
   game.boot(params);
 }
 
-if (typeof document !== 'undefined' && typeof location !== 'undefined' && !globalThis.IWYK_NO_BOOT) {
+if (typeof document !== 'undefined' && typeof location !== 'undefined' && !globalThis.PLAYLINK_NO_BOOT) {
   boot().catch((e) => {
     const root = document.getElementById('app') || document.body;
     showFatal(root, null, e, null);

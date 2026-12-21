@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const SOURCE = readFileSync(new URL('../../sw.js', import.meta.url), 'utf8');
-const SCOPE = 'http://127.0.0.1:8088/iwyk/';
+const SCOPE = 'http://127.0.0.1:8088/page/';
 const V1 = '0123456789abcdef';
 const V2 = 'fedcba9876543210';
 
@@ -71,7 +71,7 @@ function makeEnv(files) {
 
 test('pure helpers', () => {
   const { context } = makeEnv({});
-  assert.equal(context.cacheNameFor(V1), `iwyk-${V1}`);
+  assert.equal(context.cacheNameFor(V1), `playlink-${V1}`);
   assert.equal(context.parsePrecache(null), null);
   assert.equal(context.parsePrecache({ version: 'xyz', files: [] }), null);
   assert.equal(context.parsePrecache({ version: V1 }), null);
@@ -81,7 +81,7 @@ test('pure helpers', () => {
   const pc = context.parsePrecache({ version: V1, files: ['index.html', 'js/main.js', 'sw.js', 'precache.json', 'index.html'] });
   assert.equal(pc.version, V1);
   assert.deepEqual(Array.from(pc.files), ['index.html', 'js/main.js']);
-  assert.deepEqual(Array.from(context.cachesToDelete([`iwyk-${V1}`, `iwyk-${V2}`, 'iwyk-runtime', 'other-app'], `iwyk-${V2}`)), [`iwyk-${V1}`, 'iwyk-runtime']);
+  assert.deepEqual(Array.from(context.cachesToDelete([`playlink-${V1}`, `playlink-${V2}`, 'playlink-runtime', 'other-app'], `playlink-${V2}`)), [`playlink-${V1}`, 'playlink-runtime']);
 });
 
 test('install precaches every listed file and activate removes old caches', async () => {
@@ -90,16 +90,16 @@ test('install precaches every listed file and activate removes old caches', asyn
     'index.html': '<html>', 'js/main.js': 'main', 'art/manifest.json': '{}',
   };
   const { env, store, dispatch } = makeEnv(files);
-  store.set('iwyk-aaaaaaaaaaaaaaaa', new Map());
-  store.set('iwyk-runtime', new Map());
+  store.set('playlink-aaaaaaaaaaaaaaaa', new Map());
+  store.set('playlink-runtime', new Map());
   store.set('someone-else', new Map());
   await dispatch('install');
   assert.ok(env.skipped);
-  const c = store.get(`iwyk-${V1}`);
+  const c = store.get(`playlink-${V1}`);
   assert.deepEqual(Array.from(c.keys()).sort(), [`${SCOPE}art/manifest.json`, `${SCOPE}index.html`, `${SCOPE}js/main.js`]);
   await dispatch('activate');
   assert.ok(env.claimed);
-  assert.deepEqual(Array.from(store.keys()).sort(), [`iwyk-${V1}`, 'someone-else']);
+  assert.deepEqual(Array.from(store.keys()).sort(), [`playlink-${V1}`, 'someone-else']);
 });
 
 test('install without precache.json only skips waiting (runtime mode)', async () => {
@@ -112,7 +112,7 @@ test('install without precache.json only skips waiting (runtime mode)', async ()
 test('a failed precache leaves no half-filled cache', async () => {
   const { store, dispatch } = makeEnv({ 'precache.json': { version: V1, files: ['index.html', 'missing.js'] }, 'index.html': 'x' });
   await assert.rejects(dispatch('install'));
-  assert.equal(store.has(`iwyk-${V1}`), false);
+  assert.equal(store.has(`playlink-${V1}`), false);
 });
 
 test('fetch is cache-first with network fill, navigations get index.html offline', async () => {
@@ -129,7 +129,7 @@ test('fetch is cache-first with network fill, navigations get index.html offline
   env.offline = false;
   const late = await dispatch('fetch', { request: req('js/late.js') });
   assert.equal(late.body, 'LATE');
-  assert.ok(store.get(`iwyk-${V1}`).has(`${SCOPE}js/late.js`));
+  assert.ok(store.get(`playlink-${V1}`).has(`${SCOPE}js/late.js`));
   env.offline = true;
   const late2 = await dispatch('fetch', { request: req('js/late.js') });
   assert.equal(late2.body, 'LATE');
@@ -143,7 +143,7 @@ test('navigation picks up a new build in the background', async () => {
   env.files = { 'precache.json': { version: V2, files: ['index.html'] }, 'index.html': 'NEW' };
   const first = await dispatch('fetch', { request: req('', 'navigate') });
   assert.equal(first.body, 'OLD');
-  assert.deepEqual(Array.from(store.keys()), [`iwyk-${V2}`]);
+  assert.deepEqual(Array.from(store.keys()), [`playlink-${V2}`]);
   const second = await dispatch('fetch', { request: req('', 'navigate') });
   assert.equal(second.body, 'NEW');
 });
@@ -176,9 +176,9 @@ test('redirected responses are never cached or served as is (Cloudflare redirect
   env.redirects = ['index.html'];
   await dispatch('install');
   await dispatch('activate');
-  assert.equal(store.get(`iwyk-${V1}`).get(`${SCOPE}index.html`).redirected, false);
+  assert.equal(store.get(`playlink-${V1}`).get(`${SCOPE}index.html`).redirected, false);
   // an old cache that still holds a redirected entry is cleaned when served
-  store.get(`iwyk-${V1}`).set(`${SCOPE}index.html`, makeResponse('OLD', 200, true));
+  store.get(`playlink-${V1}`).set(`${SCOPE}index.html`, makeResponse('OLD', 200, true));
   const res = await dispatch('fetch', { request: req('', 'navigate') });
   assert.equal(res.redirected, false);
   assert.equal(res.body, 'OLD');

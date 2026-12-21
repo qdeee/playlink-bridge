@@ -1,5 +1,5 @@
 // Persistent identity and profile (contract 5.4, protocol.md 3.5).
-// Keys (prefixed "iwyk." by the storage): uid, lastJoin, session, playerId,
+// Keys (prefixed per game by the storage): uid, lastJoin, session, playerId,
 // portraitId, portrait (base64 JPEG), card, name, guest, profileDone.
 
 import { defaultUuid } from '../net/content.js';

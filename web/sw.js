@@ -1,17 +1,17 @@
 // Service worker: offline support for the phone page.
 //
 // Built page (precache.json present): every listed file is cached in
-// "iwyk-<version>" at install; requests are served cache-first with network
+// "playlink-<version>" at install; requests are served cache-first with network
 // fallback (and cache fill); navigations get the cached index.html. Opening
 // the page also checks precache.json in the background and, when its version
 // changed, caches the new version and drops the old one (next load uses it).
 //
 // Plain web/ (no precache.json, development): network first, runtime cache
-// "iwyk-runtime" as the offline fallback.
+// "playlink-runtime" as the offline fallback.
 
-const CACHE_PREFIX = 'iwyk-';
-const RUNTIME_CACHE = 'iwyk-runtime';
-const VERSIONED = /^iwyk-[0-9a-f]{16}$/;
+const CACHE_PREFIX = 'playlink-';
+const RUNTIME_CACHE = 'playlink-runtime';
+const VERSIONED = /^playlink-[0-9a-f]{16}$/;
 const UPDATE_EVERY_MS = 60 * 1000;
 
 function cacheNameFor(version) {

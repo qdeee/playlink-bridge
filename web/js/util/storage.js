@@ -1,8 +1,8 @@
-// localStorage wrapper: keys are prefixed "iwyk.", every access is guarded,
+// localStorage wrapper: keys are prefixed (per game), every access is guarded,
 // and values are kept in memory too so a broken or full backend degrades to
 // a per-page-load store instead of failing.
 
-const PREFIX = 'iwyk.';
+const PREFIX = 'playlink.';
 
 function defaultBackend() {
   try {
@@ -12,7 +12,7 @@ function defaultBackend() {
   }
 }
 
-// prefix: each game keeps its own identity and profile ("iwyk." is That's You!).
+// prefix: each game keeps its own identity and profile.
 export function createStorage(backend, prefix = PREFIX) {
   if (backend === undefined) backend = defaultBackend();
   const PREFIX = prefix; // eslint-disable-line no-shadow

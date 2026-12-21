@@ -233,7 +233,7 @@ test('applyTheme does not double-encode spaces in absolute urls', async () => {
   const MAN = { ...MANIFEST, ui: { tableTop: 'art/ui/Table Top.png' } };
   const a = await loadAssets({ fetch: fetchOf({ 'art/manifest.json': MAN }) });
   const b = fakeBody();
-  b.ownerDocument = { baseURI: 'https://example.invalid/iwyk/index.html' };
+  b.ownerDocument = { baseURI: 'https://example.invalid/page/index.html' };
   a.applyTheme(b);
-  assert.equal(b.props['--art-table'], 'url("https://example.invalid/iwyk/art/ui/Table%20Top.png")');
+  assert.equal(b.props['--art-table'], 'url("https://example.invalid/page/art/ui/Table%20Top.png")');
 });

@@ -2,7 +2,7 @@
 
 Modules:
 
-- `web/js/util/`: `emitter.js`, `clock.js` (real clock and a fake one with `advance`), `storage.js` (`iwyk.` prefix, in-memory fallback), `log.js` (ring buffer).
+- `web/js/util/`: `emitter.js`, `clock.js` (real clock and a fake one with `advance`), `storage.js` (per-game key prefix, in-memory fallback), `log.js` (ring buffer).
 - `web/js/net/`: `params.js` (QR fragment), `sdp.js` (answer SDP of contract 2.5), `frames.js` (envelope of 2.1 and 2.2), `messages.js` (builders of 5.5, validators for game messages), `link.js` (one session: hello, pings, timeouts, chunked sends), `transport.js` (the only module that touches browser APIs), `content.js` (uploads, downloads, blob store), `resources.js` (manifest handshake).
 - `web/js/game/`: `device.js`, `profile.js`, `state.js`, `machine.js` (views and commands of 5.6), `game.js` (`createGame` of 5.4).
 

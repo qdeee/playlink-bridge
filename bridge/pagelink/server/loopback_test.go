@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"iwyknet/client"
-	"iwyknet/server"
+	"pagelink/client"
+	"pagelink/server"
 )
 
 const testBase = "http://127.0.0.1:8088/"
@@ -624,7 +624,7 @@ func TestStartErrors(t *testing.T) {
 func TestEndpointJoinURLAndFingerprint(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "keep.pem")
 	s1 := startServer(t, func(c *server.Config) { c.CertPath = path })
-	u1, _ := s1.JoinURL("https://example.invalid/iwyk/#x")
+	u1, _ := s1.JoinURL("https://example.invalid/page/#x")
 	ip, port := s1.Endpoint()
 	if ip != "127.0.0.1" || port <= 0 {
 		t.Fatalf("endpoint %s %d", ip, port)
@@ -632,7 +632,7 @@ func TestEndpointJoinURLAndFingerprint(t *testing.T) {
 	fp1 := s1.Fingerprint()
 	s1.Stop()
 	s2 := startServer(t, func(c *server.Config) { c.CertPath = path })
-	u2, _ := s2.JoinURL("https://example.invalid/iwyk/")
+	u2, _ := s2.JoinURL("https://example.invalid/page/")
 	if !bytes.Equal(fp1, s2.Fingerprint()) || len(fp1) != 32 {
 		t.Fatal("fingerprint changed across restarts")
 	}
@@ -641,7 +641,7 @@ func TestEndpointJoinURLAndFingerprint(t *testing.T) {
 	if p1.Ufrag == p2.Ufrag || p1.Pwd == p2.Pwd || p1.Token == p2.Token {
 		t.Fatal("credentials reused across starts")
 	}
-	if !strings.HasPrefix(u1, "https://example.invalid/iwyk/#h=127.0.0.1&p=") {
+	if !strings.HasPrefix(u1, "https://example.invalid/page/#h=127.0.0.1&p=") {
 		t.Fatalf("url %s", u1)
 	}
 	if _, err := s2.JoinURL("ftp://x/"); !errors.Is(err, server.ErrArg) {

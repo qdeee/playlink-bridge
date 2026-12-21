@@ -1,7 +1,7 @@
-// Command iwykbot emulates the phone page over the WebRTC Direct transport
+// Command pagebot emulates the phone page over the WebRTC Direct transport
 // and speaks JSON lines (contract 3.6).
 //
-//	iwykbot -url '<join url>' [-uid U] [-hello=true] [-ping 2s]
+//	pagebot -url '<join url>' [-uid U] [-hello=true] [-ping 2s]
 //
 // Stdout: {"ev":"open"}, {"ev":"text","frame":{...}},
 // {"ev":"binary","id":N,"len":L,"sha256":"<hex>"}, {"ev":"closed"},
@@ -30,7 +30,7 @@ import (
 	"syscall"
 	"time"
 
-	"iwyknet/client"
+	"pagelink/client"
 )
 
 type output struct {
@@ -71,7 +71,7 @@ func randomUID() string {
 }
 
 func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) int {
-	fs := flag.NewFlagSet("iwykbot", flag.ContinueOnError)
+	fs := flag.NewFlagSet("pagebot", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	joinURL := fs.String("url", "", "join URL (the QR payload)")
 	uid := fs.String("uid", "", "device uid (default: random)")
@@ -83,7 +83,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	}
 	out := &output{w: stdout}
 	if *joinURL == "" {
-		fmt.Fprintln(stderr, "iwykbot: -url is required")
+		fmt.Fprintln(stderr, "pagebot: -url is required")
 		return 2
 	}
 	if *uid == "" {

@@ -7,7 +7,7 @@ import (
 	"net"
 	"time"
 
-	"iwyknet/server"
+	"pagelink/server"
 )
 
 const (

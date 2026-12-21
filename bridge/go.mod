@@ -2,7 +2,7 @@ module playlink-bridge
 
 go 1.27.4
 
-require iwyknet v0.0.0
+require pagelink v0.0.0
 
 require (
 	github.com/google/uuid v1.6.0 // indirect
@@ -32,4 +32,4 @@ require (
 	golang.org/x/time v0.14.0 // indirect
 )
 
-replace iwyknet => ./iwyknet
+replace pagelink => ./pagelink

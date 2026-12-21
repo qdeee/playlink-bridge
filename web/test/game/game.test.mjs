@@ -16,7 +16,7 @@ test('boot without params: noparams, or idle with a saved join', async () => {
   h.game.actions.play();
   assert.equal(h.factory.created.length, 0);
 
-  const backend = createMemoryBackend({ 'iwyk.lastJoin': JSON.stringify({ ...PARAMS, at: 1, active: false }) });
+  const backend = createMemoryBackend({ 'playlink.lastJoin': JSON.stringify({ ...PARAMS, at: 1, active: false }) });
   const h2 = createHarness({ backend });
   h2.game.boot(null);
   assert.equal(h2.view.screen, 'connect');
@@ -49,7 +49,7 @@ test('first connect: ready, connecting, waiting, joined; handshake messages exac
   h.g2p({ TypeString: 'InterfaceVersionMessage', InterfaceVersion: '2016-07-12-1645' });
   assert.deepEqual(h.tr().texts().filter((s) => s.includes('"msg"')),
     ['{"t":"msg","id":-7503,"json":{"TypeString":"ClientRequestPlayerIDMessage","UID":"' + hello.uid + '"}}']);
-  assert.equal(h.backend.getItem('iwyk.session'), '77');
+  assert.equal(h.backend.getItem('playlink.session'), '77');
   h.g2p({ TypeString: 'AssignPlayerIDAndSlotMessage', PlayerID: 2, SlotID: 1, UDPPortOffset: 0, DisplayName: '', PSNID: '' });
   assert.equal(h.at, 'joined');
   assert.deepEqual(h.view.data, { playerId: 2, slotId: 1 });
@@ -61,10 +61,10 @@ test('first connect: ready, connecting, waiting, joined; handshake messages exac
   h.g2p({ TypeString: 'AssignPlayerIDAndSlotMessage', PlayerID: 2, SlotID: 0, UDPPortOffset: 0, DisplayName: '', PSNID: '' });
   assert.equal(h.at, 'continue:start');
   assert.equal(h.game.state.slotId, 0);
-  const last = JSON.parse(h.backend.getItem('iwyk.lastJoin'));
+  const last = JSON.parse(h.backend.getItem('playlink.lastJoin'));
   assert.equal(last.active, true);
   assert.equal(last.at, START);
-  assert.equal(h.backend.getItem('iwyk.playerId'), '2');
+  assert.equal(h.backend.getItem('playlink.playerId'), '2');
 });
 
 test('the first assignment does not replace a view set by a command', async () => {
@@ -82,7 +82,7 @@ test('the first assignment does not replace a view set by a command', async () =
 
 test('reload rejoin: same QR, active and younger than 6 h connects at once', async () => {
   const fresh = { ...PARAMS, at: START - 1000, active: true };
-  const h = createHarness({ backend: createMemoryBackend({ 'iwyk.lastJoin': JSON.stringify(fresh) }) });
+  const h = createHarness({ backend: createMemoryBackend({ 'playlink.lastJoin': JSON.stringify(fresh) }) });
   await h.boot();
   assert.equal(h.factory.created.length, 1);
   assert.deepEqual(h.view.data, { state: 'connecting' });
@@ -92,7 +92,7 @@ test('reload rejoin: same QR, active and younger than 6 h connects at once', asy
     { ...PARAMS, at: START - 1000, active: false },
     { ...PARAMS, t: 'OTHER', at: START - 1000, active: true },
   ]) {
-    const h2 = createHarness({ backend: createMemoryBackend({ 'iwyk.lastJoin': JSON.stringify(last) }) });
+    const h2 = createHarness({ backend: createMemoryBackend({ 'playlink.lastJoin': JSON.stringify(last) }) });
     await h2.boot();
     assert.equal(h2.factory.created.length, 0);
     assert.deepEqual(h2.view.data, { state: 'ready' });
@@ -101,8 +101,8 @@ test('reload rejoin: same QR, active and younger than 6 h connects at once', asy
 
 test('session restore keeps the profile for the same SessionID', async () => {
   const backend = createMemoryBackend({
-    'iwyk.session': '77', 'iwyk.playerId': '5', 'iwyk.portraitId': 'pg-1', 'iwyk.portrait': '/9j/AQI=',
-    'iwyk.card': 'CARD_4', 'iwyk.name': 'Ann', 'iwyk.guest': '0', 'iwyk.profileDone': '1',
+    'playlink.session': '77', 'playlink.playerId': '5', 'playlink.portraitId': 'pg-1', 'playlink.portrait': '/9j/AQI=',
+    'playlink.card': 'CARD_4', 'playlink.name': 'Ann', 'playlink.guest': '0', 'playlink.profileDone': '1',
   });
   const h = createHarness({ backend });
   await h.start({ sessionId: 77 });
@@ -111,16 +111,16 @@ test('session restore keeps the profile for the same SessionID', async () => {
   assert.ok(h.game.resources.has('pg-1'));
 
   const backend2 = createMemoryBackend({
-    'iwyk.session': '77', 'iwyk.playerId': '5', 'iwyk.portraitId': 'pg-1', 'iwyk.portrait': '/9j/AQI=',
-    'iwyk.card': 'CARD_4', 'iwyk.name': 'Ann', 'iwyk.guest': '1', 'iwyk.profileDone': '1',
+    'playlink.session': '77', 'playlink.playerId': '5', 'playlink.portraitId': 'pg-1', 'playlink.portrait': '/9j/AQI=',
+    'playlink.card': 'CARD_4', 'playlink.name': 'Ann', 'playlink.guest': '1', 'playlink.profileDone': '1',
   });
   const h2 = createHarness({ backend: backend2 });
   await h2.start({ sessionId: 99 });
-  assert.equal(backend2.getItem('iwyk.portrait'), null);
-  assert.equal(backend2.getItem('iwyk.profileDone'), null);
-  assert.equal(backend2.getItem('iwyk.portraitId'), null);
-  assert.equal(backend2.getItem('iwyk.name'), 'Ann');
-  assert.equal(backend2.getItem('iwyk.session'), '99');
+  assert.equal(backend2.getItem('playlink.portrait'), null);
+  assert.equal(backend2.getItem('playlink.profileDone'), null);
+  assert.equal(backend2.getItem('playlink.portraitId'), null);
+  assert.equal(backend2.getItem('playlink.name'), 'Ann');
+  assert.equal(backend2.getItem('playlink.session'), '99');
   assert.deepEqual(h2.game.state.profile, { name: 'Ann', cardId: 'CARD_4', isGuest: true, portraitUrl: null });
 });
 
@@ -149,7 +149,7 @@ test('refusal after a join marks lastJoin inactive', async () => {
   assert.equal(h.factory.created.length, 2);
   await h.open();
   h.frame({ t: 'refused', reason: 1 });
-  assert.equal(JSON.parse(h.backend.getItem('iwyk.lastJoin')).active, false);
+  assert.equal(JSON.parse(h.backend.getItem('playlink.lastJoin')).active, false);
   assert.deepEqual(h.game.overlays, []);
   assert.deepEqual(h.game.popup, { reason: 'notallowed', reconnect: false });
 });
@@ -160,7 +160,7 @@ test('bye replaced: popup with reconnect, no automatic reconnect; reconnect() jo
   h.frame({ t: 'bye', reason: 'replaced' });
   assert.deepEqual(h.game.popup, { reason: 'replaced', reconnect: true });
   assert.equal(h.at, 'connect');
-  assert.equal(JSON.parse(h.backend.getItem('iwyk.lastJoin')).active, false);
+  assert.equal(JSON.parse(h.backend.getItem('playlink.lastJoin')).active, false);
   await h.tick(200000);
   assert.equal(h.factory.created.length, 1);
   h.game.actions.reconnect();
@@ -189,7 +189,7 @@ test('DisconnectCommandMessage reasons', async () => {
     assert.equal(h.at, 'connect');
     assert.deepEqual(h.game.overlays, []);
     assert.equal(h.tr().closed, true);
-    assert.equal(JSON.parse(h.backend.getItem('iwyk.lastJoin')).active, false);
+    assert.equal(JSON.parse(h.backend.getItem('playlink.lastJoin')).active, false);
     await h.tick(200000);
     assert.equal(h.factory.created.length, 1);
   }
@@ -368,7 +368,7 @@ test('leave sends ClientDisconnectMessage, drains and closes', async () => {
   assert.equal(h.tr().closed, true);
   assert.deepEqual(h.view.data, { state: 'ready' });
   assert.equal(h.game.popup, null);
-  assert.equal(JSON.parse(h.backend.getItem('iwyk.lastJoin')).active, false);
+  assert.equal(JSON.parse(h.backend.getItem('playlink.lastJoin')).active, false);
   await h.tick(200000);
   assert.equal(h.factory.created.length, 1);
 });
@@ -447,5 +447,5 @@ test('lastJoin.at is refreshed while joined', async () => {
     h.frame({ t: 'ping' });
   }
   h.g2p({ TypeString: 'JoinLeaveMessage' });
-  assert.ok(JSON.parse(h.backend.getItem('iwyk.lastJoin')).at >= START + 60000);
+  assert.ok(JSON.parse(h.backend.getItem('playlink.lastJoin')).at >= START + 60000);
 });

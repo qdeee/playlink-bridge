@@ -14,12 +14,12 @@ func TestBuildJoinURL(t *testing.T) {
 	for i := range fp {
 		fp[i] = byte(0xF0 + i)
 	}
-	u, err := BuildJoinURL("https://example.invalid/iwyk/#old=1", "192.168.1.23", 47000,
+	u, err := BuildJoinURL("https://example.invalid/page/#old=1", "192.168.1.23", 47000,
 		"abcdEFGH", "abcdefghijklmnopqrstuvwx", fp, "0123456789abcdef")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "https://example.invalid/iwyk/#h=192.168.1.23&p=47000&u=abcdEFGH&w=abcdefghijklmnopqrstuvwx&f=8PHy8_T19vf4-fr7_P3-_wABAgMEBQYHCAkKCwwNDg8&t=0123456789abcdef"
+	want := "https://example.invalid/page/#h=192.168.1.23&p=47000&u=abcdEFGH&w=abcdefghijklmnopqrstuvwx&f=8PHy8_T19vf4-fr7_P3-_wABAgMEBQYHCAkKCwwNDg8&t=0123456789abcdef"
 	if u != want {
 		t.Fatalf("got  %s\nwant %s", u, want)
 	}

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"iwyknet/client"
-	"iwyknet/server"
+	"pagelink/client"
+	"pagelink/server"
 )
 
 // --- codec -------------------------------------------------------------------

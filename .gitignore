@@ -8,3 +8,7 @@ __pycache__/
 .DS_Store
 *.pcap
 *.apk
+
+# a bare "go build" in bridge/ drops the binary there; run.sh builds into bin/
+/bridge/playlink-bridge
+/bridge/pagelink/pagebot

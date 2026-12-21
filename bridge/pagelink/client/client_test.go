@@ -6,12 +6,12 @@ import (
 )
 
 func TestParseJoinURLAndAnswer(t *testing.T) {
-	u := "https://example.invalid/iwyk/?x=1#h=192.168.1.23&p=47000&u=abcdEFGH&w=abcdefghijklmnopqrstuvwx&f=8PHy8_T19vf4-fr7_P3-_wABAgMEBQYHCAkKCwwNDg8&t=0123456789abcdef"
+	u := "https://example.invalid/page/?x=1#h=192.168.1.23&p=47000&u=abcdEFGH&w=abcdefghijklmnopqrstuvwx&f=8PHy8_T19vf4-fr7_P3-_wABAgMEBQYHCAkKCwwNDg8&t=0123456789abcdef"
 	base, p, err := ParseJoinURL(u)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if base != "https://example.invalid/iwyk/?x=1" || p.Host != "192.168.1.23" || p.Port != 47000 ||
+	if base != "https://example.invalid/page/?x=1" || p.Host != "192.168.1.23" || p.Port != 47000 ||
 		p.Ufrag != "abcdEFGH" || p.Pwd != "abcdefghijklmnopqrstuvwx" || p.Token != "0123456789abcdef" || len(p.Fingerprint) != 32 {
 		t.Fatalf("%q %+v", base, p)
 	}

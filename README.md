@@ -12,7 +12,7 @@ companion-app protocol.
 |---|---|
 | `run.sh` | starts everything: a game, or the demo list of screens |
 | `bridge/` | the Go program that talks to the PS4 (UDP) and to the phones (WebRTC) |
-| `bridge/iwyknet/` | WebRTC library for the phone side, from thats-you-desktop |
+| `bridge/pagelink/` | the link to the phone page: WebRTC server, page host and tunnel (from thats-you-desktop) |
 | `web/` | the phone page: plain HTML, CSS and ES modules, no build step |
 | `web/js/games/` | what differs per game: `thatsyou/` and `kip/`, each with its messages, state machine and screens |
 | `pipeline/` | builds the page into `work/web-dist`: `build_page.py` runs it, `build_thatsyou.py` and `build_kip.py` unpack each app's art |
@@ -91,7 +91,7 @@ commit `f6bfc505b2a90d2de87bbf23e52a2029feb38ac0`:
 | Here | Upstream | Changes |
 |---|---|---|
 | `web/` | `web/` | live effect previews in the camera's effects panel; `js/games/kip/`, `css/kip.css`, the split into shared code and `js/games/thatsyou/` and the demo list per game are new |
-| `bridge/iwyknet/` | `native/iwyknet/` (without the Unity plugin parts) | none |
+| `bridge/pagelink/` | `native/iwyknet/` (without the Unity plugin parts) | renamed; the bot is `pagebot` |
 | `pipeline/` | parts of `pipeline/` | `build_page.py`, `build_kip.py` and `config.py` are new; upstream's `build_web.py` is split into `build_thatsyou.py` and `unity.py` |
 | `docs/` | `docs/notes/`, `protocol/` | none |
 

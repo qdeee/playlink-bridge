@@ -95,16 +95,16 @@ test('storage prefixes keys and parses JSON', () => {
   const s = createStorage(be);
   s.set('uid', 'abc');
   s.setJSON('obj', { a: 1 });
-  assert.equal(be.getItem('iwyk.uid'), 'abc');
+  assert.equal(be.getItem('playlink.uid'), 'abc');
   assert.equal(s.get('uid'), 'abc');
   assert.deepEqual(s.getJSON('obj'), { a: 1 });
   assert.equal(s.get('missing'), null);
   assert.equal(s.getJSON('missing', 7), 7);
-  be.setItem('iwyk.bad', '{nope');
+  be.setItem('playlink.bad', '{nope');
   assert.equal(s.getJSON('bad', 'd'), 'd');
   s.remove('uid');
   assert.equal(s.get('uid'), null);
-  assert.equal(be.getItem('iwyk.uid'), null);
+  assert.equal(be.getItem('playlink.uid'), null);
 });
 
 test('storage falls back to memory when the backend throws', () => {

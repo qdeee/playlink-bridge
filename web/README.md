@@ -99,7 +99,7 @@ right-to-left.
 ## Offline
 
 `sw.js` precaches the files listed in `precache.json` (written by the build)
-into `iwyk-<version>` and serves them cache-first; opening the page checks
+into `playlink-<version>` and serves them cache-first; opening the page checks
 `precache.json` in the background and swaps to a newer build for the next
 load. Without `precache.json` (plain `web/`), it is network first with a
 runtime cache fallback so development never serves stale files (a deliberate

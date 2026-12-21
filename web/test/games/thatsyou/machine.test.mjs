@@ -81,12 +81,12 @@ test('profile flow: name -> card -> selfie -> confirm -> upload and profile', as
   assert.deepEqual(order.filter((x) => x !== 'ping').slice(-4),
     ['ClientImageResourceContentTransferMessage', 'bin', 'TrophyPhotoFXInfoMessage', 'ClientPlayerProfileMessage']);
   assert.equal(h.at, 'holding:general');
-  assert.equal(h.backend.getItem('iwyk.profileDone'), '1');
-  assert.equal(h.backend.getItem('iwyk.portraitId'), guid);
-  assert.equal(h.backend.getItem('iwyk.name'), 'Annabelle-');
-  assert.equal(h.backend.getItem('iwyk.card'), 'CARD_7');
-  assert.equal(h.backend.getItem('iwyk.guest'), '1');
-  assert.equal(Buffer.from(h.backend.getItem('iwyk.portrait'), 'base64').length, 2000);
+  assert.equal(h.backend.getItem('playlink.profileDone'), '1');
+  assert.equal(h.backend.getItem('playlink.portraitId'), guid);
+  assert.equal(h.backend.getItem('playlink.name'), 'Annabelle-');
+  assert.equal(h.backend.getItem('playlink.card'), 'CARD_7');
+  assert.equal(h.backend.getItem('playlink.guest'), '1');
+  assert.equal(Buffer.from(h.backend.getItem('playlink.portrait'), 'base64').length, 2000);
   assert.ok(h.game.resources.has(guid));
   assert.equal(h.game.state.profile.name, 'Annabelle-');
 
@@ -100,7 +100,7 @@ test('profile flow: name -> card -> selfie -> confirm -> upload and profile', as
 });
 
 test('profile confirm without a photo does nothing; saved name is suggested', async () => {
-  const h = createHarness({ backend: createMemoryBackend({ 'iwyk.name': 'Bo', 'iwyk.card': 'CARD_2', 'iwyk.guest': '1' }) });
+  const h = createHarness({ backend: createMemoryBackend({ 'playlink.name': 'Bo', 'playlink.card': 'CARD_2', 'playlink.guest': '1' }) });
   await h.start();
   h.cmd(31);
   h.take();

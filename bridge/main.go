@@ -19,8 +19,8 @@ import (
 	"syscall"
 	"time"
 
-	"iwyknet/pagehost"
-	"iwyknet/server"
+	"pagelink/pagehost"
+	"pagelink/server"
 )
 
 func logf(format string, args ...any) { log.Printf(format, args...) }

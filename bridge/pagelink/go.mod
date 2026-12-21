@@ -1,4 +1,4 @@
-module iwyknet
+module pagelink
 
 go 1.27.4
 

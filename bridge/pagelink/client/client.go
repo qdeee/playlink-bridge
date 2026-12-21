@@ -1,6 +1,6 @@
 // Package client is a Go implementation of the phone page side of the
 // WebRTC Direct transport (contract 2.5). It is used by tests, the mock
-// console bot and iwykbot.
+// console bot and pagebot.
 package client
 
 import (
@@ -22,7 +22,7 @@ import (
 	"github.com/pion/logging"
 	"github.com/pion/webrtc/v4"
 
-	"iwyknet/server"
+	"pagelink/server"
 )
 
 // Params are the values of a join URL fragment.

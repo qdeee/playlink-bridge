@@ -77,8 +77,8 @@ test('uid is created once and kept', () => {
   const { backend, profile } = mk();
   assert.equal(profile.uid(), 'id-1');
   assert.equal(profile.uid(), 'id-1');
-  assert.equal(backend.getItem('iwyk.uid'), 'id-1');
-  backend.setItem('iwyk.uid', 'bad\nuid');
+  assert.equal(backend.getItem('playlink.uid'), 'id-1');
+  backend.setItem('playlink.uid', 'bad\nuid');
   assert.equal(profile.uid(), 'id-2');
 });
 
@@ -86,7 +86,7 @@ test('lastJoin save, activate, touch', () => {
   const { clock, profile, backend } = mk();
   assert.equal(profile.lastJoin(), null);
   profile.saveLastJoin({ h: '1.2.3.4', p: 47000, u: 'u', w: 'w', f: 'f', t: 't' }, false);
-  assert.deepEqual(JSON.parse(backend.getItem('iwyk.lastJoin')),
+  assert.deepEqual(JSON.parse(backend.getItem('playlink.lastJoin')),
     { h: '1.2.3.4', p: 47000, u: 'u', w: 'w', f: 'f', t: 't', at: 5000, active: false });
   clock.advance(100);
   profile.touchJoin(); // inactive: unchanged
@@ -98,7 +98,7 @@ test('lastJoin save, activate, touch', () => {
   assert.equal(profile.lastJoin().at, 5200);
   profile.setActive(false);
   assert.equal(profile.lastJoin().active, false);
-  backend.setItem('iwyk.lastJoin', '{"h":1}');
+  backend.setItem('playlink.lastJoin', '{"h":1}');
   assert.equal(profile.lastJoin(), null);
 });
 
@@ -106,7 +106,7 @@ test('session restore keeps or clears the saved profile', () => {
   const { profile, backend } = mk();
   const jpeg = new Uint8Array([0xff, 0xd8, 1, 2, 0xff, 0xd9]);
   assert.equal(profile.applySession(42), false);
-  assert.equal(backend.getItem('iwyk.session'), '42');
+  assert.equal(backend.getItem('playlink.session'), '42');
   profile.saveProfile({ name: 'Ann', cardId: 'CARD_2', isGuest: true, portraitId: 'pg', jpeg });
   profile.setPlayerId(3);
   assert.equal(profile.applySession(42), true);
@@ -116,7 +116,7 @@ test('session restore keeps or clears the saved profile', () => {
   assert.equal(profile.applySession(43), false);
   s = profile.saved();
   assert.deepEqual(s, { name: 'Ann', cardId: 'CARD_2', isGuest: true, playerId: -1, portraitId: '', portrait: null, profileDone: false });
-  assert.equal(backend.getItem('iwyk.session'), '43');
+  assert.equal(backend.getItem('playlink.session'), '43');
 });
 
 test('clampText counts code points; card ids', () => {

@@ -14,7 +14,7 @@ test('parseJoinParams accepts the QR fragment', () => {
   });
   // without the leading '#', with a full URL, with extra keys
   assert.equal(parseJoinParams(GOOD.slice(1)).p, 47000);
-  assert.equal(parseJoinParams('https://example.invalid/iwyk/' + GOOD + '&debug=1').h, '192.168.1.23');
+  assert.equal(parseJoinParams('https://example.invalid/page/' + GOOD + '&debug=1').h, '192.168.1.23');
 });
 
 test('parseJoinParams rejects every invalid field', () => {
