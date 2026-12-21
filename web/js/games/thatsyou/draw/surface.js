@@ -7,7 +7,7 @@ import {
   OUTPUT, SCALE, TOOLS, COLOURS, ALL_COLOURS, BRUSH_EDGE, SPRAY,
   colourCss, colourRgb, diameter, stampSpacing, stampsAlong, coloursUsedMask, replay, coverFit,
 } from './tools.js';
-import { encodeCanvasJpeg } from '../camera/capture.js';
+import { encodeCanvasJpeg } from '../../../camera/capture.js';
 
 const W = OUTPUT.width * SCALE;
 const H = OUTPUT.height * SCALE;

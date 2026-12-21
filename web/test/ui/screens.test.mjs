@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { installFakeDom, findTestId, allTestIds, fire, tick } from './fakedom.mjs';
 import { h } from '../../js/util/dom.js';
 import { createIcon } from '../../js/ui/icons.js';
-import { EN } from '../../js/i18n/en.js';
+import { EN as SHARED_EN } from '../../js/i18n/en.js';
+import { EN as THATSYOU_EN } from '../../js/games/thatsyou/texts.js';
 import { formatText } from '../../js/i18n/i18n.js';
 import * as connect from '../../js/ui/screens/connect.js';
 import * as joined from '../../js/ui/screens/joined.js';
@@ -19,6 +20,7 @@ import * as pause from '../../js/ui/overlays/pause.js';
 import * as reconnecting from '../../js/ui/overlays/reconnecting.js';
 import * as badconnection from '../../js/ui/overlays/badconnection.js';
 
+const EN = { ...SHARED_EN, ...THATSYOU_EN };
 const t = (k, ...a) => formatText(EN[k] ?? k, a);
 const i18n = { lang: 'en', locale: 'en-US', dir: 'ltr', t, has: (k) => k in EN, addFallback() {} };
 const neutral = { mode: 'neutral', url: () => null, sprite: () => null, applySprite: () => false, card: () => null, scenario: () => null, logo: () => null, sound: () => null };

@@ -1,4 +1,5 @@
-// Built-in English wording for every key the page uses. Our own text, written
+// Built-in English wording for the keys both games use (each game adds its
+// own in js/games/<game>/texts.js). Our own text, written
 // for this port: the app's original strings are only used at run time when the
 // build put them into i18n/<code>.json. Keys keep the app's spelling so the
 // extracted files override these. `port.*` keys are texts the app never had.
@@ -14,9 +15,7 @@ export const EN = {
 
   // profile
   EnterNameTitle: 'WHAT IS YOUR NAME?',
-  SelectCardTitle: 'CHOOSE YOUR CARD',
   TakePhotoTitle: 'SNAP A SELFIE',
-  ConfirmProfileTitle: 'IS THIS YOU?',
   CropPhotoButtonLabel: 'CROP',
   RetakePhotoButtonLabel: 'TRY AGAIN',
 
@@ -31,7 +30,6 @@ export const EN = {
 
   // holding screens
   LookAtTvInstruction: 'EYES ON THE TV',
-  GetReadyToDrawInstruction: 'DRAWING TIME',
   OtherPersonTakingPhotoMessage: '{0} IS TAKING SOMEONE\'S PICTURE',
   OtherPersonTakingPhotoInstruction: 'Strike a pose that fits the topic on the TV',
   WaitForNextQuestionInstruction: 'You are back in. You will join again with the next question',
@@ -39,18 +37,7 @@ export const EN = {
   PausedMessage: 'The game is on hold for a moment',
   PartyContinueButtonLabel: 'NEXT',
   PartyReadyToStartMessage: 'IS EVERYONE READY?',
-  DrawingsToGoMessage1: '1 drawing left',
-  DrawingsToGoMessage2: '2 drawings left',
-  DrawingsToGoMessage3: '3 drawings left',
-  DrawingsToGoMessage4: '4 drawings left',
-  DrawingsToGoMessage5: '5 drawings left',
 
-  // jokers and answers
-  JokerAddedMessage: 'YOU GOT A JOKER',
-  JokerAddedPluralMessage: 'YOU GOT JOKERS',
-  JokerSwitchTitle: 'A JOKER DOUBLES THIS ROUND',
-  JokerSwitchInstruction: 'Use the switch to play a joker',
-  JokerCounterLabel: 'JOKERS{n}LEFT',
 
   // refusal and disconnect popups
   GameFullPopupMessage: 'There is no free seat in this game',
@@ -83,22 +70,13 @@ export const EN = {
   CameraEffectName_Hourglass: 'PINCH',
 
   // hints used by the play screens
-  Tutorial_Answers_Sendable_Title: 'MADE YOUR PICK?',
-  Tutorial_Answers_Sendable_Instructions: 'Flick it up or press the tick to lock it in',
-  Tutorial_Drawing_Sendable_Title: 'ALL DONE?',
-  Tutorial_Drawing_Sendable_Instructions: 'Flick the drawing up or press the tick to send it',
   Tutorial_TakePhoto_Sendable_Title: 'HAPPY WITH IT?',
   Tutorial_TakePhoto_Sendable_Instructions: 'Flick the photo up or press the tick to send it',
   Tutorial_TakePhoto_Selfie_Sendable_Title: 'LOOKING GOOD?',
   Tutorial_TakePhoto_Selfie_Sendable_Instructions: 'Flick the selfie up or press the tick to keep it',
-  Tutorial_TextRound_Sendable_Title: 'FINISHED WRITING?',
-  Tutorial_TextRound_Sendable_Instructions: 'Flick the card up or press the tick to send it',
-  Tutorial_ProfileCreation_Sendable_Title: 'ALL SET?',
-  Tutorial_ProfileCreation_Sendable_Instructions: 'Flick the card up or press the tick to continue',
 
   // port-only texts
   'port.getReady': 'GET READY!',
-  'port.title': "That's You!",
   'port.subtitle': 'Phone controller',
   'port.scanQr': 'Scan the code on the TV with your camera app to join',
   'port.rejoin': 'JOIN AGAIN',
@@ -124,13 +102,6 @@ export const EN = {
   'port.wait': 'Please wait',
   'port.holdToStart': 'Press and hold to start',
   'port.start': 'START',
-  'port.card': 'CARD {0}',
-  'port.editName': 'Change name',
-  'port.editCard': 'Change card',
-  'port.editPhoto': 'Change photo',
-  'port.remaining': '{0} drawings left',
-  'port.quickdrawBy': 'By {0}',
-  'port.jokerCount': 'Jokers: {0}',
   'port.ok': 'OK',
   'port.close': 'CLOSE',
   'port.reconnect': 'CONNECT AGAIN',

@@ -6,10 +6,12 @@ import { SCREEN_MODULES, OVERLAY_MODULES, loadScreen, screenGame, clearRegistryC
 import {
   bodyDataset, topOverlay, shouldShowBadConnection, overlayStack, isSessionScreen, createApp, createDemoGame,
 } from '../../js/ui/app.js';
-import { EN } from '../../js/i18n/en.js';
+import { EN as SHARED_EN } from '../../js/i18n/en.js';
+import { EN as THATSYOU_EN } from '../../js/games/thatsyou/texts.js';
 import { installFakeDom, findTestId, fire, tick } from './fakedom.mjs';
 
 // Section 5.6 of the contract.
+const EN = { ...SHARED_EN, ...THATSYOU_EN };
 const SCREEN_IDS = ['connect', 'joined', 'name', 'card', 'selfie', 'confirm', 'holding', 'quickdraw-holding',
   'continue', 'joker', 'answer', 'draw', 'text', 'photo', 'mimic'];
 const U5_SCREENS = ['connect', 'joined', 'name', 'card', 'confirm', 'holding', 'quickdraw-holding', 'continue', 'joker'];

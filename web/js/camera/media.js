@@ -1,11 +1,10 @@
-// createMedia: the camera, effects, capture and drawing API used by the
+// createMedia: the camera, effects and capture API used by the
 // screens (contract 5.8). Browser pieces are created lazily, so importing
 // this module in Node is safe.
 
 import { createCamera } from './camera.js';
 import { EFFECTS, createRenderer } from './effects.js';
 import { encodeCanvasJpeg, drawPlaceholder } from './capture.js';
-import { createDrawingSurface } from '../draw/surface.js';
 
 export { EFFECTS };
 
@@ -26,9 +25,6 @@ export function createMedia({
       const r = createRenderer({ document, assets, log, fetch: fetchFn, ...opts });
       r.attach(camera);
       return r;
-    },
-    createDrawingSurface(opts = {}) {
-      return createDrawingSurface({ document, log, ...opts });
     },
     encodeJpeg(canvas) {
       return encodeCanvasJpeg(canvas);

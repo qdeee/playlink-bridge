@@ -35,10 +35,10 @@ sits in `js/games/<game>/`:
 |---|---|
 | `js/net/` | the link to the bridge, shared messages, images and resources |
 | `js/game/` | the session: joining, rejoining, profile, popups (`game.js`) |
-| `js/camera/`, `js/draw/` | camera with effects, the drawing surface |
+| `js/camera/` | camera with effects and photo capture |
 | `js/ui/` | screen host, registry, overlays, shared screens (connect, name, selfie, holding, continue) and components |
 | `js/assets/`, `js/i18n/`, `js/util/` | art lookup, texts, small helpers |
-| `js/games/thatsyou/` | That's You!: `def.js`, `messages.js`, `machine.js`, `screens/`, `components/` |
+| `js/games/thatsyou/` | That's You!: `def.js`, `messages.js`, `machine.js`, `texts.js`, `screens/`, `components/`, `draw/` |
 | `js/games/kip/` | Knowledge is Power: `def.js`, `messages.js`, `machine.js`, `screens/`, plus its art, effects and texts |
 
 `def.js` is what `game.js` needs from a game (interface version, message

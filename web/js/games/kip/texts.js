@@ -82,3 +82,8 @@ export const RU = {
   'powerHelp.6': 'Грызуны съедят буквы ответов', 'powerHelp.7': 'Ответы зальёт слизью',
   'powerHelp.10': 'Слизь и лёд сразу', 'powerHelp.11': 'Лёд и бомбы сразу', 'powerHelp.12': 'Слизь и грызуны сразу',
 };
+
+// Texts the shared screens ask for by key (see i18n.js).
+export const TEXTS = {
+  en: { 'port.title': 'Knowledge is Power' },
+};

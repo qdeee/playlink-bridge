@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   COLOURS, colourCss, colourBit, ALL_COLOURS, TOOLS, SIZE_FACTORS, diameter, BRUSH_EDGE, SPRAY,
   stampSpacing, createStamper, stampsAlong, coloursUsedMask, replay, coverFit, OUTPUT, SCALE,
-} from '../../js/draw/tools.js';
+} from '../../../js/games/thatsyou/draw/tools.js';
 
 test('the 14 colours of eDrawingColour', () => {
   assert.equal(COLOURS.length, 14);

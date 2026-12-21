@@ -1,6 +1,7 @@
 // Drawing screen (DRAWING): surface over the game-sent background, palette,
 // tools, sizes, undo; confirm with draw-confirm or a flick of the send tab.
 
+import { createDrawingSurface } from '../draw/surface.js';
 import { createDrawToolbar } from '../components/draw-toolbar.js';
 import { initialDrawState, applyToSurface } from '../components/draw-state.js';
 import { tr } from '../../../ui/components/play-util.js';
@@ -8,14 +9,14 @@ import { button, setEnabled, setArtBackground, playSound } from '../../../ui/com
 import { attachFlick } from '../../../ui/flick.js';
 
 export function mount(ctx, view) {
-  const { h, game, media, i18n, log } = ctx;
+  const { h, game, i18n, log } = ctx;
   let destroyed = false;
   let submitted = false;
   let backgroundGuid = null;
   let offAdded = null;
   const offs = [];
 
-  const surface = media.createDrawingSurface();
+  const surface = createDrawingSurface({ log });
   surface.element.setAttribute('data-testid', 'draw-canvas');
   surface.element.classList.add('play-draw-canvas');
 

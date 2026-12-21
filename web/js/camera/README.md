@@ -1,4 +1,4 @@
-# Camera, effects, capture and drawing (U4)
+# Camera, effects and capture (U4)
 
 `createMedia({ assets, log })` in `media.js` implements contract section 5.8.
 All GLSL is our own (`shaders.js`); the app's shaders are not used.
@@ -8,7 +8,8 @@ Modules: `camera.js` (getUserMedia, flip, 10 s delayed release),
 `effects.js` (EFFECTS table, WebGL renderer, 2D fallback), `shaders.js`,
 `maps.js` (art maps through `assets.effectMap`, procedural fallback),
 `png.js` (PNG decoder so map alpha stays unpremultiplied), `capture.js`
-(JPEG rule, placeholder portrait), `../draw/tools.js` and `../draw/surface.js`.
+(JPEG rule, placeholder portrait). The drawing surface of That's You! is in
+`../games/thatsyou/draw/`.
 
 ## Additions to the contract (extra, optional to use)
 

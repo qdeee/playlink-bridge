@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDrawingSurface } from '../../js/draw/surface.js';
-import { ALL_COLOURS } from '../../js/draw/tools.js';
+import { createDrawingSurface } from '../../../js/games/thatsyou/draw/surface.js';
+import { ALL_COLOURS } from '../../../js/games/thatsyou/draw/tools.js';
 
 function fakeDoc() {
   const canvases = [];

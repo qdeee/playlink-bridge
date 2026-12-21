@@ -161,7 +161,6 @@ function mediaStub(log) {
       flip: async () => {}, release() {}, stopNow() {},
     },
     createRenderer() { throw new Error('no camera module'); },
-    createDrawingSurface() { throw new Error('no drawing module'); },
     encodeJpeg: async () => { throw new Error('no camera module'); },
     placeholderPortrait: async () => { if (log && log.warn) log.warn('no camera module'); return new Uint8Array(0); },
   };
@@ -220,14 +219,21 @@ export async function boot() {
   globalThis.addEventListener('error', (e) => log.error(`error: ${e && e.message}`));
   globalThis.addEventListener('unhandledrejection', (e) => log.error(`unhandled: ${e && e.reason && e.reason.message ? e.reason.message : e && e.reason}`));
 
-  // Knowledge is Power has its own texts (kip/i18n, from that app)
-  const i18nBase = frag.gameId === 'kip' ? { base: 'kip/' } : {};
+  // each game has its own built-in texts; Knowledge is Power's extracted
+  // strings are in kip/i18n, That's You!'s in i18n
+  let texts = null;
+  try {
+    texts = (await import(`./games/${frag.gameId}/texts.js`)).TEXTS;
+  } catch (e) {
+    log.warn(`texts: ${e && e.message}`);
+  }
+  const i18nBase = frag.gameId === 'kip' ? { base: 'kip/', texts } : { texts };
   let i18n = null;
   try {
     i18n = await loadI18n(i18nBase);
   } catch (e) {
     log.warn(`i18n: ${e && e.message}`);
-    i18n = await loadI18n({ fetch: async () => ({ ok: false }) });
+    i18n = await loadI18n({ fetch: async () => ({ ok: false }), texts });
   }
   document.documentElement.lang = i18n.lang;
   document.documentElement.dir = i18n.dir;

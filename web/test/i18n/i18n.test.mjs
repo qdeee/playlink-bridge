@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pickLanguage, formatText, loadI18n, isRtl } from '../../js/i18n/i18n.js';
-import { EN } from '../../js/i18n/en.js';
+import { EN as SHARED_EN } from '../../js/i18n/en.js';
+import { EN as THATSYOU_EN, TEXTS as THATSYOU_TEXTS } from '../../js/games/thatsyou/texts.js';
+import { TEXTS as KIP_TEXTS } from '../../js/games/kip/texts.js';
+
+// the keys both games share plus That's You!'s own
+const EN = { ...SHARED_EN, ...THATSYOU_EN };
 
 const CODES = ['en', 'en-GB', 'fr', 'fr-CA', 'de', 'it', 'es', 'es-MX', 'pt', 'pt-BR', 'pl', 'ru',
   'nl', 'da', 'fi', 'no', 'sv', 'tr', 'cs', 'hu', 'el', 'ar', 'GBR'];
@@ -219,5 +224,27 @@ test('every Czech port text has an English original with the same placeholders',
   for (const [k, v] of Object.entries(PORT_TEXTS.cs)) {
     assert.ok(k in EN, k);
     assert.deepEqual(v.match(/\{\d\}/g) || [], EN[k].match(/\{\d\}/g) || [], k);
+  }
+});
+
+test('shared and game texts do not overlap, and a game adds its own', async () => {
+  for (const k of Object.keys(THATSYOU_EN)) assert.ok(!(k in SHARED_EN), k);
+  const none = async () => ({ ok: false });
+  const shared = await loadI18n({ languages: ['en'], fetch: none });
+  assert.equal(shared.t('SelectCardTitle'), 'SelectCardTitle');
+  const ty = await loadI18n({ languages: ['en'], fetch: none, texts: THATSYOU_TEXTS });
+  assert.equal(ty.t('SelectCardTitle'), THATSYOU_EN.SelectCardTitle);
+  assert.equal(ty.t('port.title'), "That's You!");
+  assert.equal(ty.t('PausedTitle'), SHARED_EN.PausedTitle);
+  const kip = await loadI18n({ languages: ['en'], fetch: none, texts: KIP_TEXTS });
+  assert.equal(kip.t('port.title'), 'Knowledge is Power');
+});
+
+test("That's You! translations only cover its own keys, with the same placeholders", () => {
+  for (const [lang, map] of Object.entries(THATSYOU_TEXTS)) {
+    for (const [k, v] of Object.entries(map)) {
+      assert.ok(k in THATSYOU_EN, `${lang} ${k}`);
+      assert.deepEqual(v.match(/\{\d\}/g) || [], THATSYOU_EN[k].match(/\{\d\}/g) || [], `${lang} ${k}`);
+    }
   }
 });

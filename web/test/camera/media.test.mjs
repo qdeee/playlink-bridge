@@ -35,9 +35,6 @@ test('createMedia exposes the contract surface', async () => {
   const r = media.createRenderer();
   assert.equal(r.canvas.width, 480);
   assert.equal(r.webgl, false);
-  const s = media.createDrawingSurface({ raf: null });
-  assert.equal(s.element.width, 768);
-  s.destroy();
   r.destroy();
 });
 

@@ -1,6 +1,7 @@
 // Localisation loader. The app's own strings are produced at build time into
 // i18n/<code>.json (from the person's own APK); without them the page uses
-// our built-in English wording from en.js.
+// our built-in English wording: en.js for the shared screens, the game's
+// texts.js for its own.
 
 import { EN } from './en.js';
 import { PORT_TEXTS } from './port-texts.js';
@@ -64,7 +65,9 @@ function defaultLanguages() {
   return ['en'];
 }
 
-export async function loadI18n({ languages, fetch: fetchFn, locale, base = '' } = {}) {
+// `texts` are a game's own built-in texts per language code ({ en: {...}, cs:
+// {...} }), used after the extracted strings like the shared ones.
+export async function loadI18n({ languages, fetch: fetchFn, locale, base = '', texts = null } = {}) {
   const langs = languages || defaultLanguages();
   const f = fetchFn || globalThis.fetch?.bind(globalThis);
   const loc = locale || globalThis.navigator?.language || (typeof langs[0] === 'string' ? langs[0] : 'en-US');
@@ -85,7 +88,8 @@ export async function loadI18n({ languages, fetch: fetchFn, locale, base = '' } 
       }
     }
   }
-  const fallbacks = PORT_TEXTS[lang] ? [PORT_TEXTS[lang], EN] : [EN];
+  const own = texts && typeof texts === 'object' ? texts : {};
+  const fallbacks = [PORT_TEXTS[lang], own[lang], EN, own.en].filter((m) => m && typeof m === 'object');
   const lookup = (key) => {
     if (table && typeof table[key] === 'string') return table[key];
     for (const fb of fallbacks) if (typeof fb[key] === 'string') return fb[key];
