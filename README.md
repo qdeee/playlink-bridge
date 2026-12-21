@@ -1,98 +1,216 @@
 # playlink-bridge
 
-Lets phone browsers play the PS4 PlayLink games *That's You!* and *Knowledge
-is Power* on a real console, now that their phone apps are gone from the
-stores. A phone opens a web page; a small program on a computer in the same
-network forwards every message between the page and the PS4 over the original
-companion-app protocol.
+Play the PS4 PlayLink party games *That's You!* and *Knowledge is Power* with
+phone browsers, now that their companion apps are gone from the app stores.
 
-## Layout
+Each player opens a web page on their phone, with no app to install. A small
+program on a computer in the same network passes every message between the
+page and the PS4, using the protocol the original apps used. The console sees
+ordinary players.
 
-| Folder | What it is |
-|---|---|
-| `run.sh` | starts everything: a game, or the demo list of screens |
-| `bridge/` | the Go program that talks to the PS4 (UDP) and to the phones (WebRTC): one Go module, `games.go` is its table of games; `_test.go` files sit beside the code they test, the binary is built into `bin/` |
-| `bridge/pagelink/` | the link to the phone page: WebRTC server, page host and tunnel (from thats-you-desktop) |
-| `web/` | the phone page: plain HTML, CSS and ES modules, no build step |
-| `web/js/games/` | what differs per game: `thatsyou/` and `kip/`, each with its messages, state machine and screens; `index.js` is the table of games |
-| `pipeline/` | builds the page into `work/web-dist`: `build_page.py` runs it, `build_thatsyou.py` and `build_kip.py` unpack each app's art |
-| `scripts/` | `add-player-ips.sh`: extra local addresses for extra phones |
-| `docs/` | protocol notes and the message catalogue |
-| `work/`, `bin/` | build output, downloaded tools, unpacked apps; not tracked |
-
-## One-time setup
-
-```
-python3 -m pipeline.build_page --thatsyou-apk /path/to/thats-you-1.6.apk --kip-apk /path/to/knowledge-is-power-1.5.apk
-```
-
-This unpacks the Android apps (`com.playstation.iwyk` 1.6 and
-`com.playstation.knowledge` 1.5, checked by SHA-256) with AssetRipper, copies
-their art, fonts and texts into the page, and downloads `cloudflared`. Both
-apps are optional: without one, that game's screens keep a plain look (for
-Knowledge is Power with our own English and Russian wording instead of the
-app's 23 languages).
-
-Everything lands in `work/`, which is not tracked: the apps' assets belong to
-Sony and must not be committed or published.
-
-## Playing
-
-Start the game on the PS4 and leave it on the screen that waits for players.
-
-```
-./run.sh thatsyou <PS4 IP>                                  # one phone
-./run.sh kip <PS4 IP>
-
-sudo scripts/add-player-ips.sh en0 192.168.1.231 192.168.1.232
-./run.sh thatsyou <PS4 IP> 192.168.1.231 192.168.1.232      # three phones
-sudo scripts/add-player-ips.sh remove en0 192.168.1.231 192.168.1.232
-```
-
-The bridge prints a link and a QR code. The page is served through a temporary
-`trycloudflare.com` tunnel (the camera needs https); game traffic stays on the
-local network. The console accepts one player per IP address, so each extra
-phone needs an extra address on this computer; only `add-player-ips.sh` needs
-`sudo`, the bridge itself runs unprivileged. `VERBOSE=1 ./run.sh ...` logs
-every message.
-
-## Looking at the screens without a console
-
-```
-./run.sh demo kip        # or: ./run.sh demo thatsyou
-```
-
-publishes the page the same way and prints a link (and QR code) to a list of
-every screen with sample data. Nothing talks to a PS4. Each screen has a
-"demo" pill in a corner that leads back to the list.
+> **Unofficial fan project.** It is not affiliated with, endorsed by or
+> sponsored by Sony Interactive Entertainment or Wish Studios. It contains no
+> game assets. See [Legal](#legal).
 
 ## Status
 
-- *That's You!*: played successfully against a real PS4 on 2026-12-21.
-- *Knowledge is Power*: its screens are written for this project from a
-  traffic capture, the app's scene and its code. Checked against a recorded
-  session and in a desktop browser; not yet played against a console through
-  this bridge.
+| Game | State |
+|---|---|
+| *That's You!* | Played against a real PS4. |
+| *Knowledge is Power* | All screens done, including the obstacles (ice, gloop, bombs, nibblers), the power-play wheel and the final. Checked against a recorded session and in a desktop browser. Not yet played against a console through this bridge. |
+
+The bridge runs on macOS, Linux and Windows. It has been played with on macOS
+(Apple silicon) with iPhones. On Linux the tests, the page build, the extra
+addresses and the tunnel were checked in a container. On Windows only the
+automated tests run (see `.github/workflows/test.yml`), so treat `run.ps1`
+and `add-player-ips.ps1` as untested.
+
+## How it works
+
+```
+phone browser  --WebRTC, local network-->  bridge (this computer)  --UDP-->  PS4
+      ^
+      '-- the page itself comes over https through a temporary Cloudflare tunnel
+```
+
+- The **bridge** (`bridge/`, Go) joins the game on the PS4 for each phone and
+  forwards messages both ways.
+- The **page** (`web/`, plain HTML, CSS and JavaScript) draws the game's
+  screens: answers, drawing, camera with effects and so on.
+- The page has to be served over **https**, because phone browsers only allow
+  the camera there. The bridge gets a temporary `trycloudflare.com` address
+  for the page, with no account needed. Game traffic does not go through the
+  tunnel: the phones talk to the bridge directly over the local network.
+
+## Requirements
+
+- A PS4 with the game.
+- A computer on the same network as the PS4 and the phones: macOS, Linux or
+  Windows, on x64 or Arm.
+- Go 1.27 or newer, Python 3.10 or newer.
+- Internet access, for the tunnel and for the one-time tool downloads.
+- Optional, for the original look: your own copy of the game's Android
+  companion app (see [Original look](#original-look)).
+
+## Quick start
+
+```sh
+git clone https://github.com/qdeee/playlink-bridge
+cd playlink-bridge
+python3 -m pipeline.build_page      # builds the page, downloads cloudflared
+```
+
+Start the game on the PS4 and wait on the screen where it asks for players.
+Then run:
+
+```sh
+./run.sh thatsyou <PS4 IP address>       # Windows: .\run.ps1 thatsyou <PS4 IP address>
+./run.sh kip <PS4 IP address>            # Windows: .\run.ps1 kip <PS4 IP address>
+```
+
+On Windows use `python` instead of `python3` in the commands above and
+below.
+
+The bridge prints a link and a QR code. Open it on a phone and tap **PLAY**.
+If the system asks whether `playlink-bridge` may accept incoming connections,
+allow it: the phones connect to it on UDP port 47000.
+
+### More than one phone
+
+The console accepts only one player per IP address. Every phone after the
+first needs an extra address on the computer running the bridge. Pick
+addresses that are free on your network and outside your router's DHCP
+range:
+
+```sh
+sudo scripts/add-player-ips.sh en0 192.168.1.231 192.168.1.232
+./run.sh thatsyou <PS4 IP address> 192.168.1.231 192.168.1.232   # three phones
+# afterwards:
+sudo scripts/add-player-ips.sh remove en0 192.168.1.231 192.168.1.232
+```
+
+`en0` is usually the Wi-Fi adapter on a Mac; on Linux `ip link` lists the
+adapters (for example `wlan0`). On Windows, in an elevated PowerShell:
+
+```powershell
+.\scripts\add-player-ips.ps1 -Adapter Wi-Fi 192.168.1.231 192.168.1.232
+.\run.ps1 thatsyou <PS4 IP address> 192.168.1.231 192.168.1.232
+.\scripts\add-player-ips.ps1 -Remove -Adapter Wi-Fi 192.168.1.231 192.168.1.232
+```
+
+Only these scripts need administrator rights; the bridge runs as a normal
+user. Playing with several phones this way has not been tested on a real
+console yet.
+
+### Looking at the screens without a console
+
+```sh
+./run.sh demo kip        # or: ./run.sh demo thatsyou
+```
+
+This prints a link to a list of every screen with sample data. Nothing
+connects to a PS4, so it is handy for trying the page on a phone.
+
+### When something does not work
+
+- `VERBOSE=1 ./run.sh ...` logs every message between the page and the
+  console.
+- "No game found" on the phone means the console did not answer. Check the IP
+  address and that the game is waiting for players.
+- Adding `&debug=1` to the page's link shows a log panel on the phone.
+
+## Original look
+
+Without the apps the page uses a plain, high-contrast look with built-in
+texts. To get the original art, fonts, sounds and translations, pass your own
+copies of the Android apps to the build:
+
+```sh
+python3 -m pipeline.build_page \
+  --thatsyou-apk /path/to/com.playstation.iwyk-1.6.apk \
+  --kip-apk /path/to/com.playstation.knowledge-1.5.apk
+```
+
+- Only these versions are accepted; the build checks each file's SHA-256.
+- The build unpacks the apps with [AssetRipper](https://github.com/AssetRipper/AssetRipper).
+  It is downloaded on first use from its GitHub release, and its checksum is
+  verified.
+- Everything taken from the apps stays in `work/`, which git ignores. This
+  repository does not contain or link to the apps or anything taken from them.
+- While the bridge runs, the built page, including that art, can be reached
+  by anyone who has the tunnel's random address. The address stops working
+  when the bridge stops.
+
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `run.sh`, `run.ps1` | start the bridge for a game, or the demo (macOS and Linux; Windows) |
+| `bridge/` | the bridge (one Go module). `games.go` lists the games; `pagelink/` is the WebRTC link to the page and the tunnel |
+| `web/` | the phone page. Shared code is in the top folders of `web/js/`; each game has `web/js/games/<game>/`, listed in `web/js/games/index.js` |
+| `pipeline/` | builds the page into `work/web-dist`; `build_thatsyou.py` and `build_kip.py` take the art from each app |
+| `scripts/` | extra local addresses for extra phones (`.sh` for macOS and Linux, `.ps1` for Windows) |
+| `docs/` | notes on the protocol and the original phone app, and a catalogue of messages |
+| `work/`, `bin/` | build output, downloaded tools, unpacked apps (not tracked) |
+
+`web/README.md` describes the page in more detail.
+
+Adding a game means adding a folder in `web/js/games/` and one entry each in
+`web/js/games/index.js`, `pipeline/build_page.py` and `bridge/games.go`.
 
 ## Tests
 
-```
+```sh
 (cd bridge && go test ./...)
 node --test $(find web/test -name '*.test.mjs')
 ```
 
-## Where the parts come from
+Node.js 20 or newer is only needed for the page's tests. GitHub Actions runs
+these tests and a plain-look page build on Linux, macOS and Windows.
 
-The phone page and its network library were written by 007hacky007 for
-[thats-you-desktop](https://github.com/007hacky007/thats-you-desktop) and are
-used here under the MIT licence (`LICENSE.thats-you-desktop`). Copied from
-commit `f6bfc505b2a90d2de87bbf23e52a2029feb38ac0`:
+## Credits
+
+The phone page, the WebRTC link (`bridge/pagelink/`, called `iwyknet`
+upstream), parts of the build and the protocol notes in `docs/` come from
+[thats-you-desktop](https://github.com/007hacky007/thats-you-desktop) by
+007hacky007. They are used under the MIT License; the notice is in
+[`LICENSE.thats-you-desktop`](LICENSE.thats-you-desktop). They were copied
+from upstream commit `f6bfc505b2a90d2de87bbf23e52a2029feb38ac0` and changed
+as follows:
 
 | Here | Upstream | Changes |
 |---|---|---|
-| `web/` | `web/` | live effect previews in the camera's effects panel; `js/games/kip/`, `css/kip.css`, the split into shared code and `js/games/thatsyou/` and the demo list per game are new |
-| `bridge/pagelink/` | `native/iwyknet/` (without the Unity plugin parts) | renamed; the bot is `pagebot` |
-| `pipeline/` | parts of `pipeline/` | `build_page.py`, `build_kip.py` and `config.py` are new; upstream's `build_web.py` is split into `build_thatsyou.py` and `unity.py` |
+| `web/` | `web/` | each game in its own folder, *Knowledge is Power* screens, live previews in the camera's effects panel, a demo list per game |
+| `bridge/pagelink/` | `native/iwyknet/` (without the Unity plugin) | renamed, part of the bridge's Go module |
+| `pipeline/` | parts of `pipeline/` | a builder per game; `build_kip.py` is new |
 | `docs/` | `docs/notes/`, `protocol/` | none |
 
-The bridge itself (`bridge/*.go`) and the scripts are new.
+The bridge itself (`bridge/*.go`), the *Knowledge is Power* code and the
+scripts were written for this project.
+
+## Legal
+
+- This is an independent, non-commercial fan project. It is not affiliated
+  with, endorsed by or sponsored by Sony Interactive Entertainment, Wish
+  Studios or any other rights holder.
+- PlayStation, PS4 and PlayLink are trademarks of Sony Interactive
+  Entertainment Inc. *That's You!* and *Knowledge is Power* are trademarks of
+  their respective owners. They are named here only to say which games this
+  software works with.
+- This repository contains no code, art, audio, fonts or text from the
+  games or their apps. The original look is optional: the build takes it
+  only from copies of the apps that you supply, and only on your own
+  computer.
+- The notes in `docs/` describe how the phone apps talk to the console. They
+  were written to make the games playable again with software of your own,
+  that is, for interoperability.
+- You need your own copy of the game to play. Please do not use this project
+  to share anything taken from the games or their apps.
+- The software is provided as is, without warranty of any kind. You use it at
+  your own risk.
+
+## License
+
+[MIT](LICENSE) for this project's own code. The parts taken from
+thats-you-desktop stay under their MIT License
+([`LICENSE.thats-you-desktop`](LICENSE.thats-you-desktop)).
