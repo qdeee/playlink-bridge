@@ -43,10 +43,15 @@ def _safe_target(dest: Path, name: str) -> Path:
 ARCHIVES = (".zip", ".tar", ".tar.gz", ".tgz", ".tar.xz", ".tar.bz2")
 
 
-def _extract(archive: Path, dest: Path) -> None:
-    if not archive.name.endswith(ARCHIVES):  # a plain executable (for example cloudflared.exe)
+def executable(dest: Path, name: str) -> Path:
+    """Path of a tool's program inside its folder, with .exe on Windows."""
+    return dest / (name + ".exe" if sys.platform == "win32" else name)
+
+
+def _extract(archive: Path, dest: Path, name: str) -> None:
+    if not archive.name.endswith(ARCHIVES):  # a plain executable, saved under the tool's name
         dest.mkdir(parents=True, exist_ok=True)
-        target = dest / archive.name
+        target = executable(dest, name)
         shutil.copyfile(archive, target)
         target.chmod(0o755)
         return
@@ -93,7 +98,7 @@ def ensure(name: str, work_dir: Path, spec: dict | None = None) -> Path:
     if tmp.exists():
         shutil.rmtree(tmp)
     try:
-        _extract(archive, tmp)
+        _extract(archive, tmp, name)
     finally:
         archive.unlink()
     tmp.rename(dest)

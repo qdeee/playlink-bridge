@@ -168,7 +168,7 @@ def main(argv=None) -> int:
         else:
             print(f"{title}: " + ", ".join(f"{v} {k}" for k, v in r.items()))
     cloudflared = tools.ensure("cloudflared", work)
-    print(f"tunnel tool ready: {cloudflared / 'cloudflared'}")
+    print(f"tunnel tool ready: {tools.executable(cloudflared, 'cloudflared')}")
     return 0
 
 

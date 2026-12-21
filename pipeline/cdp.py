@@ -6,7 +6,6 @@ command or event for a page carries a top-level "sessionId".
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import subprocess
@@ -203,6 +202,8 @@ class Session:
 
 
 def _high_dup(fd: int) -> int:
+    import fcntl  # Unix only; this helper drives a browser in tests and tools
+
     new = fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 10)
     os.close(fd)
     return new
