@@ -11,6 +11,7 @@
 
 import { page as thatsyou } from './thatsyou/page.js';
 import { page as kip } from './kip/page.js';
+import { page as frantics } from './frantics/page.js';
 
-export const GAMES = Object.freeze({ [thatsyou.id]: thatsyou, [kip.id]: kip });
+export const GAMES = Object.freeze({ [thatsyou.id]: thatsyou, [kip.id]: kip, [frantics.id]: frantics });
 export const GAME_IDS = Object.freeze(Object.keys(GAMES));

@@ -8,7 +8,7 @@ import { nullLog } from '../util/log.js';
 import { sameJoin } from '../net/params.js';
 import { createLink, LINK_TIMING } from '../net/link.js';
 import { createRtcTransport, watchVisibility, browserEnvironment } from '../net/transport.js';
-import { build, DISCONNECT } from '../net/messages.js';
+import { createWishProtocol } from '../net/wish.js';
 import { createBlobStore, createDownloads, createUploads, defaultUuid } from '../net/content.js';
 import { createResources } from '../net/resources.js';
 import { createProfile, REJOIN_MAX_AGE_MS } from './profile.js';
@@ -26,25 +26,19 @@ export const GAME_TIMING = Object.freeze({
 });
 
 const REFUSAL_POPUP = { 1: 'notallowed', 2: 'gamefull', 3: 'onlyone' };
-const DISCONNECT_POPUP = {
-  [DISCONNECT.GameFull]: 'gamefull',
-  [DISCONNECT.VersionDisparity]: 'version',
-  [DISCONNECT.OnlyOnePlayer]: 'onlyone',
-  [DISCONNECT.ConnectionNotAllowed]: 'notallowed',
-};
 
 function paramsOf(o) {
   return { h: o.h, p: Number(o.p), u: o.u, w: o.w, f: o.f, t: o.t };
 }
 
-// opts.def is the game to play: { interfaceVersion, checkGameMessage,
-// createMachine } (js/games/<game>/def.js).
+// opts.def is the game to play (js/games/<game>/def.js): { createMachine,
+// createProtocol (default: the Wish protocol, ../net/wish.js), and whatever
+// that protocol reads: interfaceVersion, checkGameMessage }.
 export function createGame(opts = {}) {
   const def = opts.def;
   if (!def || typeof def.createMachine !== 'function') throw new Error('createGame needs a game definition');
-  const interfaceVersion = def.interfaceVersion;
-  const checkMessage = def.checkGameMessage;
   const makeMachine = def.createMachine;
+  const makeProtocol = def.createProtocol || createWishProtocol;
   const storage = opts.storage || createStorage();
   const clock = opts.clock || realClock;
   const log = opts.log || nullLog;
@@ -67,7 +61,7 @@ export function createGame(opts = {}) {
   let everJoined = false;
   let popup = null;
   let recon = null; // { startedAt, attempt, retry, deadline }
-  let conn = null; // per link: { gotVersion, gotSession, sessionId, requested, assigned, timer, lastTouch }
+  let conn = null; // per link: { timer, proto }
   let unwatch = null;
 
   const sendMsg = (m) => !!link && link.sendMsg(m);
@@ -132,15 +126,24 @@ export function createGame(opts = {}) {
     downloads.reset();
     resources.reset();
     machine.newConnection();
-    conn = { mode, gotVersion: false, gotSession: false, sessionId: 0, requested: false, assigned: false, timer: null, lastTouch: 0 };
+    conn = { timer: null, proto: null };
     const my = createLink({ params, uid, transportFactory, clock, log, timing: linkTiming });
     link = my;
+    conn.proto = makeProtocol({
+      machine, profile, resources, downloads, log, clock, timing, uid, sendMsg,
+      sendContent: (tid, bytes) => (link === my ? my.sendContent(tid, bytes) : Promise.resolve(false)),
+      connTimer, clearConnTimer, endSession,
+      onAssigned: () => { if (recon) stopReconnect(); },
+      interfaceVersion: def.interfaceVersion,
+      checkMessage: def.checkGameMessage,
+    });
+    const proto = conn.proto;
     my.on('pending', () => {
       if (link === my && mode === 'first') machine.showConnect('waiting');
     });
-    my.on('joined', () => link === my && onJoined());
-    my.on('msg', (m) => link === my && onMsg(m));
-    my.on('content', (tid, data) => link === my && downloads.binary(tid, data));
+    my.on('joined', () => link === my && onJoined(proto));
+    my.on('msg', (m) => link === my && proto.onMsg(m));
+    my.on('content', (tid, data) => link === my && proto.onContent(tid, data));
     my.on('end', (e) => link === my && onEnd(e));
     my.on('state', () => em.emit('link', my.state));
     if (mode === 'first') machine.showConnect('connecting');
@@ -148,77 +151,10 @@ export function createGame(opts = {}) {
     my.connect();
   }
 
-  function onJoined() {
+  function onJoined(proto) {
     everJoined = true;
     profile.saveLastJoin(params, true);
-    conn.lastTouch = clock.now();
-    connTimer(timing.handshake, 'InterfaceVersion/SessionState');
-  }
-
-  function maybeRequestId() {
-    if (!conn.gotVersion || !conn.gotSession || conn.requested) return;
-    const restored = profile.applySession(conn.sessionId);
-    log.info('session ' + (restored ? 'restored' : 'new'));
-    machine.onSession(restored);
-    conn.requested = true;
-    sendMsg(build.clientRequestPlayerId(uid));
-    connTimer(timing.assign, 'AssignPlayerIDAndSlotMessage');
-  }
-
-  function onMsg(m) {
-    const why = checkMessage(m);
-    if (why) {
-      log.debug('dropped: ' + why);
-      return;
-    }
-    const now = clock.now();
-    if (now - conn.lastTouch >= timing.touchJoinEvery) {
-      conn.lastTouch = now;
-      profile.touchJoin();
-    }
-    switch (m.TypeString) {
-      case 'InterfaceVersionMessage':
-        if (conn.gotVersion) return;
-        if (m.InterfaceVersion !== interfaceVersion) {
-          log.warn('interface version mismatch');
-          endSession('version', false);
-          return;
-        }
-        conn.gotVersion = true;
-        maybeRequestId();
-        return;
-      case 'SessionStateMessage':
-        if (conn.gotSession) return;
-        conn.gotSession = true;
-        conn.sessionId = m.SessionID;
-        maybeRequestId();
-        return;
-      case 'AssignPlayerIDAndSlotMessage': {
-        const first = !conn.assigned;
-        conn.assigned = true;
-        clearConnTimer();
-        if (recon) stopReconnect();
-        machine.onAssigned(m, first);
-        return;
-      }
-      case 'DisconnectCommandMessage': {
-        const code = Number.isInteger(m.Msg) ? m.Msg : 0;
-        log.info('disconnect command ' + code);
-        profile.setActive(false);
-        if (code === DISCONNECT.ConnectionFailed) endSession('failed', true);
-        else endSession(DISCONNECT_POPUP[code] || 'failed', false);
-        return;
-      }
-      case 'ResourceRequirementsMessage':
-        resources.onManifest(m);
-        return;
-      case 'ImageResourceContentTransferMessage':
-      case 'PortraitThumbnailContentTransferMessage':
-        downloads.header(m);
-        return;
-      default:
-        if (!machine.handle(m)) log.debug('unhandled ' + m.TypeString);
-    }
+    proto.onJoined();
   }
 
   // Close the session for good: back to connect with an optional popup.
@@ -231,7 +167,7 @@ export function createGame(opts = {}) {
 
   function onEnd(e) {
     clearConnTimer();
-    const wasAssigned = conn && conn.assigned;
+    const wasAssigned = !!(conn && conn.proto && conn.proto.assigned);
     link = null;
     conn = null;
     machine.setConnected(false);
@@ -349,10 +285,7 @@ export function createGame(opts = {}) {
   async function leave() {
     stopReconnect();
     const l = link;
-    if (l && l.state === 'joined') {
-      l.sendMsg(build.clientDisconnect());
-      await l.drain(timing.leaveDrain);
-    }
+    if (l && l.state === 'joined' && conn && conn.proto) await conn.proto.leave(l);
     if (link === l) dropLink();
     profile.setActive(false);
     machine.toConnect('ready');

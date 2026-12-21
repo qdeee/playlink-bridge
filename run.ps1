@@ -1,14 +1,15 @@
 # Starts the bridge for one of the games (Windows; run.sh does the same on macOS and Linux).
 #   .\run.ps1 thatsyou <PS4 IP> [extra player IP ...]
 #   .\run.ps1 kip      <PS4 IP> [extra player IP ...]
-#   .\run.ps1 demo     thatsyou|kip       every screen with sample data, no PS4 needed
+#   .\run.ps1 frantics <PS4 IP> [extra player IP ...]
+#   .\run.ps1 demo     thatsyou|kip|frantics   every screen with sample data, no PS4 needed
 # Extra player IPs must already exist on this computer (see scripts\add-player-ips.ps1).
 # Build the phone page first: python -m pipeline.build_page
 # Set $env:VERBOSE = "1" to log every message.
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 function Usage {
-  Write-Error "usage: .\run.ps1 thatsyou|kip <PS4 IP> [extra player IP ...]   or   .\run.ps1 demo thatsyou|kip"
+  Write-Error "usage: .\run.ps1 thatsyou|kip|frantics <PS4 IP> [extra player IP ...]   or   .\run.ps1 demo thatsyou|kip|frantics"
   exit 1
 }
 if ($args.Count -lt 2) { Usage }
@@ -16,7 +17,7 @@ $game = $args[0]; $console = $args[1]
 $extra = @($args | Select-Object -Skip 2)
 $demo = $false
 if ($game -eq 'demo') { $demo = $true; $game = $console; $console = '' }
-if ($game -notin @('thatsyou', 'kip')) { Usage }
+if ($game -notin @('thatsyou', 'kip', 'frantics')) { Usage }
 
 $page = Join-Path $here 'work\web-dist'
 if (-not (Test-Path (Join-Path $page 'index.html'))) {

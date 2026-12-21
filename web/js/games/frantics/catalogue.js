@@ -1,5 +1,13 @@
-{
- "about": "Frantics message catalogue, read from the app (class names, fields, registration order). Message type = level id * 100 + index; indices 0-5 are the shared messages, a level's own start at 6. Level ids come from the console at run time (seen: Cust 1, Jog 10, Bouncy 12, Walk 13, Chu 17, Final 21). State properties are numbered in name order. Wire types: packed = UNET packed uint32, int32/half/bool little-endian, string = u16 length + UTF-8, bytes = u16 length + bytes. A state's UIState is one of uiStates.common, or from 22 on the level's own. See docs/unet.md.",
+// Frantics message catalogue, generated from the app (see docs/unet.md).
+// registration order). Message type = level id * 100 + index; indices 0-5 are
+// the shared messages, a level's own start at 6. Level ids come from the
+// console at run time (seen: Cust 1, Jog 10, Bouncy 12, Walk 13, Chu 17, Final
+// 21). State properties are numbered in name order. Wire types: packed = UNET
+// packed uint32, int32/half/bool little-endian, string = u16 length + UTF-8,
+// bytes = u16 length + bytes. A state's UIState is one of uiStates.common, or
+// from 22 on the level's own. See docs/unet.md.
+
+export const CATALOGUE = Object.freeze({
  "framework": {
   "25500": "Hello",
   "25501": "ScreenLoaded",
@@ -2832,4 +2840,4 @@
    "23": "SHOW_TACTICAL"
   }
  }
-}
+});

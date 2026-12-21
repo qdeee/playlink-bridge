@@ -12,6 +12,7 @@ export function mount(ctx, view) {
     mode: 'selfie',
     action: 'profilePhoto',
     facing: (view.data && view.data.facing) || 'user',
+    announce: !!(view.data && view.data.announce), // the game's photoTaken() at the first shutter press
     placeholderName: profile.name || '',
   });
   const root = h('section', { class: 'play-screen play-photo play-selfie' }, title, cam.el);

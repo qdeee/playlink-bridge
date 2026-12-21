@@ -20,7 +20,7 @@ ordinary players.
 |---|---|
 | *That's You!* | Played against a real PS4. |
 | *Knowledge is Power* | All screens done, including the obstacles (ice, gloop, bombs, nibblers), the power-play wheel and the final. Checked against a recorded session and in a desktop browser. Not yet played against a console through this bridge. |
-| *Frantics* | Started. The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). The bridge's UNET transport joins a real PS4 and reaches the character screen (`bridge/cmd/probe-frantics`); there is no phone page yet. |
+| *Frantics* | In progress. The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). With `./run.sh frantics`, a phone joins a real PS4 through the bridge, takes its selfie and name and gets to the lobby; the controller (button, swipe, tilt, player choice) is in a plain look and has not been played through yet. |
 
 The bridge runs on macOS, Linux and Windows. It has been played with on macOS
 (Apple silicon) with iPhones. On Linux the tests, the page build, the extra

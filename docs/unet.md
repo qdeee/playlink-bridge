@@ -11,7 +11,11 @@ recorded session and checked by joining a real console with
 ## Transport
 
 UDP. The console listens on port **7655**; the phone sends from any port and
-the console answers to that address and port.
+the console answers to that address and port. Still, it takes one player per
+IP address: a second connection from an address already in the game is
+accepted by the transport, but its hello is never answered (seen with two
+pages behind one bridge). So the bridge gives each phone its own address, as
+for the other two games.
 
 All values are big-endian unless noted.
 
@@ -74,7 +78,7 @@ fragment with payload `01` closes it.
 
 ## Message types
 
-`docs/frantics-messages.json` lists every message, read from the app and
+`web/js/games/frantics/catalogue.js` lists every message, read from the app and
 checked against a recorded session (every message in it decodes without a
 byte left over).
 

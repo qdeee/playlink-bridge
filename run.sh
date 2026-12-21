@@ -2,17 +2,18 @@
 # Starts the bridge for one of the games.
 #   ./run.sh thatsyou <PS4 IP> [extra player IP ...]
 #   ./run.sh kip      <PS4 IP> [extra player IP ...]
-#   ./run.sh demo     thatsyou|kip       every screen with sample data, no PS4 needed
+#   ./run.sh frantics <PS4 IP> [extra player IP ...]
+#   ./run.sh demo     thatsyou|kip|frantics   every screen with sample data, no PS4 needed
 # Extra player IPs must already exist on this computer (see scripts/add-player-ips.sh).
 # Build the phone page first: python3 -m pipeline.build_page --thatsyou-apk <app.apk> --kip-apk <app.apk>
 set -eu
 here="$(cd "$(dirname "$0")" && pwd)"
-usage() { echo "usage: $0 thatsyou|kip <PS4 IP> [extra player IP ...]   or   $0 demo thatsyou|kip" >&2; exit 1; }
+usage() { echo "usage: $0 thatsyou|kip|frantics <PS4 IP> [extra player IP ...]   or   $0 demo thatsyou|kip|frantics" >&2; exit 1; }
 [ $# -ge 2 ] || usage
 game="$1"; console="$2"; shift 2
 demo=""
 if [ "$game" = demo ]; then demo=1; game="$console"; console=""; fi
-case "$game" in thatsyou|kip) ;; *) usage ;; esac
+case "$game" in thatsyou|kip|frantics) ;; *) usage ;; esac
 ips="$(IFS=,; echo "$*")"
 page="$here/work/web-dist"
 [ -f "$page/index.html" ] || { echo "the phone page is not built yet: run  python3 -m pipeline.build_page  in $here" >&2; exit 1; }

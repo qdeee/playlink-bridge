@@ -80,7 +80,7 @@ func (l *unetLink) fromPageBinary(transferID int32, data []byte) {
 	}
 	m := unet.Message{Type: binary.LittleEndian.Uint16(data[2:]), Payload: append([]byte(nil), data[4:]...)}
 	if l.verbose && transferID == unetReliable {
-		logf("%s -> console: type %d, %d bytes", l.uid, m.Type, len(m.Payload))
+		logf("%s -> console: type %d, %d bytes %x", l.uid, m.Type, len(m.Payload), m.Payload[:min(len(m.Payload), 24)])
 	}
 	switch transferID {
 	case unetReliable:
@@ -93,7 +93,7 @@ func (l *unetLink) fromPageBinary(transferID int32, data []byte) {
 func (l *unetLink) toPage(ev linkEvent) []pageFrame {
 	m := ev.data.(unet.Message)
 	if l.verbose {
-		logf("console -> %s: type %d, %d bytes", l.uid, m.Type, len(m.Payload))
+		logf("console -> %s: type %d, %d bytes %x", l.uid, m.Type, len(m.Payload), m.Payload[:min(len(m.Payload), 24)])
 	}
 	b := binary.LittleEndian.AppendUint16(nil, uint16(len(m.Payload)))
 	b = binary.LittleEndian.AppendUint16(b, m.Type)
