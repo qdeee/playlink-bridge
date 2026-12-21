@@ -74,12 +74,27 @@ fragment with payload `01` closes it.
 
 ## Message types
 
-Frantics' own messages are grouped per mini-game, each in a block of a hundred
-types: for example the lobby uses 106–111, *Jog* 1000–1007, *Bouncy*
-1200–1208, *Walk* 1300–1311, *Chu* 1700–1708 and the *Final* 2100–2109. In
-each block the console sends its state as field–value pairs (type `x06`, and
-111 in the lobby) and the phone sends taps, buttons and a tilt stream
-(type `x07`, unreliable). Their payloads are not yet decoded.
+`docs/frantics-messages.json` lists every message, read from the app and
+checked against a recorded session (every message in it decodes without a
+byte left over).
+
+- **Numbering.** A message type is the level id × 100 plus its index in the
+  level. Indices 0–5 are shared by every level: vibrate, ready to play, skip,
+  sabotage target, sabotage cooldown done, tilt calibration done. A level's own
+  messages start at 6 (the lobby, `Cust`, has five before its state, so its
+  state is index 11). Level ids are handed out by the console: seen so far are
+  `Cust` 1, *Jog* 10, *Bouncy* 12, *Walk* 13, *Chu* 17 and *Final* 21.
+- **Messages** are written field by field: `packed` is UNET's packed u32 (one
+  byte below 241), `int32`, `half` and `bool` are little-endian, strings and
+  byte arrays have a u16 length.
+- **State** (each level's `…ClientState`) is sent as index–value pairs; the
+  index is the property's position when the properties are sorted by name.
+  `bool`, `byte` and enums take one byte, `int` and `float` four, a string has
+  a presence byte, then a u16 length and UTF-8, an array a u16 count. A full
+  state has `IsFullState` set, later ones carry only changed properties.
+- **Screens.** A state's `UIState` picks what the phone shows: values 0–21 are
+  shared screens (look at the TV, action button, movement, player choice and so
+  on), values from 22 are the level's own.
 
 Players of earlier connections stayed in the console's list, each sent to a
 newly joined phone with a picture; when they are dropped is not known yet.
