@@ -14,7 +14,7 @@ import { loadI18n } from './i18n/i18n.js';
 import { loadAssets, neutralAssets } from './assets/assets.js';
 import { createApp, createDemoGame, applyBodyDataset } from './ui/app.js';
 import { createSound } from './ui/sound.js';
-import { loadScreen, SCREEN_MODULES } from './ui/registry.js';
+import { loadScreen, screenGame, SCREEN_MODULES } from './ui/registry.js';
 
 const LOCAL_KEYS = new Set(['demo', 'overlay', 'debug', 'g']);
 
@@ -176,10 +176,14 @@ async function loadLog() {
   }
 }
 
-// Screens of the other game are left out of a game's list.
-const KIP_SHARED = ['name', 'selfie', 'holding', 'continue'];
+// A game's demo list: its own screens and the shared ones it uses.
+const SHARED_DEMOS = { kip: ['name', 'selfie', 'holding', 'continue'] };
 export function demoScreensFor(gameId, ids) {
-  return gameId === 'kip' ? ids.filter((id) => id.startsWith('kip-') || KIP_SHARED.includes(id)) : ids.filter((id) => !id.startsWith('kip-'));
+  return ids.filter((id) => {
+    const owner = screenGame(id);
+    if (owner) return owner === gameId;
+    return !SHARED_DEMOS[gameId] || SHARED_DEMOS[gameId].includes(id);
+  });
 }
 
 async function renderDemoIndex(root, i18n, gameId) {
@@ -211,7 +215,7 @@ export async function boot() {
   const frag = parseFragment(location.hash);
   const log = await loadLog();
   // a demo of a Knowledge is Power screen is shown in that game's look
-  if (frag.demo && frag.demo.screen && frag.demo.screen.startsWith('kip-')) frag.gameId = 'kip';
+  if (frag.demo && frag.demo.screen && screenGame(frag.demo.screen)) frag.gameId = screenGame(frag.demo.screen);
   document.body.dataset.game = frag.gameId;
   globalThis.addEventListener('error', (e) => log.error(`error: ${e && e.message}`));
   globalThis.addEventListener('unhandledrejection', (e) => log.error(`unhandled: ${e && e.reason && e.reason.message ? e.reason.message : e && e.reason}`));
@@ -238,10 +242,10 @@ export async function boot() {
     assets = neutralAssets();
   }
   if (frag.gameId === 'kip') {
-    const { loadKipArt, applyKipArt } = await import('./kip/art.js');
+    const { loadKipArt, applyKipArt } = await import('./games/kip/art.js');
     assets.kip = await loadKipArt({});
     applyKipArt(document.body, assets.kip);
-    (await import('./kip/fullscreen.js')).installFullscreen();
+    (await import('./games/kip/fullscreen.js')).installFullscreen();
   }
   assets.applyTheme(document.body);
   assets.fonts.load(document.documentElement).catch(() => {});
@@ -286,7 +290,9 @@ export async function boot() {
   let media;
   let params = null;
   try {
-    const def = frag.gameId === 'kip' ? (await import('./kip/def.js')).kipDef : null;
+    const def = frag.gameId === 'kip'
+      ? (await import('./games/kip/def.js')).kipDef
+      : (await import('./games/thatsyou/def.js')).thatsyouDef;
     const [gameMod, mediaMod, storageMod, clockMod, paramsMod] = await Promise.all([
       import('./game/game.js'),
       import('./camera/media.js'),
@@ -296,7 +302,7 @@ export async function boot() {
     ]);
     media = mediaMod.createMedia({ assets, log });
     game = gameMod.createGame({
-      storage: def ? storageMod.createStorage(undefined, def.storagePrefix) : storageMod.createStorage(),
+      storage: storageMod.createStorage(undefined, def.storagePrefix),
       def,
       clock: clockMod.realClock,
       log,

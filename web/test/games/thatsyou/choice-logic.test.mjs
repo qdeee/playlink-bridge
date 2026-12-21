@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   numberChoices, gridLayout, choiceKind, jokerVisible, createAnswerModel,
-} from '../../js/ui/components/choice-logic.js';
+} from '../../../js/games/thatsyou/components/choice-logic.js';
 
 function fakeActions() {
   const calls = [];

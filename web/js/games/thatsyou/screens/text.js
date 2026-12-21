@@ -2,9 +2,9 @@
 // input (80 code points), confirm with text-confirm or a flick of the card.
 
 import { createTextEntry } from '../components/text-logic.js';
-import { displayText, tr } from '../components/play-util.js';
-import { button, setEnabled, setArtBackground, playSound } from '../components/ui-bits.js';
-import { attachFlick } from '../flick.js';
+import { displayText, tr } from '../../../ui/components/play-util.js';
+import { button, setEnabled, setArtBackground, playSound } from '../../../ui/components/ui-bits.js';
+import { attachFlick } from '../../../ui/flick.js';
 
 export function mount(ctx, view) {
   const { h, game, i18n } = ctx;

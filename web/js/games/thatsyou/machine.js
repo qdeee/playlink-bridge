@@ -2,12 +2,13 @@
 // player actions into views and outgoing messages. Connection handling
 // (handshake, reconnects, popups) lives in game.js.
 
-import { createEmitter } from '../util/emitter.js';
-import { nullLog } from '../util/log.js';
-import { build, ACTION, HOLDING, ROUND, IMG } from '../net/messages.js';
+import { createEmitter } from '../../util/emitter.js';
+import { nullLog } from '../../util/log.js';
+import { IMG } from '../../net/messages.js';
+import { build, ACTION, HOLDING, ROUND } from './messages.js';
 import {
   createGameState, clampText, isCardId, NAME_MAX, TEXT_MAX, rosterJoined, rosterName, rosterLeft,
-} from './state.js';
+} from '../../game/state.js';
 
 export const DRAFT_TIMEOUT_MS = 5000;
 

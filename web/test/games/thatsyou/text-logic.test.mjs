@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { clampCodePoints, codePointLength, createTextEntry } from '../../js/ui/components/text-logic.js';
+import { clampCodePoints, codePointLength, createTextEntry } from '../../../js/games/thatsyou/components/text-logic.js';
 
 function fakeActions() {
   const calls = [];

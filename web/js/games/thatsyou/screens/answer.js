@@ -3,10 +3,10 @@
 
 import { createAnswerModel } from '../components/choice-logic.js';
 import { createChoiceGrid } from '../components/choice-grid.js';
-import { displayText, tr } from '../components/play-util.js';
+import { displayText, tr } from '../../../ui/components/play-util.js';
 import {
   button, setShown, setEnabled, setPressed, setArtBackground, playSound,
-} from '../components/ui-bits.js';
+} from '../../../ui/components/ui-bits.js';
 
 export function mount(ctx, view) {
   const { h, game, i18n } = ctx;

@@ -2,7 +2,7 @@
 // time (kip/manifest.json, see pipeline/build_kip.py). Without it every
 // lookup returns null and the screens draw their plain look.
 
-import { spriteBackground } from '../assets/assets.js';
+import { spriteBackground } from '../../assets/assets.js';
 
 const BASE = 'kip/';
 

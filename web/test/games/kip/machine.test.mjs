@@ -3,10 +3,10 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMachine, obstaclesOf, linkingSides, GRACE_MS } from '../../js/kip/machine.js';
-import { checkGameMessage, cssColour, build } from '../../js/kip/messages.js';
-import { kt, pickTexts } from '../../js/kip/ui.js';
-import { EN, RU } from '../../js/kip/texts.js';
+import { createMachine, obstaclesOf, linkingSides, GRACE_MS } from '../../../js/games/kip/machine.js';
+import { checkGameMessage, cssColour, build } from '../../../js/games/kip/messages.js';
+import { kt, pickTexts } from '../../../js/games/kip/ui.js';
+import { EN, RU } from '../../../js/games/kip/texts.js';
 
 const NS = 'KnowledgeIsPower.';
 
@@ -309,14 +309,14 @@ test('helpers', () => {
 });
 
 test('tint masks: red is the picture, green takes the colour', async () => {
-  const { mixTint } = await import('../../js/kip/art.js');
+  const { mixTint } = await import('../../../js/games/kip/art.js');
   // a spike pixel (fully tinted), an eye pixel (untinted white), the black body
   const px = mixTint(new Uint8ClampedArray([200, 255, 200, 255, 255, 0, 255, 255, 0, 0, 0, 255]), [1, 0.5, 0]);
   assert.deepEqual([...px], [200, 100, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255]);
 });
 
 test('power play wheel: targets sit below the dome as in the app', async () => {
-  const { targetLayout, wedgeGradient } = await import('../../js/kip/screens/powerplay.js');
+  const { targetLayout, wedgeGradient } = await import('../../../js/games/kip/screens/powerplay.js');
   const two = targetLayout(2);
   assert.equal(two.size, 480);
   assert.deepEqual(two.spots.map((s) => [Math.round(s.x), Math.round(s.y)]), [[-395, -126], [395, -126]]);

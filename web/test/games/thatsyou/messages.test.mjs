@@ -6,7 +6,7 @@ import path from 'node:path';
 
 import {
   build, checkGameMessage, isValidGameMessage, PHONE_TO_GAME, GAME_TO_PHONE, SENTINEL,
-} from '../../js/net/messages.js';
+} from '../../../js/games/thatsyou/messages.js';
 
 const S = (o) => JSON.stringify(o);
 
@@ -174,7 +174,7 @@ test('text entry, answer and the other command subclasses', () => {
 
 // Cross-check against docs/messages.json (U8) when it exists.
 const here = path.dirname(fileURLToPath(import.meta.url));
-const catalogue = path.resolve(here, '../../../docs/messages.json');
+const catalogue = path.resolve(here, '../../../../docs/messages.json');
 
 test('builders match docs/messages.json', { skip: !existsSync(catalogue) && 'docs/messages.json not present' }, () => {
   const cat = JSON.parse(readFileSync(catalogue, 'utf8'));

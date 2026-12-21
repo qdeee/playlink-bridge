@@ -3,9 +3,9 @@
 
 import { createDrawToolbar } from '../components/draw-toolbar.js';
 import { initialDrawState, applyToSurface } from '../components/draw-state.js';
-import { tr } from '../components/play-util.js';
-import { button, setEnabled, setArtBackground, playSound } from '../components/ui-bits.js';
-import { attachFlick } from '../flick.js';
+import { tr } from '../../../ui/components/play-util.js';
+import { button, setEnabled, setArtBackground, playSound } from '../../../ui/components/ui-bits.js';
+import { attachFlick } from '../../../ui/flick.js';
 
 export function mount(ctx, view) {
   const { h, game, media, i18n, log } = ctx;

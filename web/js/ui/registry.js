@@ -2,32 +2,50 @@
 // loaded with a dynamic import, so a missing or broken module only breaks its
 // own screen.
 
-export const SCREEN_MODULES = {
+// Screens both games use.
+const SHARED_SCREENS = {
   connect: './screens/connect.js',
   joined: './screens/joined.js',
   name: './screens/name.js',
-  card: './screens/card.js',
   selfie: './screens/selfie.js',
-  confirm: './screens/confirm.js',
   holding: './screens/holding.js',
-  'quickdraw-holding': './screens/quickdrawholding.js',
   continue: './screens/continue.js',
-  joker: './screens/joker.js',
-  answer: './screens/answer.js',
-  draw: './screens/draw.js',
-  text: './screens/text.js',
-  photo: './screens/photo.js',
-  mimic: './screens/mimic.js',
-  // Knowledge is Power
-  'kip-avatar': '../kip/screens/avatar.js',
-  'kip-category': '../kip/screens/category.js',
-  'kip-powerplay': '../kip/screens/powerplay.js',
-  'kip-trivia': '../kip/screens/trivia.js',
-  'kip-linking': '../kip/screens/linking.js',
-  'kip-sorting': '../kip/screens/sorting.js',
-  'kip-guesstimate': '../kip/screens/guesstimate.js',
-  'kip-fact': '../kip/screens/fact.js',
 };
+
+// Screens of one game each, keyed by the game id of the join link.
+const GAME_SCREENS = {
+  thatsyou: {
+    card: '../games/thatsyou/screens/card.js',
+    confirm: '../games/thatsyou/screens/confirm.js',
+    'quickdraw-holding': '../games/thatsyou/screens/quickdrawholding.js',
+    joker: '../games/thatsyou/screens/joker.js',
+    answer: '../games/thatsyou/screens/answer.js',
+    draw: '../games/thatsyou/screens/draw.js',
+    text: '../games/thatsyou/screens/text.js',
+    photo: '../games/thatsyou/screens/photo.js',
+    mimic: '../games/thatsyou/screens/mimic.js',
+  },
+  kip: {
+    'kip-avatar': '../games/kip/screens/avatar.js',
+    'kip-category': '../games/kip/screens/category.js',
+    'kip-powerplay': '../games/kip/screens/powerplay.js',
+    'kip-trivia': '../games/kip/screens/trivia.js',
+    'kip-linking': '../games/kip/screens/linking.js',
+    'kip-sorting': '../games/kip/screens/sorting.js',
+    'kip-guesstimate': '../games/kip/screens/guesstimate.js',
+    'kip-fact': '../games/kip/screens/fact.js',
+  },
+};
+
+export const SCREEN_MODULES = { ...SHARED_SCREENS, ...GAME_SCREENS.thatsyou, ...GAME_SCREENS.kip };
+
+// The game a screen belongs to, or null for a shared one.
+export function screenGame(id) {
+  for (const game of Object.keys(GAME_SCREENS)) {
+    if (Object.prototype.hasOwnProperty.call(GAME_SCREENS[game], id)) return game;
+  }
+  return null;
+}
 
 export const OVERLAY_MODULES = {
   pause: './overlays/pause.js',

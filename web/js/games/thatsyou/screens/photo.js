@@ -1,8 +1,8 @@
 // Photo screen (QUICK_DRAW_PHOTO): Top Drawer (photoTaken at the shutter,
 // submitPhoto on use) and QuickDraw (submitPhoto on use) variants.
 
-import { createCameraView } from '../components/camera-view.js';
-import { displayText } from '../components/play-util.js';
+import { createCameraView } from '../../../ui/components/camera-view.js';
+import { displayText } from '../../../ui/components/play-util.js';
 
 export function mount(ctx, view) {
   const { h, game } = ctx;

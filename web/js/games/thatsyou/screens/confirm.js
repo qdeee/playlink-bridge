@@ -1,7 +1,7 @@
 // Profile confirmation (CONFIRM_PROFILE): name, card and selfie, with buttons
 // to edit each step and to confirm (also by flicking the card up).
 
-import { attachFlick } from '../flick.js';
+import { attachFlick } from '../../../ui/flick.js';
 import { cardFace } from './card.js';
 
 export const demos = [{ variant: '', data: { name: 'Alex', cardId: 'CARD_3', portraitUrl: null } }];

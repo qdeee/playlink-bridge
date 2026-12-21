@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const WEB = fileURLToPath(new URL('../../', import.meta.url));
+const WEB = fileURLToPath(new URL('../..', import.meta.url));
 
 // Patterns that build HTML from strings or run strings as code.
 export const FORBIDDEN = [
@@ -68,7 +68,7 @@ test('web sources are ASCII only', () => {
   for (const f of files) {
     let text;
     try { text = readFileSync(f, 'utf8'); } catch { continue; }
-    if (relative(WEB, f) === join('js', 'kip', 'texts.js')) continue; // translations
+    if (relative(WEB, f) === join('js', 'games', 'kip', 'texts.js')) continue; // translations
     if (/[^\x09\x0a\x0d\x20-\x7e]/.test(text)) bad.push(relative(WEB, f));
   }
   assert.deepEqual(bad, []);

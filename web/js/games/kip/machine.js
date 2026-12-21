@@ -1,11 +1,11 @@
 // Knowledge is Power screen state machine: turns game messages and player
 // actions into views and outgoing messages. Same interface as
-// game/machine.js, so game.js drives either one.
+// games/thatsyou/machine.js, so game.js drives either one.
 
-import { createEmitter } from '../util/emitter.js';
-import { nullLog } from '../util/log.js';
-import { build as base } from '../net/messages.js';
-import { createGameState, clampText, rosterJoined, rosterName, rosterLeft } from '../game/state.js';
+import { createEmitter } from '../../util/emitter.js';
+import { nullLog } from '../../util/log.js';
+import { build as base } from '../../net/messages.js';
+import { createGameState, clampText, rosterJoined, rosterName, rosterLeft } from '../../game/state.js';
 import {
   build, shortType, cssColour, ACTION, HOLDING, ROUND, POWER_PARTS, SORT_LEFT, IMG_PORTRAIT, NAME_MAX,
 } from './messages.js';

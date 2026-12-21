@@ -4,7 +4,7 @@
 // own, measured on its 2048 x 1152 canvas. Browser only.
 
 import { paintSprite, tintedSheet } from './art.js';
-import { spriteBackground } from '../assets/assets.js';
+import { spriteBackground } from '../../assets/assets.js';
 
 export const GLOOP_CLEAR = 0.6; // propForClear: share of a layer to wipe away
 export const BOMB_SPEED = 450 / 1152; // screen heights per second

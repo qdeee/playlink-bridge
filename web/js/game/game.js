@@ -8,12 +8,11 @@ import { nullLog } from '../util/log.js';
 import { sameJoin } from '../net/params.js';
 import { createLink, LINK_TIMING } from '../net/link.js';
 import { createRtcTransport, watchVisibility, browserEnvironment } from '../net/transport.js';
-import { build, checkGameMessage, INTERFACE_VERSION, DISCONNECT } from '../net/messages.js';
+import { build, DISCONNECT } from '../net/messages.js';
 import { createBlobStore, createDownloads, createUploads, defaultUuid } from '../net/content.js';
 import { createResources } from '../net/resources.js';
 import { createProfile, REJOIN_MAX_AGE_MS } from './profile.js';
 import { deviceInfoFields } from './device.js';
-import { createMachine } from './machine.js';
 
 export const GAME_TIMING = Object.freeze({
   handshake: 17000, // InterfaceVersion + SessionState after joined
@@ -38,13 +37,14 @@ function paramsOf(o) {
   return { h: o.h, p: Number(o.p), u: o.u, w: o.w, f: o.f, t: o.t };
 }
 
-// opts.def picks the game: { interfaceVersion, checkGameMessage, createMachine }
-// (see js/kip/def.js); without it this is That's You!.
+// opts.def is the game to play: { interfaceVersion, checkGameMessage,
+// createMachine } (js/games/<game>/def.js).
 export function createGame(opts = {}) {
-  const def = opts.def || {};
-  const interfaceVersion = def.interfaceVersion || INTERFACE_VERSION;
-  const checkMessage = def.checkGameMessage || checkGameMessage;
-  const makeMachine = def.createMachine || createMachine;
+  const def = opts.def;
+  if (!def || typeof def.createMachine !== 'function') throw new Error('createGame needs a game definition');
+  const interfaceVersion = def.interfaceVersion;
+  const checkMessage = def.checkGameMessage;
+  const makeMachine = def.createMachine;
   const storage = opts.storage || createStorage();
   const clock = opts.clock || realClock;
   const log = opts.log || nullLog;

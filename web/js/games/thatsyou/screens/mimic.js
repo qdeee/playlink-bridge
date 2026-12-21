@@ -2,8 +2,8 @@
 // effect None at start. Draft provider 'photo' returns the captured still or a
 // capture of the live view (SendMimicThisPhoto).
 
-import { createCameraView } from '../components/camera-view.js';
-import { createResourceImage } from '../components/resource-image.js';
+import { createCameraView } from '../../../ui/components/camera-view.js';
+import { createResourceImage } from '../../../ui/components/resource-image.js';
 
 export function mount(ctx, view) {
   const { h, game } = ctx;

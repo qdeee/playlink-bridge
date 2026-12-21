@@ -3,10 +3,10 @@
 // Tap selects, flicking a card up confirms it. Browser only.
 
 import { numberChoices, gridLayout, choiceKind } from './choice-logic.js';
-import { displayText } from './play-util.js';
-import { setPressed, setEnabled, setArtBackground, playSound } from './ui-bits.js';
-import { createResourceImage } from './resource-image.js';
-import { attachFlick } from '../flick.js';
+import { displayText } from '../../../ui/components/play-util.js';
+import { setPressed, setEnabled, setArtBackground, playSound } from '../../../ui/components/ui-bits.js';
+import { createResourceImage } from '../../../ui/components/resource-image.js';
+import { attachFlick } from '../../../ui/flick.js';
 
 function sameItems(a, b) {
   if (a.length !== b.length) return false;

@@ -1,7 +1,7 @@
 // Card choice (CARD_ENTRY): 12 personality cards, tap to pick, flick up or
 // press the confirm button.
 
-import { attachFlick } from '../flick.js';
+import { attachFlick } from '../../../ui/flick.js';
 
 export const CARD_IDS = Array.from({ length: 12 }, (_, i) => `CARD_${i + 1}`);
 

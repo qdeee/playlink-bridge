@@ -1,11 +1,11 @@
-// What game.js needs to run Knowledge is Power instead of That's You!.
+// What game.js needs to run That's You!.
 
 import { INTERFACE_VERSION, checkGameMessage } from './messages.js';
 import { createMachine } from './machine.js';
 
-export const kipDef = Object.freeze({
-  id: 'kip',
-  storagePrefix: 'kip.',
+export const thatsyouDef = Object.freeze({
+  id: 'thatsyou',
+  storagePrefix: 'iwyk.',
   interfaceVersion: INTERFACE_VERSION,
   checkGameMessage,
   createMachine,

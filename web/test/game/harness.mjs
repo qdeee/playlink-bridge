@@ -2,6 +2,7 @@
 // game side by hand.
 
 import { createGame } from '../../js/game/game.js';
+import { thatsyouDef } from '../../js/games/thatsyou/def.js';
 import { createFakeClock, flush } from '../../js/util/clock.js';
 import { createStorage, createMemoryBackend } from '../../js/util/storage.js';
 import { createLog } from '../../js/util/log.js';
@@ -30,6 +31,7 @@ export function createHarness({ backend = createMemoryBackend(), clock = createF
   let urls = 0;
   const revoked = [];
   const game = createGame({
+    def: thatsyouDef,
     storage: createStorage(backend),
     clock,
     log,

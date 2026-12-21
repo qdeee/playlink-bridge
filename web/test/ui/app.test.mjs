@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SCREEN_MODULES, OVERLAY_MODULES, loadScreen, clearRegistryCache } from '../../js/ui/registry.js';
+import { SCREEN_MODULES, OVERLAY_MODULES, loadScreen, screenGame, clearRegistryCache } from '../../js/ui/registry.js';
 import {
   bodyDataset, topOverlay, shouldShowBadConnection, overlayStack, isSessionScreen, createApp, createDemoGame,
 } from '../../js/ui/app.js';
@@ -19,10 +19,13 @@ const neutral = { mode: 'neutral', url: () => null, sprite: () => null, applySpr
 const quietLog = { debug() {}, info() {}, warn() {}, error() {} };
 
 test('registry maps every screen id of the view machine', () => {
-  const own = Object.keys(SCREEN_MODULES).filter((id) => !id.startsWith('kip-'));
+  const own = Object.keys(SCREEN_MODULES).filter((id) => screenGame(id) !== 'kip');
   assert.deepEqual(own.sort(), SCREEN_IDS.slice().sort());
   for (const [id, p] of Object.entries(SCREEN_MODULES)) {
-    assert.match(p, id.startsWith('kip-') ? /^\.\.\/kip\/screens\/[a-z]+\.js$/ : /^\.\/screens\/[a-z]+\.js$/);
+    const game = screenGame(id);
+    assert.ok(p.startsWith(game ? `../games/${game}/screens/` : './screens/'), `${id}: ${p}`);
+    assert.match(p, /\/screens\/[a-z]+\.js$/);
+    assert.equal(game === 'kip', id.startsWith('kip-'), id);
   }
 });
 
@@ -32,7 +35,7 @@ test('registry maps every overlay the page renders', () => {
 
 test('U5 screen and overlay modules exist and export mount and demos', async () => {
   for (const id of U5_SCREENS) {
-    const file = fileURLToPath(new URL(`../../js/ui/${SCREEN_MODULES[id].slice(2)}`, import.meta.url));
+    const file = fileURLToPath(new URL(`../../js/ui/${SCREEN_MODULES[id]}`, import.meta.url));
     assert.ok(existsSync(file), file);
     const mod = await loadScreen(id);
     assert.equal(typeof mod.mount, 'function', id);

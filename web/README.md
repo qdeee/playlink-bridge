@@ -28,6 +28,24 @@ the service worker work there. On a phone the page must be served over https.
 
 ## Structure
 
+Code both games use sits in the top folders of `js/`; what differs per game
+sits in `js/games/<game>/`:
+
+| Folder | Holds |
+|---|---|
+| `js/net/` | the link to the bridge, shared messages, images and resources |
+| `js/game/` | the session: joining, rejoining, profile, popups (`game.js`) |
+| `js/camera/`, `js/draw/` | camera with effects, the drawing surface |
+| `js/ui/` | screen host, registry, overlays, shared screens (connect, name, selfie, holding, continue) and components |
+| `js/assets/`, `js/i18n/`, `js/util/` | art lookup, texts, small helpers |
+| `js/games/thatsyou/` | That's You!: `def.js`, `messages.js`, `machine.js`, `screens/`, `components/` |
+| `js/games/kip/` | Knowledge is Power: `def.js`, `messages.js`, `machine.js`, `screens/`, plus its art, effects and texts |
+
+`def.js` is what `game.js` needs from a game (interface version, message
+check, state machine); `main.js` picks one by the `g=` of the join link.
+`test/` mirrors the same folders.
+
+
 - `index.html` (CSP, see the contract), `manifest.webmanifest`, `sw.js`,
   `icons/icon.svg`.
 - `js/main.js` boot: i18n, assets, theme, service worker registration, then

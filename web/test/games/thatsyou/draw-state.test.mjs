@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   COLOURS, TOOLS, SIZES, initialDrawState, drawReducer, toolbarModel, applyToSurface, sizeDiameter, colourCss,
-} from '../../js/ui/components/draw-state.js';
+} from '../../../js/games/thatsyou/components/draw-state.js';
 
 test('palette has the 14 game colours with ids 1..14', () => {
   assert.equal(COLOURS.length, 14);

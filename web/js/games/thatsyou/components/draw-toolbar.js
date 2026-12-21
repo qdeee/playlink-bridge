@@ -1,7 +1,7 @@
 // Drawing toolbar: palette (colour-1..14), tools, sizes and undo. Browser only.
 
 import { initialDrawState, drawReducer, toolbarModel } from './draw-state.js';
-import { button, setPressed, setEnabled, playSound } from './ui-bits.js';
+import { button, setPressed, setEnabled, playSound } from '../../../ui/components/ui-bits.js';
 
 const TOOL_ICONS = {
   brush: ['brush', 'icon_pencil'],

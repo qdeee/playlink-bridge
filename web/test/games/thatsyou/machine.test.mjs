@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createHarness, jpeg, cmd } from './harness.mjs';
-import { answerVariant } from '../../js/game/machine.js';
-import { createMemoryBackend } from '../../js/util/storage.js';
-import { flush } from '../../js/util/clock.js';
+import { createHarness, jpeg, cmd } from '../../game/harness.mjs';
+import { answerVariant } from '../../../js/games/thatsyou/machine.js';
+import { createMemoryBackend } from '../../../js/util/storage.js';
+import { flush } from '../../../js/util/clock.js';
 
 const holdingMsg = (type, text = '', other = 0) => ({
   TypeString: 'ClientHoldingScreenCommandMessage', action: 5, time: 0,
