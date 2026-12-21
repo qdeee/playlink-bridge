@@ -20,7 +20,7 @@ ordinary players.
 |---|---|
 | *That's You!* | Played against a real PS4. |
 | *Knowledge is Power* | All screens done, including the obstacles (ice, gloop, bombs, nibblers), the power-play wheel and the final. Checked against a recorded session and in a desktop browser. Not yet played against a console through this bridge. |
-| *Frantics* | In progress. The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). With `./run.sh frantics`, a phone joins a real PS4 through the bridge, takes its selfie and name and gets to the lobby; the controller (button, swipe, tilt, player choice) is in a plain look and has not been played through yet. |
+| *Frantics* | In progress. The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). With `./run.sh frantics`, a phone joins a real PS4 through the bridge, takes its selfie and name and gets to the lobby; the controller (button, swipe, launcher, tilt, arena map, player choice) comes in our own look or with the app's art, and has not been played through yet. |
 
 The bridge runs on macOS, Linux and Windows. It has been played with on macOS
 (Apple silicon) with iPhones. On Linux the tests, the page build, the extra
@@ -125,14 +125,25 @@ connects to a PS4, so it is handy for trying the page on a phone.
 ## Original look
 
 Without the apps the page uses a plain, high-contrast look with built-in
-texts. To get the original art, fonts, sounds and translations, pass your own
-copies of the Android apps to the build:
+texts (for Frantics, a look of our own). To get the original art, fonts,
+sounds and translations, pass your own copies of the Android apps to the
+build:
 
 ```sh
 python3 -m pipeline.build_page \
   --thatsyou-apk /path/to/com.playstation.iwyk-1.6.apk \
-  --kip-apk /path/to/com.playstation.knowledge-1.5.apk
+  --kip-apk /path/to/com.playstation.knowledge-1.5.apk \
+  --frantics-apk /path/to/com.playstation.frantics-1.8.apk
 ```
+
+- Each app is unpacked once and kept in `work/`, so later builds can leave
+  its option out. `--no-art` builds the plain page again without removing
+  anything.
+- For Frantics the build takes the pictures, the font and, in every
+  language of the app, each game's title, its line on how to win and the
+  fox's secret missions; the
+  rest of the wording stays ours. A page built with the art still shows our
+  own look when `&look=own` is added to its link.
 
 - Only these versions are accepted; the build checks each file's SHA-256.
 - The build unpacks the apps with [AssetRipper](https://github.com/AssetRipper/AssetRipper).
@@ -151,7 +162,7 @@ python3 -m pipeline.build_page \
 | `run.sh`, `run.ps1` | start the bridge for a game, or the demo (macOS and Linux; Windows) |
 | `bridge/` | the bridge (one Go module). `games.go` lists the games; `pagelink/` is the WebRTC link to the page and the tunnel; `unet/` is the UNET transport for *Frantics*, `cmd/probe-frantics` joins it without a phone |
 | `web/` | the phone page. Shared code is in the top folders of `web/js/`; each game has `web/js/games/<game>/`, listed in `web/js/games/index.js` |
-| `pipeline/` | builds the page into `work/web-dist`; `build_thatsyou.py` and `build_kip.py` take the art from each app |
+| `pipeline/` | builds the page into `work/web-dist`; `build_thatsyou.py`, `build_kip.py` and `build_frantics.py` take the art from each app |
 | `scripts/` | extra local addresses for extra phones (`.sh` for macOS and Linux, `.ps1` for Windows) |
 | `docs/` | notes on the protocol and the original phone app, and a catalogue of messages |
 | `work/`, `bin/` | build output, downloaded tools, unpacked apps (not tracked) |

@@ -40,5 +40,8 @@ jobs:
       - name: Phone page
         run: node --test $(find web/test -name '*.test.mjs' | sort)
 
+      - name: Page build tools
+        run: python -m unittest discover -s pipeline -t .
+
       - name: Page build (plain look, downloads cloudflared)
         run: python -m pipeline.build_page --no-art

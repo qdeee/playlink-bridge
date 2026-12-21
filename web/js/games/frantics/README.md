@@ -12,7 +12,43 @@ message, see `bridge/unet_link.go`); this folder builds and reads them.
   message numbers, hands messages to the machine.
 - `machine.js`: picks the view from the level state's `UIState` and turns
   the player's input into messages.
-- `screens/play.js`: the controller (button, swipe, launcher, tilt, player
-  choice). The profile uses the shared name and selfie screens.
+- `screens/play.js`: the controller (button, swipe, launcher, tilt, arena
+  map, player choice) and the screens single levels have of their own (the
+  auctions' bid, Trappy's trap grid, Secret's phone call, Walk's list of
+  games). The profile uses the shared name and selfie screens.
+- `art.js`: the app's art for the controller, when the build unpacked it.
 
-Plain look only so far: the app's art is not unpacked yet.
+## Levels
+
+Every screen state of every level in the catalogue has a screen, and every
+message a phone sends has an action in `machine.js`;
+`test/games/frantics/look.test.mjs` checks both against the catalogue, so a
+level added to the catalogue without a screen fails the tests. Only the
+lobby, Jog, Bouncy, Walk, Chu and Final have been played on a real console
+so far; the other levels' screens follow what the app does and are
+untested there.
+
+## Looks
+
+The controller has two looks, chosen when the page is built, as for the
+other games:
+
+- **Our own**, drawn by `css/frantics.css` alone. It is what a build without
+  the app, or with `--no-art`, shows.
+- **The app's art**, when the page was built with `--frantics-apk` (or the
+  app was unpacked by an earlier build). `pipeline/build_frantics.py` cuts
+  the pictures out of the app's atlases into `frantics/art/` of the built
+  page and writes a `manifest.json` beside them: a picture per slot, a
+  font and colours. A slot the app has no picture for keeps our own drawing.
+  It also writes `texts/<language>.json` for every language of the app:
+  each game's title and its line on how to win, shown when a game starts
+  and in Walk's list of games.
+
+`&look=own` in the page's link shows our own look on a page built with the
+art. Only the controller changes; the shared screens (name, selfie) and
+the rest of the wording are ours in both looks.
+
+What the app's art settles beyond looks: each arena of Chair is drawn on a
+sheet 768 wide and 1024 tall with a mask of where a mine may go, so the map
+on the phone is 3:4 and, with the art, refuses a tap outside the arena as
+the app does.

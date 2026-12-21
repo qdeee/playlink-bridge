@@ -1,32 +1,123 @@
 // The Frantics controller: one screen whose variant is the level state's
-// UIState (see machine.js). It shows the control the console asks for:
-// a button, a swipe pad, a launcher, tilt, a player choice, or a note to
-// look at the TV. Plain look for now; the app's art is not used yet.
+// UIState (see machine.js). A bar on top shows the player's crowns and
+// coins; the rest of the screen is the one control the console asks for,
+// as large as the screen allows: a button, a swipe pad, a launcher, tilt,
+// the arena map, a player choice, or a note to look at the TV. A few levels
+// have screens of their own: the auctions' bid, Trappy's trap grid, the
+// fox's phone call of Secret, Walk's list of games.
+//
+// Our own look is drawn by css/frantics.css. The app's art, when the build
+// unpacked it, replaces its colours, font and pictures slot by slot (art.js).
 
 import { EN, pickTexts } from '../texts.js';
+import { NO_ART, slotBackground } from '../art.js';
+import { ANIMALS, LEVELS, MODE, NO_PRACTICE, NO_SABOTAGE, pickSabotage } from '../machine.js';
 
 export const demos = [
-  { variant: 'LOOK_AT_TV', data: { level: 'Jog', state: {}, players: [] } },
+  { variant: 'LOOK_AT_TV', data: { level: 'Jog', state: { CoinsCount: 120, CrownsCount: 1 }, players: [] } },
   { variant: 'ACTION_BUTTON', data: { level: 'Walk', state: { ActionButtonInteractable: true }, players: [] } },
   { variant: 'ACTION_SWIPE', data: { level: 'Jog', state: {}, players: [] } },
+  { variant: 'ACTION_LAUNCHER', data: { level: 'Chair', state: { ActionLauncherInteractable: true }, players: [] } },
+  { variant: 'MINE_PLACEMENT', data: { level: 'Chair', state: { CurrentRound: 1 }, players: [] } },
+  { variant: 'WAIT_FOR_OTHER_PLAYERS', data: { level: 'Jog', state: { CoinsCount: 40 }, players: [] } },
   { variant: 'MOVEMENT', data: { level: 'Bouncy', state: { GyroInputEnabled: true }, players: [] } },
+  { variant: 'CALIBRATE', data: { level: 'Bouncy', state: {}, players: [] } },
+  { variant: 'GENERIC_TIMER', data: { level: 'Hot', state: { GenericTimerEnabled: true, GenericTimerCooldown: 9 }, players: [] } },
+  {
+    variant: 'CHOOSE_ANIMAL',
+    data: { level: 'Cust', me: 'a', state: { ClaimedAvatars: [3, 5, 9] }, players: [{ guid: 'a', name: 'Me', me: true, avatarId: 5 }] },
+  },
   { variant: 'CUSTOMIZE_AVATAR', data: { level: 'Cust', state: {}, players: [] } },
   { variant: 'FINISHED', data: { level: 'Cust', state: {}, players: [] } },
   {
     variant: 'PLAYER_CHOICE',
     data: {
       level: 'Chu', state: {}, me: 'a',
-      players: [{ guid: 'a', name: 'Me', me: true }, { guid: 'b', name: 'Alex' }, { guid: 'c', name: 'Sam' }],
+      players: [{ guid: 'a', name: 'Me', me: true }, { guid: 'b', name: 'Alex' }, { guid: 'c', name: 'Sam' },
+        { guid: 'd', name: 'Robin' }],
     },
   },
+  { variant: 'WIN_ROUND', data: { level: 'Jog', state: { CrownsCount: 2 }, players: [] } },
+  { variant: 'LOSE_ROUND', data: { level: 'Jog', state: {}, players: [] } },
+  { variant: 'SABOTAGE_TIMER', data: { level: 'Jog', state: { SabotageCooldown: 6 }, players: [] } },
+  { variant: 'AUCTION', data: { level: 'Auction', state: { Boosts: [4, 11, 0], CoinsCount: 120 }, players: [] } },
+  { variant: 'BID_ITEM', data: { level: 'Auction', state: { Bid: 45, SelectedStand: 1, CoinsCount: 120 }, players: [] } },
+  { variant: 'WIN', data: { level: 'Final', state: { Bid: 45, SelectedStand: 1 }, players: [] } },
+  { variant: 'LOSE', data: { level: 'Final', state: { Bid: 45, SelectedStand: 1 }, players: [] } },
+  {
+    variant: 'PLACE_TRAPS',
+    data: {
+      level: 'Trappy', players: [],
+      state: {
+        FieldsSizeX: 5, FieldsSizeY: 8, TrapCount: 2, TrapToPlace: 0, PlayersPosition: [1, 0, 3, 0],
+        BallonPosition: [2, 7], ObstaclesPosition: [0, 3, 4, 4], SpikesPosition: [2, 5],
+      },
+    },
+  },
+  { variant: 'REACHED_FINISH', data: { level: 'Hot', state: {}, players: [] } },
+  { variant: 'FOX_CALL', data: { level: 'Secret', state: {}, players: [] } },
+  {
+    variant: 'FOX_TALK',
+    data: { level: 'Secret', state: { MissionType: 0, TargetPlayerGuid: 'b', NextGameName: '' }, players: [{ guid: 'b', name: 'Alex' }] },
+  },
+  { variant: 'WAIT_FOR_ACCEPT_MESSAGE', data: { level: 'Secret', state: {}, players: [] } },
+  { variant: 'WAIT_FOR_READ_MESSAGE', data: { level: 'Secret', state: { MissionType: 2 }, players: [] } },
+  { variant: 'SHOW_GAMELIST', data: { level: 'Walk', state: { EnabledGamesIds: [10, 12, 15] }, players: [] } },
+  { variant: 'SHOW_TACTICAL', data: { level: 'Walk', state: {}, players: [] } },
+  { variant: 'WON_2CROWNS', data: { level: 'Prison', state: {}, players: [] } },
+  { variant: 'WON_NOTHING', data: { level: 'Prison', state: {}, players: [] } },
 ];
 
 const TILT_EVERY_MS = 33; // about as often as the app sends it
+const LAUNCH_EVERY_MS = 50; // aim updates while the launcher is pulled
 
 // Shake detection in the lobby, with the values of the app's lobby scene
 // (CustScreenManager): a turn faster than 4 rad/s or a jolt of 4 m/s^2 beyond
 // gravity counts as one shake, at most one every 0.25 s.
 export const SHAKE = Object.freeze({ gyro: 4, accel: 4, minDelayMs: 250 });
+
+// The arena map for placing a mine: the app draws each arena on a sheet
+// 768 wide and 1024 tall and reports a tap as a fraction of that sheet.
+export const MAP_ASPECT = 0.75;
+
+// Which of the app's arena maps a state shows: the tutorial's, or the
+// round's (the app keeps its rounds in a list, counted from 0).
+export function mapKey(s) {
+  return s && s.IsTutorial ? 'tutorial' : (s && s.CurrentRound) || 0;
+}
+
+// Whether a mine may go at a point of the map (0..1 from its bottom-left
+// corner). mask is { width, height, data } with RGBA bytes, white where a
+// mine may go; without a mask anywhere will do.
+export function maskAllows(mask, x, y) {
+  if (!mask || !mask.data) return true;
+  const px = Math.min(mask.width - 1, Math.max(0, Math.floor(x * mask.width)));
+  const py = Math.min(mask.height - 1, Math.max(0, Math.floor((1 - y) * mask.height)));
+  return mask.data[(py * mask.width + px) * 4] > 127;
+}
+
+// Reads a mask picture into pixels; null when it cannot be read.
+function loadMask(url) {
+  return new Promise((resolve) => {
+    const doc = globalThis.document;
+    if (!url || !doc || typeof globalThis.Image !== 'function') return resolve(null);
+    const img = new globalThis.Image();
+    img.onerror = () => resolve(null);
+    img.onload = () => {
+      try {
+        const c = doc.createElement('canvas');
+        c.width = 192; // plenty for a fingertip
+        c.height = Math.max(1, Math.round((192 * img.naturalHeight) / (img.naturalWidth || 1)));
+        const g = c.getContext('2d');
+        g.drawImage(img, 0, 0, c.width, c.height);
+        resolve({ width: c.width, height: c.height, data: g.getImageData(0, 0, c.width, c.height).data });
+      } catch {
+        resolve(null);
+      }
+    };
+    img.src = url;
+  });
+}
 
 // True when a devicemotion event is a shake.
 export function isShake(e) {
@@ -38,12 +129,6 @@ export function isShake(e) {
   const a = e && e.acceleration;
   if (a && a.x != null) return Math.hypot(a.x || 0, a.y || 0, a.z || 0) > SHAKE.accel;
   return false;
-}
-
-function ft(ctx, key) {
-  const locale = (ctx.i18n && ctx.i18n.locale) || (typeof navigator !== 'undefined' ? navigator.language : 'en');
-  const t = pickTexts(locale);
-  return t[key] !== undefined ? t[key] : EN[key] !== undefined ? EN[key] : key;
 }
 
 // Gravity across the screen, -1..1 on each axis, from a devicemotion event.
@@ -58,15 +143,137 @@ export function gravityOf(e, angle = 0) {
   return { x, y, upsideDown: (g.z || 0) > 4 };
 }
 
+// A tap on the arena map -> 0..1 from its bottom-left corner.
+export function mapPoint(clientX, clientY, rect) {
+  const x = (clientX - rect.left) / (rect.width || 1);
+  const y = 1 - (clientY - rect.top) / (rect.height || 1);
+  const c = (v) => Math.max(0, Math.min(1, v));
+  return { x: c(x), y: c(y) };
+}
+
+// The launcher: the pull from the centre, as a fraction of the pad's
+// half-size, capped at 1 -> the direction the shot goes (the opposite way).
+export function launchVector(dx, dy, rect) {
+  const r = Math.min(rect.width, rect.height) / 2 || 1;
+  let x = -dx / r;
+  let y = dy / r; // screen y grows downwards
+  const len = Math.hypot(x, y);
+  if (len > 1) {
+    x /= len;
+    y /= len;
+  }
+  return { x, y, power: Math.min(1, len) };
+}
+
+// State properties of single levels that shape their screens.
+const LEVEL_SHAPING = ['Bid', 'Boosts', 'MoneyForBidding', 'SelectedStand', 'FieldsSizeX', 'FieldsSizeY', 'TrapCount',
+  'TrapToPlace', 'PlayersPosition', 'BallonPosition', 'ObstaclesPosition', 'SpikesPosition', 'UseProgressButton',
+  'ProgressButtonDuration', 'MissionType', 'NextGameName', 'TargetPlayerGuid', 'EnabledGamesIds',
+  'AlivePlayerGUIDs', 'IngamePlayerGUIDs', 'SabotageCooldown', 'ClaimedAvatars'];
+
+const plain = (v) => (v && typeof v === 'object' && v.length !== undefined ? Array.from(v) : v === undefined ? null : v);
+
+// What the controls depend on; the controls are rebuilt only when it changes.
+export function controlsKey(variant, s, players) {
+  return [variant, !!s.MustPressReady, !!s.GyroInputEnabled, !!s.ActionButtonInteractable,
+    !!s.ActionLauncherInteractable, !!s.GenericTimerEnabled, s.GenericTimerCooldown || 0, s.CurrentRound || 0,
+    !!s.IsTutorial,
+    (players || []).map((p) => p.guid + (p.photoUrl ? '+' : '') + (p.me ? '@' + p.avatarId : '')).join(','),
+    variant === 'AUCTION' ? s.CoinsCount || 0 : 0, // the most one can bid
+    JSON.stringify(LEVEL_SHAPING.map((k) => plain(s[k])))].join('|');
+}
+
+// Whom the player choice offers: the others still in the round when the
+// state names them, otherwise everybody else.
+export function choosable(d) {
+  const s = (d && d.state) || {};
+  const others = ((d && d.players) || []).filter((p) => !p.me && p.guid !== d.me);
+  for (const list of [s.AlivePlayerGUIDs, s.IngamePlayerGUIDs]) {
+    if (list && list.length) return others.filter((p) => Array.from(list).includes(p.guid));
+  }
+  return others;
+}
+
+// The most a player can bid: the level's allowance when it gives one,
+// otherwise the player's coins.
+export function bidLimit(s) {
+  return Math.max(0, (s && (s.MoneyForBidding > 0 ? s.MoneyForBidding : s.CoinsCount)) || 0);
+}
+
+// Trappy sends positions as bytes: x, y, x, y, ...
+export function fieldsOf(bytes) {
+  const b = bytes ? Array.from(bytes) : [];
+  const out = [];
+  for (let i = 0; i + 1 < b.length; i += 2) out.push({ x: b[i], y: b[i + 1] });
+  return out;
+}
+
+// Trappy's grid: its size and what stands on each field ('' when free).
+export function trapGrid(s) {
+  const w = (s && s.FieldsSizeX) || 0;
+  const h = (s && s.FieldsSizeY) || 0;
+  const on = new Map();
+  const put = (bytes, what) => { for (const f of fieldsOf(bytes)) on.set(f.x + ',' + f.y, what); };
+  put(s && s.SpikesPosition, 'spikes');
+  put(s && s.ObstaclesPosition, 'obstacle');
+  put(s && s.BallonPosition, 'balloon');
+  put(s && s.PlayersPosition, 'player');
+  return { w, h, at: (x, y) => on.get(x + ',' + y) || '' };
+}
+
+// Whether a trap may go on a field, by the app's rule: a free field that is
+// neither in the two rows at the start nor in the last row.
+export function trapAllowed(grid, x, y) {
+  if (x < 0 || y < 0 || x >= grid.w || y >= grid.h) return false;
+  return y > 1 && y !== grid.h - 1 && !grid.at(x, y);
+}
+
+function ft(ctx, key) {
+  const locale = (ctx.i18n && ctx.i18n.locale) || (typeof navigator !== 'undefined' ? navigator.language : 'en');
+  const t = pickTexts(locale);
+  return t[key] !== undefined ? t[key] : EN[key] !== undefined ? EN[key] : key;
+}
+
+const buzz = (ms) => {
+  if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(ms);
+};
+
 export function mount(ctx, view) {
   const { h, el, game } = ctx;
-  const box = h('div', { class: 'stack center fr-play' });
-  el.appendChild(box);
+  const art = (ctx.assets && ctx.assets.frantics && ctx.assets.frantics.art) || NO_ART;
+
+  // Shows a picture of the art on an element; false without the art.
+  const paint = (target, slot, ...more) => {
+    const url = art.image(slot, ...more);
+    return slotBackground(target, url, art.tinted(url));
+  };
+
+  // A counter of the top bar: its picture and its number.
+  function counter(cls, slot, testid) {
+    const pic = h('i', { class: 'fr-count-pic' });
+    paint(pic, slot);
+    const n = h('b', { testid });
+    return { n, box: h('span', { class: 'fr-count ' + cls }, pic, n) };
+  }
+  const crowns = counter('fr-crowns', 'crown', 'fr-crowns');
+  const coins = counter('fr-coins', 'coin', 'fr-coins');
+  const bar = h('div', { class: 'fr-bar' }, crowns.box, coins.box);
+  const body = h('div', { class: 'fr-body' });
+  const root = h('div', { class: 'fr' }, bar, body);
+  root.dataset.look = art.has ? 'app' : 'own';
+  paint(root, 'background');
+  el.appendChild(root);
+
+  let key = null;
+  let cleanup = [];
   let tiltOn = false;
   let lastTilt = 0;
+  let tiltDot = null;
   let shakeOn = false;
   let lastShake = 0;
-  let cleanup = [];
+  let pulseTarget = null;
+
+  // ---------------------------------------------------------------- motion
 
   function onMotion(e) {
     const now = Date.now();
@@ -76,6 +283,14 @@ export function mount(ctx, view) {
     if (!g) return;
     lastTilt = now;
     game.actions.frTilt(g.x, g.y, g.upsideDown);
+    if (tiltDot) tiltDot.style.transform = `translate(calc(-50% + ${g.x * 40}vmin), calc(-50% + ${-g.y * 40}vmin))`;
+  }
+
+  function pulse() {
+    if (!pulseTarget) return;
+    pulseTarget.classList.remove('fr-pulse');
+    void pulseTarget.offsetWidth; // restart the animation
+    pulseTarget.classList.add('fr-pulse');
   }
 
   function onShake(e) {
@@ -83,6 +298,7 @@ export function mount(ctx, view) {
     if (now - lastShake < SHAKE.minDelayMs || !isShake(e)) return;
     lastShake = now;
     game.actions.frCustomize();
+    pulse();
   }
 
   // iOS asks for motion access, and only from a tap.
@@ -124,118 +340,694 @@ export function mount(ctx, view) {
     tiltOn = false;
   }
 
-  const note = (key) => h('p', { class: 'title fr-note', text: ft(ctx, key) });
-  const big = (key, onClick, testid) => {
-    const b = h('button', { class: 'fr-big-button', type: 'button', testid, text: ft(ctx, key) });
-    b.addEventListener('click', onClick);
-    return b;
-  };
+  // ---------------------------------------------------------------- pieces
 
-  function hold(key) {
-    const b = h('button', { class: 'fr-big-button fr-hold', type: 'button', testid: 'fr-button', text: ft(ctx, key) });
-    const down = (e) => { e.preventDefault(); b.classList.add('down'); game.actions.frButton(0, true); };
-    const up = () => { if (b.classList.contains('down')) { b.classList.remove('down'); game.actions.frButton(0, false); } };
-    b.addEventListener('pointerdown', down);
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
-    b.addEventListener('pointerleave', up);
-    return b;
-  }
+  const say = (k, cls = '') => h('p', { class: ('fr-say ' + cls).trim(), text: ft(ctx, k) });
+  const hint = (k) => h('p', { class: 'fr-hint', text: ft(ctx, k) });
 
-  // A pad that reports the drag from press to release, in CSS pixels.
-  function pad(key, onRelease) {
-    const p = h('div', { class: 'fr-pad', testid: 'fr-pad' }, h('span', { text: ft(ctx, key) }));
-    let start = null;
-    p.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY }; p.setPointerCapture(e.pointerId); });
-    p.addEventListener('pointerup', (e) => {
-      if (!start) return;
-      onRelease(e.clientX - start.x, start.y - e.clientY, p.getBoundingClientRect());
-      start = null;
-    });
-    p.addEventListener('pointercancel', () => { start = null; });
+  function picture(slot, cls) {
+    const p = h('div', { class: 'fr-pic ' + cls });
+    paint(p, slot);
     return p;
   }
 
+  // Paper bits that fall over a win.
+  function confetti() {
+    const box = h('div', { class: 'fr-confetti' });
+    for (let i = 0; i < 28; i++) {
+      const bit = h('i');
+      bit.style.setProperty('--x', String((i * 37) % 100));
+      bit.style.setProperty('--d', String((i * 53) % 17));
+      bit.style.setProperty('--c', String(i % 4));
+      box.appendChild(bit);
+    }
+    return box;
+  }
+
+  // A wide button for one-off answers: ready, skip, confirm.
+  function wide(k, onClick, testid, cls = '') {
+    const b = h('button', { class: ('fr-wide ' + cls).trim(), type: 'button', testid, text: ft(ctx, k) });
+    b.addEventListener('click', () => {
+      buzz(15);
+      onClick();
+    });
+    return b;
+  }
+
+  // The big round button. hold: reports press and release (ButtonDown/Up);
+  // otherwise each tap calls onTap.
+  // fill: seconds the console wants it held; the button fills up meanwhile.
+  function bigButton(k, { hold = false, onTap = null, enabled = true, testid = 'fr-button', level = '', fill = 0 } = {}) {
+    const face = h('span', { class: 'fr-big-face' });
+    if (fill > 0) {
+      const f = h('i', { class: 'fr-big-fill' });
+      f.style.setProperty('--fr-fill-s', fill + 's');
+      face.appendChild(f);
+    }
+    const label = h('span', { class: 'fr-big-label', text: ft(ctx, k) });
+    // a picture says what the button does; its word stays for screen readers
+    const icon = h('span', { class: 'fr-big-icon' });
+    const hasIcon = paint(icon, 'buttonIcon', level);
+    const b = h('button', { class: 'fr-big', type: 'button', testid }, face, hasIcon ? icon : label);
+    if (hasIcon) b.setAttribute('aria-label', ft(ctx, k));
+    if (paint(face, 'button')) b.classList.add('pictured');
+    if (!enabled) {
+      b.disabled = true;
+      b.classList.add('off');
+      return b;
+    }
+    let down = false;
+    const press = (e) => {
+      e.preventDefault();
+      if (down) return;
+      down = true;
+      b.classList.add('down');
+      buzz(20);
+      if (hold) game.actions.frButton(0, true);
+      else if (onTap) onTap();
+    };
+    const release = () => {
+      if (!down) return;
+      down = false;
+      b.classList.remove('down');
+      if (hold) game.actions.frButton(0, false);
+    };
+    b.addEventListener('pointerdown', press);
+    b.addEventListener('pointerup', release);
+    b.addEventListener('pointercancel', release);
+    b.addEventListener('pointerleave', release);
+    b.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') press(e); });
+    b.addEventListener('keyup', (e) => { if (e.key === ' ' || e.key === 'Enter') release(); });
+    cleanup.push(release);
+    return b;
+  }
+
+  // The swipe pad: the drag from press to release, in device pixels.
+  function swipePad() {
+    const trail = h('div', { class: 'fr-trail' });
+    const arrows = h('span', { class: 'fr-pad-arrows' });
+    paint(arrows, 'padIcon');
+    const p = h('div', { class: 'fr-pad', testid: 'fr-pad' }, arrows, trail,
+      h('span', { class: 'fr-pad-label', text: ft(ctx, 'swipe') }));
+    paint(p, 'pad');
+    let start = null;
+    p.addEventListener('pointerdown', (e) => {
+      start = { x: e.clientX, y: e.clientY };
+      if (p.setPointerCapture) p.setPointerCapture(e.pointerId);
+      trail.classList.remove('fr-fly');
+      trail.style.opacity = '0';
+    });
+    p.addEventListener('pointermove', (e) => {
+      if (!start) return;
+      const dx = e.clientX - start.x;
+      const dy = e.clientY - start.y;
+      const r = p.getBoundingClientRect();
+      trail.style.left = `${start.x - r.left}px`;
+      trail.style.top = `${start.y - r.top}px`;
+      trail.style.width = `${Math.hypot(dx, dy)}px`;
+      trail.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+      trail.style.opacity = '1';
+    });
+    p.addEventListener('pointerup', (e) => {
+      if (!start) return;
+      const dpr = globalThis.devicePixelRatio || 1;
+      const dx = e.clientX - start.x;
+      const dy = start.y - e.clientY;
+      start = null;
+      if (Math.hypot(dx, dy) < 12) {
+        trail.style.opacity = '0';
+        return; // a tap, not a swipe
+      }
+      buzz(25);
+      game.actions.frSwipe(dx * dpr, dy * dpr);
+      void trail.offsetWidth;
+      trail.classList.add('fr-fly');
+    });
+    p.addEventListener('pointercancel', () => { start = null; trail.style.opacity = '0'; });
+    return p;
+  }
+
+  // The launcher: pull back from the centre and let go. The aim goes to the
+  // console while pulling (Launch false), the shot on release (Launch true).
+  function launcher(enabled) {
+    const band = h('div', { class: 'fr-band' });
+    const knob = h('div', { class: 'fr-knob' });
+    const power = h('div', { class: 'fr-power' });
+    const p = h('div', { class: 'fr-launcher' + (enabled ? '' : ' off'), testid: 'fr-launcher' },
+      h('div', { class: 'fr-target' }), power, band, knob, h('span', { class: 'fr-pad-label', text: ft(ctx, enabled ? 'launch' : 'launchWait') }));
+    paint(p, 'pad');
+    paint(knob, 'knob');
+    if (!enabled) return p;
+    let start = null;
+    let last = 0;
+    const reset = () => {
+      knob.style.transform = '';
+      band.style.width = '0';
+      power.style.transform = 'translate(-50%, -50%) scale(0)';
+    };
+    p.addEventListener('pointerdown', (e) => {
+      const r = p.getBoundingClientRect();
+      start = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      if (p.setPointerCapture) p.setPointerCapture(e.pointerId);
+      p.classList.add('pulling');
+    });
+    p.addEventListener('pointermove', (e) => {
+      if (!start) return;
+      const r = p.getBoundingClientRect();
+      let dx = e.clientX - start.x;
+      let dy = e.clientY - start.y;
+      const v = launchVector(dx, dy, r);
+      const max = Math.min(r.width, r.height) / 2;
+      const len = Math.hypot(dx, dy);
+      if (len > max) {
+        dx = (dx / len) * max;
+        dy = (dy / len) * max;
+      }
+      knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      band.style.width = `${Math.hypot(dx, dy)}px`;
+      band.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+      power.style.transform = `translate(-50%, -50%) scale(${v.power})`;
+      const now = Date.now();
+      if (now - last >= LAUNCH_EVERY_MS) {
+        last = now;
+        game.actions.frLaunch(v.x, v.y, false);
+      }
+    });
+    p.addEventListener('pointerup', (e) => {
+      if (!start) return;
+      const v = launchVector(e.clientX - start.x, e.clientY - start.y, p.getBoundingClientRect());
+      start = null;
+      p.classList.remove('pulling');
+      reset();
+      if (v.power < 0.15) {
+        game.actions.frLaunch(0, 0, false); // let go without a pull: no shot
+        return;
+      }
+      buzz(40);
+      game.actions.frLaunch(v.x, v.y, true);
+    });
+    p.addEventListener('pointercancel', () => {
+      start = null;
+      p.classList.remove('pulling');
+      reset();
+      game.actions.frLaunch(0, 0, false);
+    });
+    return p;
+  }
+
+  // The tilt indicator, and the one tap iOS needs before it shares motion.
   function tiltPanel() {
-    const out = [note('tilt')];
-    if (!tiltOn) {
-      const b = big('tiltStart', async () => { if (await startTilt()) update(view); }, 'fr-tilt');
-      out.push(b);
+    const dot = h('div', { class: 'fr-tilt-dot' });
+    const ring = h('div', { class: 'fr-tilt-ring', testid: 'fr-tilt' }, h('div', { class: 'fr-tilt-cross' }), dot);
+    paint(ring, 'tiltRing');
+    paint(dot, 'tiltDot');
+    const out = h('div', { class: 'fr-tilt' + (tiltOn ? ' on' : '') }, ring);
+    if (tiltOn) {
+      tiltDot = dot;
+      out.appendChild(hint('tiltOn'));
+      return out;
+    }
+    out.appendChild(hint('tiltWhy'));
+    out.appendChild(wide('tiltStart', async () => {
+      if (await startTilt()) {
+        key = null;
+        update(view);
+      }
+    }, 'fr-tilt-start', 'accent'));
+    // where no permission is needed, motion starts at once
+    const DM = globalThis.DeviceMotionEvent;
+    if (DM && typeof DM.requestPermission !== 'function') {
+      startTilt().then((ok) => {
+        if (ok) {
+          key = null;
+          update(view);
+        }
+      });
     }
     return out;
+  }
+
+  // Chair: tap the arena map where the mine goes, then confirm.
+  function minePlacement(level, round) {
+    const mark = h('div', { class: 'fr-mine' });
+    paint(mark, 'mine', level, round);
+    const map = h('div', { class: 'fr-map', testid: 'fr-map' }, h('div', { class: 'fr-map-grid' }), mark);
+    if (paint(map, 'chairMap', level, round)) map.classList.add('pictured');
+    let chosen = null;
+    let mask = null;
+    let live = true;
+    cleanup.push(() => { live = false; });
+    loadMask(art.image('chairMask', level, round)).then((m) => { if (live) mask = m; });
+    const confirm = wide('mineConfirm', () => {
+      if (!chosen || map.classList.contains('done')) return;
+      game.actions.frMinimap(chosen.x, chosen.y);
+      confirm.disabled = true;
+      map.classList.add('done');
+    }, 'fr-mine-confirm', 'accent');
+    confirm.disabled = true;
+    map.addEventListener('pointerdown', (e) => {
+      if (map.classList.contains('done')) return;
+      const at = mapPoint(e.clientX, e.clientY, map.getBoundingClientRect());
+      if (!maskAllows(mask, at.x, at.y)) {
+        // not on the arena: the app refuses the spot too
+        map.classList.remove('fr-no');
+        void map.offsetWidth;
+        map.classList.add('fr-no');
+        buzz([20, 40, 20]);
+        return;
+      }
+      chosen = at;
+      mark.style.left = `${chosen.x * 100}%`;
+      mark.style.top = `${(1 - chosen.y) * 100}%`;
+      map.classList.add('marked');
+      confirm.disabled = false;
+      buzz(15);
+    });
+    return [say('minePlace', 'small'), h('div', { class: 'fr-map-fit' }, map), confirm];
+  }
+
+  // A countdown ring from the console's timer.
+  function timer(seconds, onDone = null) {
+    const total = Math.max(0, Math.ceil(seconds || 0));
+    const n = h('span', { class: 'fr-timer-n' });
+    const ring = h('div', { class: 'fr-timer' }, n);
+    let left = total;
+    let told = false;
+    const tick = () => {
+      n.textContent = String(left);
+      ring.style.setProperty('--fr-timer-p', String(total ? left / total : 0));
+      if (left > 0) left -= 1;
+      else if (onDone && !told) {
+        told = true;
+        onDone();
+      }
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    cleanup.push(() => clearInterval(t));
+    return ring;
+  }
+
+  // Pick a player, then accept. The app tells the console of both steps
+  // (see frChoose in machine.js). In most levels the pick is the target of
+  // a sabotage, which the phone chooses as the app does; in Hot and Rocket
+  // it is who gets a part.
+  function playerChoice(d) {
+    const s = d.state || {};
+    const gift = d.level === 'Hot' || d.level === 'Rocket';
+    const sabotage = gift ? NO_SABOTAGE : pickSabotage(d.level, !!s.IsTutorial);
+    const grid = h('div', { class: 'fr-players' });
+    let chosen = null;
+    let sent = false;
+    const accept = wide(gift ? 'give' : 'accept', () => {
+      if (!chosen || sent) return;
+      sent = true;
+      accept.disabled = true;
+      grid.classList.add('done');
+      game.actions.frChoose(chosen, true, sabotage);
+    }, 'fr-choice-accept', 'accent');
+    accept.disabled = true;
+    for (const p of choosable(d)) {
+      const face = p.photoUrl
+        ? h('img', { attrs: { src: p.photoUrl, alt: '' } })
+        : h('span', { class: 'fr-noface', text: (p.name || '?').slice(0, 1) });
+      const b = h('button', { class: 'fr-player', type: 'button', testid: 'fr-player-' + p.guid }, face,
+        h('span', { class: 'fr-player-name', text: p.name || '?' }));
+      b.addEventListener('click', () => {
+        if (sent) return;
+        buzz(20);
+        for (const o of grid.childNodes) o.classList.toggle('chosen', o === b);
+        chosen = p.guid;
+        accept.disabled = false;
+        game.actions.frChoose(p.guid, false, sabotage);
+      });
+      grid.appendChild(b);
+    }
+    const what = sabotage !== NO_SABOTAGE
+      ? h('p', { class: 'fr-hint', testid: 'fr-sabotage', text: ft(ctx, 'sabotage') + ': ' + ft(ctx, 'sab' + sabotage) })
+      : null;
+    return [say(gift ? 'chooseGift' : 'choose', 'small'), what, grid, accept];
+  }
+
+  // A game's title as the app words it, when the build took the app's
+  // texts; otherwise the level's short name.
+  const titleOf = (level) => art.texts.titles[level] || level || '';
+
+  // Lobby: the animal the console gave, and the others still free.
+  function animalChoice(d) {
+    const s = d.state || {};
+    const me = (d.players || []).find((p) => p.me || p.guid === d.me);
+    const mine = me && Number.isInteger(me.avatarId) ? me.avatarId : -1;
+    const taken = s.ClaimedAvatars ? Array.from(s.ClaimedAvatars) : [];
+    const grid = h('div', { class: 'fr-animals' });
+    ANIMALS.forEach((name, id) => {
+      const b = h('button', {
+        class: 'fr-animal' + (id === mine ? ' chosen' : ''), type: 'button', testid: 'fr-animal-' + id, text: ft(ctx, 'animal_' + name),
+      });
+      b.disabled = id !== mine && taken.includes(id);
+      b.addEventListener('click', () => {
+        if (id === mine) return;
+        buzz(15);
+        game.actions.frAnimal(id);
+      });
+      grid.appendChild(b);
+    });
+    return [say('animalTitle', 'small'), grid, hint('animalHelp'),
+      wide('animalDone', () => game.actions.frProfileDone(), 'fr-animal-done', 'accent')];
+  }
+
+  // A line of two parts: a label and a value in large type.
+  const fact = (k, value, testid) => h('p', { class: 'fr-fact' }, h('span', { text: ft(ctx, k) }),
+    h('b', { testid, text: String(value) }));
+
+  // Auction, Final: pick one of the lots on the TV's stands, set how many
+  // coins to offer, and bid.
+  function auction(s) {
+    const lots = s.Boosts ? Array.from(s.Boosts) : [];
+    const max = bidLimit(s);
+    if (!lots.length) return [picture('tv', 'fr-tv'), say('bidNone', 'small')];
+    let stand = -1;
+    let sent = false;
+    const row = h('div', { class: 'fr-lots' });
+    const amount = h('b', { class: 'fr-bid-n', testid: 'fr-bid-value', text: '0' });
+    const slider = h('input', { class: 'fr-slider', testid: 'fr-bid-slider', attrs: { type: 'range', min: '0', max: String(max), step: '1' } });
+    slider.value = '0';
+    const value = () => Math.max(0, Math.min(max, Math.round(Number(slider.value) || 0)));
+    const bid = wide('bid', () => {
+      if (stand < 0 || sent) return;
+      sent = true;
+      bid.disabled = true;
+      slider.disabled = true;
+      row.classList.add('done');
+      game.actions.frBid(value(), stand);
+      note.textContent = ft(ctx, 'bidPlaced');
+    }, 'fr-bid', 'accent');
+    bid.disabled = true;
+    const note = say('auctionPick', 'small');
+    slider.addEventListener('input', () => { amount.textContent = String(value()); });
+    lots.forEach((_boost, i) => {
+      const b = h('button', { class: 'fr-lot', type: 'button', testid: 'fr-lot-' + i },
+        h('span', { text: ft(ctx, 'lot') }), h('b', { text: String(i + 1) }));
+      b.addEventListener('click', () => {
+        if (sent) return;
+        buzz(15);
+        stand = i;
+        for (const o of row.childNodes) o.classList.toggle('chosen', o === b);
+        bid.disabled = false;
+      });
+      row.appendChild(b);
+    });
+    const coin = h('i', { class: 'fr-count-pic' });
+    paint(coin, 'coin');
+    return [note, row, h('div', { class: 'fr-bid-amount fr-coins' }, coin, amount), slider, bid];
+  }
+
+  // The bid as the console holds it, while it is settled and after.
+  function bidResult(s, k, cls) {
+    const parts = [say(k, cls)];
+    if (Number.isInteger(s.SelectedStand) && s.SelectedStand >= 0) parts.push(fact('lot', s.SelectedStand + 1, 'fr-bid-lot'));
+    if (Number.isInteger(s.Bid)) parts.push(fact('bidYours', s.Bid, 'fr-bid-own'));
+    return parts;
+  }
+
+  // Trappy: tap a free field of the grid, then confirm.
+  function trapPlacement(s) {
+    const grid = trapGrid(s);
+    if (!grid.w || !grid.h) return [picture('tv', 'fr-tv'), say('lookAtTv')];
+    const type = s.TrapToPlace || 0;
+    const board = h('div', { class: 'fr-grid', testid: 'fr-grid' });
+    board.style.setProperty('--fr-grid-w', String(grid.w));
+    board.style.setProperty('--fr-grid-h', String(grid.h));
+    let chosen = null;
+    let sent = false;
+    const confirm = wide('trapConfirm', () => {
+      if (!chosen || sent) return;
+      sent = true;
+      confirm.disabled = true;
+      board.classList.add('done');
+      game.actions.frTrap(chosen.x, chosen.y, type);
+    }, 'fr-trap-confirm', 'accent');
+    confirm.disabled = true;
+    // the top row of the screen is the far end of the field
+    for (let y = grid.h - 1; y >= 0; y--) {
+      for (let x = 0; x < grid.w; x++) {
+        const what = grid.at(x, y);
+        const free = trapAllowed(grid, x, y);
+        const cell = h('button', {
+          class: 'fr-cell' + (what ? ' ' + what : '') + (free ? '' : ' off'), type: 'button', testid: `fr-cell-${x}-${y}`,
+        });
+        cell.disabled = !free;
+        cell.addEventListener('click', () => {
+          if (sent || !free) return;
+          buzz(15);
+          chosen = { x, y };
+          for (const o of board.childNodes) o.classList.toggle('chosen', o === cell);
+          confirm.disabled = false;
+        });
+        board.appendChild(cell);
+      }
+    }
+    return [say(type === 1 ? 'trapSpring' : 'trapPlace', 'small'),
+      Number.isInteger(s.TrapCount) ? fact('trapsLeft', s.TrapCount, 'fr-traps-left') : null,
+      h('div', { class: 'fr-grid-fit' }, board), confirm];
+  }
+
+  // Secret: the fox who is talking, and the message he sends. Our own look
+  // draws a handset and an envelope in their place.
+  const foxFace = () => {
+    const p = h('div', { class: 'fr-fox' });
+    paint(p, 'fox');
+    return p;
+  };
+  const letter = () => {
+    const p = h('div', { class: 'fr-letter' });
+    paint(p, 'message');
+    return p;
+  };
+
+  // Secret: what the fox asks for, from the mission's kind.
+  function mission(d) {
+    const s = d.state || {};
+    const kind = Number.isInteger(s.MissionType) && s.MissionType >= 0 && s.MissionType <= 4 ? s.MissionType : 4;
+    const target = (d.players || []).find((p) => p.guid === s.TargetPlayerGuid);
+    const who = (target && target.name) || ft(ctx, 'somebody');
+    // the app's own wording when the build took it: a mission by kind, or
+    // (kind 4) the one the next game has of its own
+    const level = Object.keys(art.texts.gameMissions).find((l) => l.toLowerCase() === String(s.NextGameName || '').toLowerCase());
+    const theirs = kind === 4 ? art.texts.gameMissions[level] : art.texts.missions[kind];
+    const text = theirs ? theirs.replace('{0}', who) : ft(ctx, 'mission' + kind).replace('{name}', who);
+    return [h('p', { class: 'fr-say small fr-mission', testid: 'fr-mission', text }),
+      s.NextGameName ? h('p', { class: 'fr-hint', text: ft(ctx, 'missionNext') + ': ' + titleOf(s.NextGameName) }) : null];
+  }
+
+  // Walk: the games a player may pick next. A game with a practice round
+  // can be started as one.
+  function gameList(s) {
+    const ids = s.EnabledGamesIds ? Array.from(s.EnabledGamesIds) : [];
+    if (!ids.length) return [picture('tv', 'fr-tv'), say('gameNone', 'small')];
+    const list = h('div', { class: 'fr-games' });
+    let sent = false;
+    const pick = (id, mode) => {
+      if (sent) return;
+      sent = true;
+      buzz(20);
+      list.classList.add('done');
+      game.actions.frPickGame(id, mode);
+    };
+    for (const id of ids) {
+      const play = h('button', { class: 'fr-game', type: 'button', testid: 'fr-game-' + id, text: titleOf(LEVELS[id]) || '#' + id });
+      play.addEventListener('click', () => pick(id, MODE.normal));
+      const practice = h('button', { class: 'fr-game-practice', type: 'button', testid: 'fr-game-practice-' + id, text: ft(ctx, 'gamePractice') });
+      practice.addEventListener('click', () => pick(id, MODE.tutorial));
+      const row = h('div', { class: 'fr-game-row' }, play);
+      if (!NO_PRACTICE.includes(LEVELS[id])) row.appendChild(practice);
+      list.appendChild(row);
+    }
+    return [say('gamePick', 'small'), list];
+  }
+
+  // ---------------------------------------------------------------- screens
+
+  function controls(v) {
+    const d = (v && v.data) || {};
+    const s = d.state || {};
+    const ui = (v && v.variant) || '';
+    const parts = [];
+    root.dataset.ui = ui;
+    pulseTarget = null;
+    switch (ui) {
+      case 'CHOOSE_ANIMAL': parts.push(...animalChoice(d)); break;
+      case 'CUSTOMIZE_AVATAR': {
+        // iOS offers "Undo Typing" on a shake while the name field keeps focus
+        if (globalThis.document && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        startShake(); // works at once where no permission is asked
+        const b = bigButton('customize', {
+          level: d.level,
+          onTap: () => {
+            startShake();
+            game.actions.frCustomize();
+            pulse();
+          },
+          testid: 'fr-customize',
+        });
+        pulseTarget = b;
+        parts.push(say('customizeTitle'), b, hint('customizeHelp'));
+        break;
+      }
+      case 'FINISHED':
+        parts.push(say('everybodyHelp', 'small'), wide('everybodyReady', () => game.actions.frEverybodyReady(), 'fr-everybody', 'accent'));
+        break;
+      case 'ACTION_BUTTON':
+        parts.push(bigButton('press', {
+          hold: true, enabled: s.ActionButtonInteractable !== false, level: d.level,
+          fill: s.UseProgressButton ? s.ProgressButtonDuration || 0 : 0, // Hot: hold it until it is full
+        }));
+        break;
+      case 'ACTION_SWIPE':
+        parts.push(swipePad());
+        break;
+      case 'ACTION_LAUNCHER':
+        parts.push(launcher(s.ActionLauncherInteractable !== false));
+        break;
+      case 'MINE_PLACEMENT':
+        parts.push(...minePlacement(d.level, mapKey(s)));
+        break;
+      case 'MOVEMENT':
+        parts.push(tiltPanel());
+        if (s.ActionButtonInteractable) parts.push(bigButton('press', { hold: true, level: d.level }));
+        break;
+      case 'CALIBRATE':
+        parts.push(say('calibrate', 'small'), h('div', { class: 'fr-phone-flat' }), wide('calibrateButton', () => {
+          startTilt();
+          game.actions.frCalibrated(0);
+        }, 'fr-calibrate', 'accent'));
+        break;
+      case 'PLAYER_CHOICE':
+        parts.push(...playerChoice(d));
+        break;
+      case 'SKIP_BUTTON':
+        parts.push(picture('tv', 'fr-tv'), say('lookAtTv', 'small'), wide('skip', () => game.actions.frSkip(), 'fr-skip'));
+        break;
+      case 'GENERIC_TIMER':
+        parts.push(s.GenericTimerEnabled !== false ? timer(s.GenericTimerCooldown) : null, say('timer', 'small'));
+        break;
+      case 'SABOTAGE_TIMER':
+        // the phone counts the wait down and tells the console when it is over
+        parts.push(timer(s.SabotageCooldown || s.GenericTimerCooldown, () => game.actions.frSabotageReady()),
+          say('sabotageWait', 'small'));
+        break;
+      // ---- Auction, Final
+      case 'AUCTION': parts.push(...auction(s)); break;
+      case 'BID_ITEM': parts.push(...bidResult(s, 'bidPlaced', 'small')); break;
+      case 'WIN': parts.push(confetti(), ...bidResult(s, 'bidWon', 'huge')); break;
+      case 'LOSE': parts.push(...bidResult(s, 'bidLost', 'huge')); break;
+      // ---- Trappy
+      case 'PLACE_TRAPS': parts.push(...trapPlacement(s)); break;
+      // ---- Hot
+      case 'REACHED_FINISH': parts.push(picture('win', 'fr-win'), say('finished', 'huge')); break;
+      // ---- Secret: the fox rings, talks, then sends a message
+      case 'FOX_CALL':
+      {
+        // the fox's face rings; with the app's art it is his portrait and
+        // the button carries the app's handset
+        const ring = h('div', { class: 'fr-ring', testid: 'fr-fox' });
+        paint(ring, 'fox');
+        const answer = wide('foxAnswer', () => game.actions.frSecret('answer'), 'fr-fox-answer', 'accent');
+        const handset = h('i', { class: 'fr-wide-pic' });
+        if (paint(handset, 'phone')) answer.insertBefore(handset, answer.firstChild);
+        parts.push(ring, say('foxCall'), answer);
+        buzz([200, 100, 200]);
+        break;
+      }
+      case 'FOX_TALK': {
+        // The app plays the fox's voice and reports its start and end.
+        // Here the mission is read instead, and "got it" ends the call.
+        game.actions.frSecret('started');
+        let heard = false;
+        const done = wide('foxHeard', () => {
+          if (heard) return;
+          heard = true;
+          done.disabled = true;
+          game.actions.frSecret('heard');
+        }, 'fr-fox-heard', 'accent');
+        parts.push(foxFace(), say('foxTalk', 'small'), ...mission(d), done);
+        break;
+      }
+      case 'WAIT_FOR_ACCEPT_MESSAGE':
+        parts.push(letter(), h('div', { class: 'fr-dots' }, h('i'), h('i'), h('i')), say('foxMessage'));
+        break;
+      case 'WAIT_FOR_READ_MESSAGE': {
+        let read = false;
+        const done = wide('foxRead', () => {
+          if (read) return;
+          read = true;
+          done.disabled = true;
+          game.actions.frSecret('read');
+        }, 'fr-fox-read', 'accent');
+        parts.push(letter(), say('foxMessage', 'small'), ...mission(d), done);
+        break;
+      }
+      // ---- Walk
+      case 'SHOW_GAMELIST': parts.push(...gameList(s)); break;
+      case 'SHOW_TACTICAL':
+        parts.push(picture('tv', 'fr-tv'), say('tactical', 'small'), wide('ready', () => game.actions.frWalkReady(), 'fr-walk-ready', 'accent'));
+        break;
+      // ---- Prison
+      case 'WON_2CROWNS': parts.push(confetti(), picture('win', 'fr-win'), say('prisonCrowns2', 'huge')); break;
+      case 'WON_1CROWN': parts.push(confetti(), picture('win', 'fr-win'), say('prisonCrowns1', 'huge')); break;
+      case 'WON_NOTHING': parts.push(picture('lose', 'fr-lose'), say('prisonNothing')); break;
+      case 'DISABLE_GAME': parts.push(say('paused')); break;
+      case 'WAIT_FOR_OTHER_PLAYERS': {
+        const pic = picture('wait', 'fr-wait');
+        parts.push(pic.classList.contains('fr-art') ? pic : null, h('div', { class: 'fr-dots' }, h('i'), h('i'), h('i')), say('waitOthers'));
+        break;
+      }
+      case 'INTRO': {
+        // with the app's texts: which game it is and how it is won
+        const title = art.texts.titles[d.level];
+        const how = art.texts.howToWin[d.level];
+        parts.push(title ? h('p', { class: 'fr-say fr-title', testid: 'fr-title', text: title }) : null, say('intro', 'huge'),
+          how ? h('p', { class: 'fr-hint', testid: 'fr-how', text: how }) : null);
+        break;
+      }
+      case 'WIN_ROUND': case 'WIN_GAME': parts.push(confetti(), picture('win', 'fr-win'), say('win', 'huge')); break;
+      case 'LOSE_ROUND': case 'LOSE_GAME': parts.push(picture('lose', 'fr-lose'), say('lose', 'huge')); break;
+      case 'DEAD': parts.push(picture('lose', 'fr-lose'), say('dead', 'huge')); break;
+      case 'NOT_ENOUGH_COINS': parts.push(say('coins')); break;
+      // Prison's and End's own TV scenes, and the app's reconnect screen
+      // (this page reconnects by itself)
+      case 'LOOK_AT_TV': case 'EMPTY': case '': case 'CUSTOM_STATE': case 'TITLE': case 'FOX_INTRO': case 'RECONNECT':
+      case 'HIGHEST':
+        parts.push(picture('tv', 'fr-tv'), say('lookAtTv'));
+        break;
+      default:
+        parts.push(picture('tv', 'fr-tv'), say('lookAtTv'), h('p', { class: 'fr-debug', testid: 'fr-unknown', text: (d.level || '') + ' / ' + ui }));
+    }
+    if (ui === 'CHOOSE_ANIMAL') return parts.filter(Boolean); // not a state of the console: nothing else applies
+    if (s.MustPressReady && ui !== 'FINISHED') parts.push(wide('ready', () => game.actions.frReady(), 'fr-ready', 'accent'));
+    // Levels that steer by tilt want it whenever the console listens for it.
+    if (s.GyroInputEnabled && ui !== 'MOVEMENT') parts.push(tiltPanel());
+    if (!s.GyroInputEnabled && ui !== 'MOVEMENT' && ui !== 'CALIBRATE') stopTilt();
+    if (ui !== 'CUSTOMIZE_AVATAR') stopShake();
+    return parts.filter(Boolean);
   }
 
   function update(v) {
     view = v;
     const d = (v && v.data) || {};
     const s = d.state || {};
-    while (box.firstChild) box.removeChild(box.firstChild);
+    crowns.n.textContent = String(s.CrownsCount || 0);
+    coins.n.textContent = String(s.CoinsCount || 0);
+    bar.hidden = d.level === 'Cust';
+    root.classList.toggle('attract', !!s.ActionButtonDoAttract); // the console wants the button noticed
+    const k = controlsKey(v && v.variant, s, d.players);
+    if (k === key) return;
+    key = k;
     for (const f of cleanup) f();
     cleanup = [];
-    const ui = (v && v.variant) || '';
-    const parts = [];
-    switch (ui) {
-      case 'CUSTOMIZE_AVATAR':
-        // iOS offers "Undo Typing" on a shake while the name field keeps focus
-        if (globalThis.document && document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        startShake(); // works at once where no permission is asked
-        parts.push(h('p', { class: 'text', text: ft(ctx, 'customizeHelp') }), big('customize', () => {
-          startShake();
-          game.actions.frCustomize();
-        }, 'fr-customize'));
-        break;
-      case 'FINISHED':
-        parts.push(h('p', { class: 'text', text: ft(ctx, 'everybodyHelp') }), big('everybodyReady', () => game.actions.frEverybodyReady(), 'fr-everybody'));
-        break;
-      case 'ACTION_BUTTON':
-        parts.push(hold('press'));
-        break;
-      case 'ACTION_SWIPE':
-        parts.push(pad('swipe', (dx, dy) => game.actions.frSwipe(dx * devicePixelRatio, dy * devicePixelRatio)));
-        break;
-      case 'ACTION_LAUNCHER':
-        parts.push(pad('launch', (dx, dy, r) => {
-          const n = Math.max(r.width, r.height) || 1;
-          game.actions.frLaunch(-dx / n, -dy / n, true);
-        }));
-        break;
-      case 'MOVEMENT':
-        parts.push(...tiltPanel());
-        if (s.ActionButtonInteractable) parts.push(hold('press'));
-        break;
-      case 'CALIBRATE':
-        parts.push(note('calibrate'), big('calibrateButton', () => { startTilt(); game.actions.frCalibrated(0); }, 'fr-calibrate'));
-        break;
-      case 'PLAYER_CHOICE': {
-        parts.push(note('choose'));
-        for (const p of (d.players || []).filter((x) => !x.me)) {
-          const b = h('button', { class: 'fr-player', type: 'button', testid: 'fr-player-' + p.guid },
-            p.photoUrl ? h('img', { attrs: { src: p.photoUrl, alt: '' } }) : null, h('span', { text: p.name || '?' }));
-          b.addEventListener('click', () => game.actions.frSabotage(p.guid, 0));
-          parts.push(b);
-        }
-        break;
-      }
-      case 'SKIP_BUTTON':
-        parts.push(big('skip', () => game.actions.frSkip(), 'fr-skip'));
-        break;
-      case 'WAIT_FOR_OTHER_PLAYERS': parts.push(note('waitOthers')); break;
-      case 'INTRO': parts.push(note('intro')); break;
-      case 'WIN_ROUND': case 'WIN_GAME': parts.push(note('win')); break;
-      case 'LOSE_ROUND': case 'LOSE_GAME': parts.push(note('lose')); break;
-      case 'DEAD': parts.push(note('dead')); break;
-      case 'GENERIC_TIMER': case 'SABOTAGE_TIMER': parts.push(note('timer')); break;
-      case 'NOT_ENOUGH_COINS': parts.push(note('coins')); break;
-      case 'LOOK_AT_TV': case 'EMPTY': case '': parts.push(note('lookAtTv')); break;
-      default:
-        parts.push(note('lookAtTv'), h('p', { class: 'fr-debug', text: (d.level || '') + ' / ' + ui }));
-    }
-    if (s.MustPressReady && ui !== 'FINISHED') parts.push(big('ready', () => game.actions.frReady(), 'fr-ready'));
-    // Levels that steer by tilt want it whenever the console listens for it.
-    if (s.GyroInputEnabled && ui !== 'MOVEMENT') parts.push(...tiltPanel());
-    if (!s.GyroInputEnabled && ui !== 'MOVEMENT' && ui !== 'CALIBRATE') stopTilt();
-    if (ui !== 'CUSTOMIZE_AVATAR') stopShake();
-    box.append(...parts.filter(Boolean));
+    tiltDot = null;
+    while (body.firstChild) body.removeChild(body.firstChild);
+    body.append(...controls(v));
   }
 
   update(view);

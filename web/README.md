@@ -25,6 +25,8 @@ the service worker work there. On a phone the page must be served over https.
   (reasons gamefull, version, onlyone, notallowed, failed, nogame, replaced,
   shutdown), `pause`, `leave`, `reconnecting`, `bad-connection`.
   Example: `#demo=holding:look-at-tv&overlay=pause`.
+- `&look=own` (Frantics only) shows our own look even when the build holds
+  the app's art.
 
 ## Structure
 
@@ -41,6 +43,7 @@ sits in `js/games/<game>/`:
 | `js/games/index.js` | the table of games; the only place in shared code that names them |
 | `js/games/thatsyou/` | That's You!: `page.js`, `def.js`, `messages.js`, `machine.js`, `uploads.js`, `texts.js`, `art.js`, `screens/`, `components/`, `draw/` |
 | `js/games/kip/` | Knowledge is Power: `page.js`, `def.js`, `messages.js`, `machine.js`, `texts.js`, `art.js`, `screens/`, plus its obstacles and full-screen helper |
+| `js/games/frantics/` | Frantics: `page.js`, `def.js`, its UNET message code, `machine.js`, `texts.js`, `art.js`, `screens/play.js` |
 
 A game describes itself to the shared page in `page.js` (texts, screens, how
 to load its art, an optional start hook) and to the session in `def.js`
@@ -91,7 +94,9 @@ through `textContent` only and are shown with `white-space: pre-line`.
 The art and texts of a game sit in a folder of the built page named after it
 (`thatsyou/`, `kip/`). Each game loads its own through `loadArt` of its `page.js`: That's You! with
 the manifest reader `js/assets/assets.js` plus its own sections (cards,
-scenarios), Knowledge is Power with `js/games/kip/art.js`. Missing or invalid -> neutral mode: system fonts,
+scenarios), Knowledge is Power with `js/games/kip/art.js`, Frantics with
+`js/games/frantics/art.js` (a look of its own without the app, see that
+folder's README). Missing or invalid -> neutral mode: system fonts,
 high contrast dark theme, numbered card tiles, our own icons and English
 texts. With the manifest `body.art` is set and CSS variables carry the fonts
 (`--font-heading`, `--font-body`, `--font-text`) and images (`--art-table`,
