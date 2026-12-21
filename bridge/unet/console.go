@@ -16,8 +16,8 @@ type Console struct {
 	link  *link
 	peer  *net.UDPAddr
 	inbox []Message
-	done chan struct{}
-	wg   sync.WaitGroup
+	done  chan struct{}
+	wg    sync.WaitGroup
 }
 
 // ListenConsole starts a console on ip with a free port.
@@ -66,7 +66,9 @@ func (c *Console) readLoop() {
 		if c.link == nil && n >= 7 && b[0] == 0 && b[1] == 0 && b[2] == pktConnect {
 			c.peer = from
 			c.link = newLink(now, func(out []byte) { c.conn.WriteToUDP(out, from) },
-				func(m Message) { c.inbox = append(c.inbox, Message{Type: m.Type, Payload: append([]byte(nil), m.Payload...)}) })
+				func(m Message) {
+					c.inbox = append(c.inbox, Message{Type: m.Type, Payload: append([]byte(nil), m.Payload...)})
+				})
 			c.link.connected = true
 			c.link.peerSession = uint16(b[5])<<8 | uint16(b[6])
 			c.link.sendPing(now) // accepts the connection
