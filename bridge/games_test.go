@@ -2,7 +2,7 @@ package main
 
 import (
 	"bytes"
-	"encoding/hex"
+	"encoding/binary"
 	"os"
 	"testing"
 )
@@ -21,29 +21,30 @@ func withGame(t *testing.T, g *gameProfile) {
 	t.Cleanup(func() { game = old })
 }
 
-func unhex(t *testing.T, s string) []byte {
-	t.Helper()
-	b, err := hex.DecodeString(s)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
-}
-
-// Packets recorded between the original Knowledge is Power app and a PS4
-// (the device id is replaced with a made-up one).
-func TestKnowledgeIsPowerMatchesTheCapture(t *testing.T) {
+// Knowledge is Power's packets, assembled field by field from the layout in
+// docs/protocol.md (sections 1.3 to 1.6) with this game's magic bytes.
+func TestKnowledgeIsPowerPacketLayout(t *testing.T) {
 	withGame(t, gameKnowledge)
+	cat := func(parts ...[]byte) []byte { return bytes.Join(parts, nil) }
+	le32 := func(v uint32) []byte { return binary.LittleEndian.AppendUint32(nil, v) }
 
-	join := unhex(t, "0c89e8846103f41b2400000030303030303030302d303030302d343030302d383030302d303030303030303030303031")
-	if got := encodeJoinRequest(0x1b, "00000000-0000-4000-8000-000000000001"); !bytes.Equal(got, join) {
+	// join request: magic, nonce, u32 length, device id
+	const uid = "00000000-0000-4000-8000-000000000001"
+	join := cat([]byte{0x0C, 0x89, 0xE8, 0x84, 0x61, 0x03, 0xF4}, []byte{0x1b}, le32(uint32(len(uid))), []byte(uid))
+	if got := encodeJoinRequest(0x1b, uid); !bytes.Equal(got, join) {
 		t.Fatalf("join request\n got %x\nwant %x", got, join)
 	}
-	if !bytes.HasPrefix(unhex(t, "4edd96663b274f1b"), game.joinResponse) {
-		t.Fatal("join response magic does not match the capture")
+	// join response: magic, then the nonce
+	if !bytes.HasPrefix(cat([]byte{0x4E, 0xDD, 0x96, 0x66, 0x3B, 0x27, 0x4F}, []byte{0x1b}), game.joinResponse) {
+		t.Fatal("join response magic")
 	}
 
-	part := unhex(t, "ae7f0300000001000000000000005b000000000000003329b1e2ffff510000007b2254797065537472696e67223a22496e7465726661636556657273696f6e4d657373616765222c22496e7465726661636556657273696f6e223a224b49505f323031362d31312d31342d31323232227d")
+	// a message: magic, transfer id, u32 length, then the JSON
+	jsonID := int32(jsonTransferID)
+	const want = `{"TypeString":"InterfaceVersionMessage","InterfaceVersion":"KIP_2016-11-14-1222"}`
+	msg := cat([]byte{0x33, 0x29}, le32(uint32(jsonID)), le32(uint32(len(want))), []byte(want))
+	// carried in one data part: magic, transfer id, part count, index, length, offset, payload
+	part := cat([]byte{0xAE, 0x7F}, le32(3), le32(1), le32(0), le32(uint32(len(msg))), le32(0), msg)
 	p, err := decodeDataPart(part)
 	if err != nil {
 		t.Fatal(err)
@@ -58,7 +59,6 @@ func TestKnowledgeIsPowerMatchesTheCapture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	const want = `{"TypeString":"InterfaceVersionMessage","InterfaceVersion":"KIP_2016-11-14-1222"}`
 	if len(segs) != 1 || segs[0].id != jsonTransferID || string(segs[0].data) != want {
 		t.Fatalf("message: %+v", segs)
 	}
@@ -66,9 +66,10 @@ func TestKnowledgeIsPowerMatchesTheCapture(t *testing.T) {
 		t.Fatalf("message does not re-encode\n got %x\nwant %x", got, p.data)
 	}
 
-	ack := unhex(t, "8a33ffffffff0000000000000000000000000000000000000000000000000000000000000000")
-	if got := encodeAck(ackOf(-1)); !bytes.Equal(got, ack) {
-		t.Fatalf("heartbeat ack\n got %x\nwant %x", got, ack)
+	// heartbeat ack: shared magic, transfer id -1, no missing parts
+	heartbeat := cat([]byte{0x8A, 0x33}, le32(0xFFFFFFFF), make([]byte, ackSize-6))
+	if got := encodeAck(ackOf(-1)); !bytes.Equal(got, heartbeat) {
+		t.Fatalf("heartbeat ack\n got %x\nwant %x", got, heartbeat)
 	}
 }
 

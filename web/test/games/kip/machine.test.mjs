@@ -1,5 +1,5 @@
-// Knowledge is Power machine: a session shaped like a capture of the real app
-// (names and ids replaced), checking every message the page sends back.
+// Knowledge is Power machine: a whole made-up session in the order the console
+// plays it, checking every message the page sends back.
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
