@@ -18,7 +18,6 @@ companion-app protocol.
 | `pipeline/` | builds the page into `work/web-dist`, unpacking the original apps for their art |
 | `scripts/` | `add-player-ips.sh`: extra local addresses for extra phones |
 | `docs/` | protocol notes and the message catalogue |
-| `prototype/` | the first experiment: a scripted Python player that joins a lobby |
 | `work/`, `bin/` | build output, downloaded tools, unpacked apps; not tracked |
 
 ## One-time setup
@@ -80,7 +79,6 @@ every screen with sample data. Nothing talks to a PS4. Each screen has a
 ```
 (cd bridge && go test ./...)
 node --test $(find web/test -name '*.test.mjs')
-(cd prototype && python3 -m unittest discover -s tests)
 ```
 
 ## Where the parts come from
