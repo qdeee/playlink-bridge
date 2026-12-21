@@ -148,3 +148,11 @@ test('player records reach the machine', () => {
   deliver(TYPE.playerData, rec('p2', 'Al', true));
   assert.deepEqual(machine.state.players.map((p) => p.name), ['Bo']);
 });
+
+test('a shake is a fast turn or a hard jolt', async () => {
+  const { isShake } = await import('../../../js/games/frantics/screens/play.js');
+  assert.equal(isShake({ rotationRate: { alpha: 300, beta: 0, gamma: 0 } }), true); // 5.2 rad/s
+  assert.equal(isShake({ rotationRate: { alpha: 100, beta: 50, gamma: 0 }, acceleration: { x: 1, y: 1, z: 1 } }), false);
+  assert.equal(isShake({ rotationRate: { alpha: null }, acceleration: { x: 3, y: 3, z: 0 } }), true);
+  assert.equal(isShake({}), false);
+});

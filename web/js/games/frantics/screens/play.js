@@ -23,6 +23,23 @@ export const demos = [
 
 const TILT_EVERY_MS = 33; // about as often as the app sends it
 
+// Shake detection in the lobby, with the values of the app's lobby scene
+// (CustScreenManager): a turn faster than 4 rad/s or a jolt of 4 m/s^2 beyond
+// gravity counts as one shake, at most one every 0.25 s.
+export const SHAKE = Object.freeze({ gyro: 4, accel: 4, minDelayMs: 250 });
+
+// True when a devicemotion event is a shake.
+export function isShake(e) {
+  const r = e && e.rotationRate;
+  if (r && r.alpha != null) {
+    const radPerS = Math.hypot(r.alpha || 0, r.beta || 0, r.gamma || 0) * Math.PI / 180;
+    if (radPerS > SHAKE.gyro) return true;
+  }
+  const a = e && e.acceleration;
+  if (a && a.x != null) return Math.hypot(a.x || 0, a.y || 0, a.z || 0) > SHAKE.accel;
+  return false;
+}
+
 function ft(ctx, key) {
   const locale = (ctx.i18n && ctx.i18n.locale) || (typeof navigator !== 'undefined' ? navigator.language : 'en');
   const t = pickTexts(locale);
@@ -47,6 +64,8 @@ export function mount(ctx, view) {
   el.appendChild(box);
   let tiltOn = false;
   let lastTilt = 0;
+  let shakeOn = false;
+  let lastShake = 0;
   let cleanup = [];
 
   function onMotion(e) {
@@ -59,15 +78,39 @@ export function mount(ctx, view) {
     game.actions.frTilt(g.x, g.y, g.upsideDown);
   }
 
-  async function startTilt() {
+  function onShake(e) {
+    const now = Date.now();
+    if (now - lastShake < SHAKE.minDelayMs || !isShake(e)) return;
+    lastShake = now;
+    game.actions.frCustomize();
+  }
+
+  // iOS asks for motion access, and only from a tap.
+  async function motionAllowed() {
     const DM = globalThis.DeviceMotionEvent;
-    if (DM && typeof DM.requestPermission === 'function') {
-      try {
-        if ((await DM.requestPermission()) !== 'granted') return false;
-      } catch {
-        return false;
-      }
+    if (!DM) return false;
+    if (typeof DM.requestPermission !== 'function') return true;
+    try {
+      return (await DM.requestPermission()) === 'granted';
+    } catch {
+      return false;
     }
+  }
+
+  async function startShake() {
+    if (shakeOn || !(await motionAllowed())) return;
+    globalThis.addEventListener('devicemotion', onShake);
+    shakeOn = true;
+  }
+
+  function stopShake() {
+    if (!shakeOn) return;
+    globalThis.removeEventListener('devicemotion', onShake);
+    shakeOn = false;
+  }
+
+  async function startTilt() {
+    if (!(await motionAllowed())) return false;
     if (!tiltOn) {
       globalThis.addEventListener('devicemotion', onMotion);
       tiltOn = true;
@@ -133,7 +176,13 @@ export function mount(ctx, view) {
     const parts = [];
     switch (ui) {
       case 'CUSTOMIZE_AVATAR':
-        parts.push(h('p', { class: 'text', text: ft(ctx, 'customizeHelp') }), big('customize', () => game.actions.frCustomize(), 'fr-customize'));
+        // iOS offers "Undo Typing" on a shake while the name field keeps focus
+        if (globalThis.document && document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        startShake(); // works at once where no permission is asked
+        parts.push(h('p', { class: 'text', text: ft(ctx, 'customizeHelp') }), big('customize', () => {
+          startShake();
+          game.actions.frCustomize();
+        }, 'fr-customize'));
         break;
       case 'FINISHED':
         parts.push(h('p', { class: 'text', text: ft(ctx, 'everybodyHelp') }), big('everybodyReady', () => game.actions.frEverybodyReady(), 'fr-everybody'));
@@ -185,6 +234,7 @@ export function mount(ctx, view) {
     // Levels that steer by tilt want it whenever the console listens for it.
     if (s.GyroInputEnabled && ui !== 'MOVEMENT') parts.push(...tiltPanel());
     if (!s.GyroInputEnabled && ui !== 'MOVEMENT' && ui !== 'CALIBRATE') stopTilt();
+    if (ui !== 'CUSTOMIZE_AVATAR') stopShake();
     box.append(...parts.filter(Boolean));
   }
 
@@ -193,6 +243,7 @@ export function mount(ctx, view) {
     update,
     unmount() {
       stopTilt();
+      stopShake();
       for (const f of cleanup) f();
     },
   };

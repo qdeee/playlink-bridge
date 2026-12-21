@@ -146,7 +146,7 @@ export function createMachine(deps) {
       sentProfile = true;
       show();
     },
-    // Lobby: the TV shows the next look for this player's avatar.
+    // Lobby: one shake of the phone (or a tap) against the box the avatar sits in.
     frCustomize() { send('CustomizeAvatarMessage'); },
     frEverybodyReady() { send('EverybodyReadyMessage'); },
     frReady() { send('ReadyToPlayMessage'); },
