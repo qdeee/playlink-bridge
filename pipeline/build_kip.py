@@ -16,6 +16,9 @@ from pipeline import unity
 
 APK_SHA256 = "b8382fe09858b5eabf953322ecefd0485db67c15c8e283ef083b89fc0e15892d"  # com.playstation.knowledge 1.5
 EXPORT_REL = Path("export") / "kip" / "ExportedProject" / "Assets"
+# The art is large and only this game's players need it: the page fetches it
+# on demand instead of caching it at install.
+PRECACHE = False
 
 # Avatar ID on the wire -> name in the app's image files. GOFF and LOVER are
 # matched by looks (the files are called Princess and SkullLady).

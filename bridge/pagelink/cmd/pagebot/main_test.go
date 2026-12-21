@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"pagelink/server"
+	"playlink-bridge/pagelink/server"
 )
 
 type line map[string]any

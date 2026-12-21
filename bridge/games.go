@@ -2,6 +2,8 @@
 // bytes that open each packet; everything else in this package is common.
 package main
 
+import "strings"
+
 // gameProfile holds what differs between the games on the wire.
 type gameProfile struct {
 	id    string // value of the page's "g" join parameter
@@ -33,8 +35,8 @@ var (
 	}
 	games = []*gameProfile{gameThatsYou, gameKnowledge}
 
-	// game is the one this process serves; set once at start-up.
-	game = gameThatsYou
+	// game is the one this process serves; set once at start-up (-game).
+	game *gameProfile
 )
 
 func gameByID(id string) *gameProfile {
@@ -44,4 +46,13 @@ func gameByID(id string) *gameProfile {
 		}
 	}
 	return nil
+}
+
+// gameIDs lists the ids -game accepts.
+func gameIDs() string {
+	ids := make([]string, len(games))
+	for i, g := range games {
+		ids[i] = g.id
+	}
+	return strings.Join(ids, ", ")
 }

@@ -19,8 +19,8 @@ import (
 	"syscall"
 	"time"
 
-	"pagelink/pagehost"
-	"pagelink/server"
+	"playlink-bridge/pagelink/pagehost"
+	"playlink-bridge/pagelink/server"
 )
 
 func logf(format string, args ...any) { log.Printf(format, args...) }
@@ -28,7 +28,7 @@ func logf(format string, args ...any) { log.Printf(format, args...) }
 func main() {
 	var (
 		consoleFlag = flag.String("console", "", "IP address of the PS4 (required)")
-		gameFlag    = flag.String("game", gameThatsYou.id, "which game runs on the PS4: thatsyou or kip")
+		gameFlag    = flag.String("game", "", "which game runs on the PS4 (required): "+gameIDs())
 		pageDir     = flag.String("page", "", "folder with the built phone page (work/web-dist)")
 		pageURL     = flag.String("page-url", "", "public https address where the page is already hosted (skips the tunnel)")
 		extraIPs    = flag.String("player-ips", "", "comma-separated extra local addresses, one per additional player")
@@ -44,7 +44,7 @@ func main() {
 	if g := gameByID(*gameFlag); g != nil {
 		game = g
 	} else {
-		fatal("unknown game %q: use -game thatsyou or -game kip", *gameFlag)
+		fatal("unknown game %q: -game takes one of %s", *gameFlag, gameIDs())
 	}
 	if *demo {
 		runDemo(*pageDir, *pageURL, *cloudflared, *stateDir)

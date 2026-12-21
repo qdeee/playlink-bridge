@@ -17,7 +17,8 @@ packages are kept here.
 | `client/` | the page side in Go (tests and pagebot) |
 | `cmd/pagebot/` | JSON-lines page emulator |
 
-Tests: `go test ./...` in this folder.
+It is a package of the bridge's module (`playlink-bridge/pagelink/...`).
+Tests: `go test ./pagelink/...` from `bridge/`.
 
 ## pagebot
 

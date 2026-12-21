@@ -30,7 +30,7 @@ import (
 	"syscall"
 	"time"
 
-	"pagelink/client"
+	"playlink-bridge/pagelink/client"
 )
 
 type output struct {

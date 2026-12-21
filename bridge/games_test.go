@@ -3,8 +3,15 @@ package main
 import (
 	"bytes"
 	"encoding/hex"
+	"os"
 	"testing"
 )
+
+// Tests that do not say otherwise run as a bridge started for That's You!.
+func TestMain(m *testing.M) {
+	game = gameThatsYou
+	os.Exit(m.Run())
+}
 
 // withGame runs a test body as if the bridge had been started for g.
 func withGame(t *testing.T, g *gameProfile) {

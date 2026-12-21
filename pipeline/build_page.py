@@ -27,8 +27,8 @@ GAMES = [
     ("thatsyou", "That's You!", "1.6", build_thatsyou),
     ("kip", "Knowledge is Power", "1.5", build_kip),
 ]
-# Knowledge is Power's art is large and only its players need it: fetched on demand.
-NOT_PRECACHED_DIRS = ("kip/",)
+# Games whose builder sets PRECACHE = False fetch their art on demand.
+NOT_PRECACHED_DIRS = tuple(f"{gid}/" for gid, _, _, builder in GAMES if not getattr(builder, "PRECACHE", True))
 EXPORT_SETTINGS = {
     "ScriptExportMode": "Decompiled",
     "ScriptContentLevel": "Level2",

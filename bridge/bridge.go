@@ -7,7 +7,7 @@ import (
 	"net"
 	"time"
 
-	"pagelink/server"
+	"playlink-bridge/pagelink/server"
 )
 
 const (

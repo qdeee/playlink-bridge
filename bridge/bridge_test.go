@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"pagelink/client"
-	"pagelink/server"
+	"playlink-bridge/pagelink/client"
+	"playlink-bridge/pagelink/server"
 )
 
 // --- codec -------------------------------------------------------------------

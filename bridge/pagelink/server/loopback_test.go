@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"pagelink/client"
-	"pagelink/server"
+	"playlink-bridge/pagelink/client"
+	"playlink-bridge/pagelink/server"
 )
 
 const testBase = "http://127.0.0.1:8088/"

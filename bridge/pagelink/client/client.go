@@ -22,7 +22,7 @@ import (
 	"github.com/pion/logging"
 	"github.com/pion/webrtc/v4"
 
-	"pagelink/server"
+	"playlink-bridge/pagelink/server"
 )
 
 // Params are the values of a join URL fragment.
