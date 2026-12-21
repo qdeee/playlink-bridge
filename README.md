@@ -1,5 +1,7 @@
 # playlink-bridge
 
+[![test](https://github.com/qdeee/playlink-bridge/actions/workflows/test.yml/badge.svg)](https://github.com/qdeee/playlink-bridge/actions/workflows/test.yml)
+
 Play the PS4 PlayLink party games *That's You!* and *Knowledge is Power* with
 phone browsers, now that their companion apps are gone from the app stores.
 
