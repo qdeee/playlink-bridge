@@ -220,7 +220,7 @@ func freeUDPPort(t *testing.T) int {
 }
 
 // startBridge runs a bridge on loopback and returns a connected page emulator.
-func startBridge(t *testing.T, console *fakeConsole, phonePort int) *client.Client {
+func startBridge(t *testing.T, consolePort, phonePort int) *client.Client {
 	srv, err := server.Start(server.Config{LANIP: "127.0.0.1", CertPath: filepath.Join(t.TempDir(), "cert.pem")})
 	if err != nil {
 		t.Fatal(err)
@@ -231,7 +231,7 @@ func startBridge(t *testing.T, console *fakeConsole, phonePort int) *client.Clie
 		defer close(done)
 		newBridge(bridgeConfig{
 			consoleIP: net.IPv4(127, 0, 0, 1), playerIPs: []net.IP{net.IPv4(127, 0, 0, 1)},
-			consolePort: console.port(), listenPort: phonePort,
+			consolePort: consolePort, listenPort: phonePort,
 		}, srv).run(ctx)
 	}()
 	t.Cleanup(func() { cancel(); <-done; srv.Stop() })
@@ -272,7 +272,7 @@ func nextFrame(t *testing.T, page *client.Client) client.Frame {
 func TestPlayerJoinsAndExchangesMessagesAndContent(t *testing.T) {
 	phonePort := freeUDPPort(t)
 	console := startFakeConsole(t, phonePort, 0)
-	page := startBridge(t, console, phonePort)
+	page := startBridge(t, console.port(), phonePort)
 
 	if err := page.Hello("device-uid-1"); err != nil {
 		t.Fatal(err)
@@ -338,7 +338,7 @@ func TestPlayerJoinsAndExchangesMessagesAndContent(t *testing.T) {
 func TestConsoleRefusalReachesThePage(t *testing.T) {
 	phonePort := freeUDPPort(t)
 	console := startFakeConsole(t, phonePort, 2)
-	page := startBridge(t, console, phonePort)
+	page := startBridge(t, console.port(), phonePort)
 	if err := page.Hello("device-uid-2"); err != nil {
 		t.Fatal(err)
 	}

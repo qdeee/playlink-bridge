@@ -16,37 +16,22 @@ const (
 	readBufBytes = 2048
 )
 
-type sessionEventKind int
-
-const (
-	evJoined sessionEventKind = iota
-	evRefused
-	evSegment
-	evDead
-)
-
-type sessionEvent struct {
-	session *consoleSession
-	kind    sessionEventKind
-	reason  int     // evRefused
-	seg     segment // evSegment
-	detail  string  // evDead
-}
-
-// consoleSession is one player's UDP link to the console. The console tells
-// players apart by source IP only, so every session binds its own local IP.
+// consoleSession is one player's UDP link to a console running a Wish
+// Studios game. The console tells players apart by source IP only, so every
+// session binds its own local IP.
 type consoleSession struct {
 	uid     string
 	localIP net.IP
 	console *net.UDPAddr
-	events  chan<- sessionEvent
+	events  chan<- linkEvent
+	owner   consoleLink // what the bridge knows this session as
 
 	recv *net.UDPConn // console -> us, bound to localIP:9060
 	send *net.UDPConn // us -> console, bound to localIP:ephemeral
 
 	mu        sync.Mutex
 	rel       *reliable
-	inbox     []sessionEvent
+	inbox     []linkEvent
 	joined    bool
 	nonce     byte
 	lastJoin  time.Time
@@ -58,16 +43,7 @@ type consoleSession struct {
 	wg       sync.WaitGroup
 }
 
-type sessionConfig struct {
-	uid         string
-	localIP     net.IP
-	consoleIP   net.IP
-	consolePort int // 0 = 9066
-	listenPort  int // 0 = 9060
-	events      chan<- sessionEvent
-}
-
-func startConsoleSession(cfg sessionConfig) (*consoleSession, error) {
+func startConsoleSession(cfg linkConfig, owner consoleLink) (*consoleSession, error) {
 	if cfg.consolePort == 0 {
 		cfg.consolePort = consolePort
 	}
@@ -89,6 +65,7 @@ func startConsoleSession(cfg sessionConfig) (*consoleSession, error) {
 		localIP: cfg.localIP,
 		console: &net.UDPAddr{IP: cfg.consoleIP, Port: cfg.consolePort},
 		events:  cfg.events,
+		owner:   owner,
 		recv:    recv,
 		send:    send,
 		nonce:   byte(rand.Intn(127)),
@@ -110,8 +87,8 @@ func (s *consoleSession) write(b []byte) {
 	s.send.WriteToUDP(b, s.console)
 }
 
-func (s *consoleSession) emit(ev sessionEvent) {
-	ev.session = s
+func (s *consoleSession) emit(ev linkEvent) {
+	ev.link = s.owner
 	select {
 	case s.events <- ev:
 	case <-s.stop:
@@ -162,10 +139,10 @@ func (s *consoleSession) onDatagram(b []byte) {
 		case len(b) >= 8 && bytes.HasPrefix(b, game.joinResponse) && b[7] == s.nonce:
 			s.joined = true
 			s.mu.Unlock()
-			s.emit(sessionEvent{kind: evJoined})
+			s.emit(linkEvent{kind: evJoined})
 		case len(b) >= 8 && game.joinRefuse != nil && bytes.HasPrefix(b, game.joinRefuse):
 			s.mu.Unlock()
-			s.emit(sessionEvent{kind: evRefused, reason: int(b[7])})
+			s.emit(linkEvent{kind: evRefused, reason: int(b[7])})
 		default:
 			s.mu.Unlock()
 		}
@@ -190,7 +167,7 @@ func (s *consoleSession) onMessage(message []byte) {
 	}
 	for _, seg := range segs {
 		seg.data = append([]byte(nil), seg.data...)
-		s.inbox = append(s.inbox, sessionEvent{kind: evSegment, seg: seg})
+		s.inbox = append(s.inbox, linkEvent{kind: evMessage, data: seg})
 	}
 }
 
@@ -221,7 +198,7 @@ func (s *consoleSession) tickLoop() {
 			}
 			s.mu.Unlock()
 			if dead != "" {
-				s.emit(sessionEvent{kind: evDead, detail: dead})
+				s.emit(linkEvent{kind: evDead, detail: dead})
 				return
 			}
 		}
