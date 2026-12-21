@@ -88,58 +88,7 @@ body.art .quickdraw-holding .pill { font-size: 1.1rem; padding: 8px 18px; }
 .counter { min-width: 3.5em; text-align: end; }
 body.art .card-panel .counter { color: #4a4a4a; font-weight: 700; }
 .form .btn-primary { width: min(100%, 320px); }
-
-/* cards */
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 10px;
-  width: 100%;
-}
-.card-choice {
-  appearance: none; padding: 0; border: 3px solid transparent; background: none; border-radius: 10px;
-  cursor: pointer; touch-action: manipulation; min-height: var(--tap);
-}
-.card-choice.selected { border-color: var(--accent); transform: translateY(-3px); }
-.card-face { display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; object-fit: cover; }
-.card-tile {
-  display: grid; place-items: center; color: #fff;
-  font-family: var(--font-heading); font-weight: 900;
-  border: 2px solid rgba(255, 255, 255, 0.5);
-  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.25), rgba(0, 0, 0, 0.25));
-}
-.card-tile .card-num { font-size: 1.4rem; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
-.card-face.large .card-num { font-size: 3.2rem; }
-.card-face.medium .card-num { font-size: 2.2rem; }
-.card-tile-1 { background-color: #d64545; }
-.card-tile-2 { background-color: #e07b39; }
-.card-tile-3 { background-color: #c9a227; }
-.card-tile-4 { background-color: #7bab35; }
-.card-tile-5 { background-color: #2e9d5b; }
-.card-tile-6 { background-color: #1f9e9a; }
-.card-tile-7 { background-color: #2f7fd1; }
-.card-tile-8 { background-color: #4a5bd4; }
-.card-tile-9 { background-color: #7a4ed1; }
-.card-tile-10 { background-color: #b3449f; }
-.card-tile-11 { background-color: #d2486f; }
-.card-tile-12 { background-color: #6b7280; }
-.card-preview { width: min(46vw, 190px); touch-action: none; }
-.card-preview .card-face { box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); }
-.card-screen .btn-primary { width: min(100%, 320px); }
-
-/* confirm profile */
-.confirm-profile { display: flex; align-items: center; justify-content: center; gap: 14px; touch-action: none; width: 100%; }
-.polaroid-frame { display: flex; flex-direction: column; }
-.polaroid-frame .polaroid { width: min(44vw, 200px); padding-bottom: 0; border-radius: 4px 4px 0 0; }
-.polaroid-caption {
-  margin: 0; background: #fdfdf8; color: #1d1d1d; text-align: center; padding: 8px 6px 12px;
-  font-family: var(--font-heading); font-weight: 800; border-radius: 0 0 4px 4px; overflow-wrap: anywhere;
-}
-.confirm-card { width: min(30vw, 130px); }
 .confirm .btn-primary { width: min(100%, 320px); }
-
-/* quickdraw holding */
-.qd-picture { width: min(64vw, 240px); padding-bottom: 10px; }
 
 /* continue and start */
 .continue { gap: 28px; }
@@ -156,14 +105,6 @@ body.art .card-panel .counter { color: #4a4a4a; font-weight: 700; }
 .hold-button.charging { transform: scale(0.97); }
 .hold-button.done { background: var(--ok); }
 
-/* joker */
-.joker-art { width: min(56vw, 220px); color: var(--accent); }
-.joker-art .icon { width: 100%; height: auto; aspect-ratio: 1; }
-.joker-img { width: 100%; height: auto; display: block; clip-path: circle(35% at 50% 50%); }
-.joker-counter { display: flex; align-items: center; gap: 12px; }
-.joker-count { margin: 0; font-family: var(--font-heading); font-weight: 900; font-size: 3rem; color: var(--accent); }
-.joker-label { text-align: start; font-weight: 800; }
-
 /* demo index */
 .demo-index .screen-host { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px; }
 .demo-back {
@@ -173,10 +114,6 @@ body.art .card-panel .counter { color: #4a4a4a; font-weight: 700; }
 .demo-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; }
 .demo-list li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .demo-list strong { min-width: 9em; }
-
-@media (min-width: 700px) {
-  .card-grid { grid-template-columns: repeat(6, 1fr); }
-}
 @media (max-height: 640px) {
   .stack { padding-top: 12px; padding-bottom: 12px; gap: 12px; }
   .connect-actions { min-height: 110px; }
