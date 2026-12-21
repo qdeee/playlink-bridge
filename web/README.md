@@ -38,12 +38,21 @@ sits in `js/games/<game>/`:
 | `js/camera/` | camera with effects and photo capture |
 | `js/ui/` | screen host, registry, overlays, shared screens (connect, name, selfie, holding, continue) and components |
 | `js/assets/`, `js/i18n/`, `js/util/` | art lookup, texts, small helpers |
-| `js/games/thatsyou/` | That's You!: `def.js`, `messages.js`, `machine.js`, `texts.js`, `screens/`, `components/`, `draw/` |
-| `js/games/kip/` | Knowledge is Power: `def.js`, `messages.js`, `machine.js`, `screens/`, plus its art, effects and texts |
+| `js/games/index.js` | the table of games; the only place in shared code that names them |
+| `js/games/thatsyou/` | That's You!: `page.js`, `def.js`, `messages.js`, `machine.js`, `uploads.js`, `texts.js`, `art.js`, `screens/`, `components/`, `draw/` |
+| `js/games/kip/` | Knowledge is Power: `page.js`, `def.js`, `messages.js`, `machine.js`, `texts.js`, `art.js`, `screens/`, plus its obstacles and full-screen helper |
 
-`def.js` is what `game.js` needs from a game (interface version, message
-check, state machine); `main.js` picks one by the `g=` of the join link.
-`test/` mirrors the same folders.
+A game describes itself to the shared page in `page.js` (texts, screens, how
+to load its art, an optional start hook) and to the session in `def.js`
+(interface version, message check, state machine). `main.js` and
+`js/ui/registry.js` reach a game only through the table, by the `g=` of the
+join link. The rule for the shared folders: they name no game and none of
+one game's rounds; whatever only one game needs lives in its folder.
+`test/` mirrors the same folders (`test/games/<game>/`).
+
+To add a game: a folder with `page.js` and `def.js`, one line in
+`js/games/index.js`, a stylesheet in `index.html`, a builder in
+`pipeline/build_page.py` and a profile in `bridge/games.go`.
 
 
 - `index.html` (CSP, see the contract), `manifest.webmanifest`, `sw.js`,
@@ -80,9 +89,9 @@ through `textContent` only and are shown with `white-space: pre-line`.
 ## Art versus neutral
 
 The art and texts of a game sit in a folder of the built page named after it
-(`thatsyou/`, `kip/`). `js/assets/assets.js` reads `thatsyou/art/manifest.json`
-(written by `pipeline/build_thatsyou.py`); Knowledge is Power has its own
-loader, `js/games/kip/art.js`. Missing or invalid -> neutral mode: system fonts,
+(`thatsyou/`, `kip/`). Each game loads its own through `loadArt` of its `page.js`: That's You! with
+the manifest reader `js/assets/assets.js` plus its own sections (cards,
+scenarios), Knowledge is Power with `js/games/kip/art.js`. Missing or invalid -> neutral mode: system fonts,
 high contrast dark theme, numbered card tiles, our own icons and English
 texts. With the manifest `body.art` is set and CSS variables carry the fonts
 (`--font-heading`, `--font-body`, `--font-text`) and images (`--art-table`,

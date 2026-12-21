@@ -8,8 +8,7 @@ Modules: `camera.js` (getUserMedia, flip, 10 s delayed release),
 `effects.js` (EFFECTS table, WebGL renderer, 2D fallback), `shaders.js`,
 `maps.js` (art maps through `assets.effectMap`, procedural fallback),
 `png.js` (PNG decoder so map alpha stays unpremultiplied), `capture.js`
-(JPEG rule, placeholder portrait). The drawing surface of That's You! is in
-`../games/thatsyou/draw/`.
+(JPEG rule, placeholder portrait).
 
 ## Additions to the contract (extra, optional to use)
 

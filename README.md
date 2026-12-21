@@ -11,10 +11,10 @@ companion-app protocol.
 | Folder | What it is |
 |---|---|
 | `run.sh` | starts everything: a game, or the demo list of screens |
-| `bridge/` | the Go program that talks to the PS4 (UDP) and to the phones (WebRTC) |
+| `bridge/` | the Go program that talks to the PS4 (UDP) and to the phones (WebRTC): one Go module, `games.go` is its table of games; `_test.go` files sit beside the code they test, the binary is built into `bin/` |
 | `bridge/pagelink/` | the link to the phone page: WebRTC server, page host and tunnel (from thats-you-desktop) |
 | `web/` | the phone page: plain HTML, CSS and ES modules, no build step |
-| `web/js/games/` | what differs per game: `thatsyou/` and `kip/`, each with its messages, state machine and screens |
+| `web/js/games/` | what differs per game: `thatsyou/` and `kip/`, each with its messages, state machine and screens; `index.js` is the table of games |
 | `pipeline/` | builds the page into `work/web-dist`: `build_page.py` runs it, `build_thatsyou.py` and `build_kip.py` unpack each app's art |
 | `scripts/` | `add-player-ips.sh`: extra local addresses for extra phones |
 | `docs/` | protocol notes and the message catalogue |
