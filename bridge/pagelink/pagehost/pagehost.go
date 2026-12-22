@@ -2,6 +2,10 @@
 // Cloudflare quick tunnel (cloudflared tunnel --url), so phones get an HTTPS address with a
 // trusted certificate without any account or domain. Game traffic does not go through the
 // tunnel: phones talk to the game directly over WebRTC on the LAN.
+//
+// With Token set it runs the owner's own tunnel instead (cloudflared tunnel run), whose public
+// host name is configured at Cloudflare to point at Listen. Such an address is fixed and can be
+// guessed, so PathPrefix keeps the page under a secret path.
 package pagehost
 
 import (
@@ -50,6 +54,14 @@ type Config struct {
 	// PidFile records the running cloudflared. If the game was killed or crashed, its tunnel
 	// may still run; the next Start ends it (only if that process is a cloudflared). "" = none.
 	PidFile string
+
+	// Own tunnel. Token "" = a quick tunnel. The token is handed to cloudflared in TUNNEL_TOKEN,
+	// never on its command line, where other users of the computer could read it.
+	Token     string
+	PublicURL string // the page's address through the own tunnel, ending in "/"
+	// PathPrefix serves the page only below this path ("/secret/"); every other path is 404.
+	// "" = at the root.
+	PathPrefix string
 }
 
 // endStale ends a cloudflared left behind by an earlier run, named in the pid file.
@@ -187,6 +199,12 @@ func Start(cfg Config) (*Host, error) {
 	if cfg.VerifyFor == 0 {
 		cfg.VerifyFor = 90 * time.Second
 	}
+	if cfg.Token != "" && !strings.HasSuffix(cfg.PublicURL, "/") {
+		return nil, fmt.Errorf("the own tunnel's page address must end in /: %q", cfg.PublicURL)
+	}
+	if cfg.PathPrefix != "" && (!strings.HasPrefix(cfg.PathPrefix, "/") || !strings.HasSuffix(cfg.PathPrefix, "/")) {
+		return nil, fmt.Errorf("path prefix must start and end with /: %q", cfg.PathPrefix)
+	}
 	if cfg.PidFile != "" {
 		endStale(cfg.PidFile, cfg.Cloudflared)
 	}
@@ -249,16 +267,41 @@ func (h *Host) handler() http.Handler {
 	mime.AddExtensionType(".js", "text/javascript; charset=utf-8")
 	mime.AddExtensionType(".mjs", "text/javascript; charset=utf-8")
 	files := http.FileServer(http.Dir(h.cfg.Dir))
+	prefix := strings.TrimSuffix(h.cfg.PathPrefix, "/") // "" or "/secret"
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && r.Method != http.MethodHead {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		// "private": Cloudflare's edge must not keep copies of the page (it holds art from the
+		// original apps), not even of its 404s; phones may still cache it, and the service worker does.
+		w.Header().Set("Cache-Control", "private")
+		if prefix != "" {
+			if clean := path.Clean(r.URL.Path); clean != r.URL.Path && clean+"/" != r.URL.Path {
+				http.NotFound(w, r) // dot segments or doubled slashes: never step around the prefix
+				return
+			}
+			if r.URL.Path == prefix {
+				http.Redirect(w, r, prefix+"/", http.StatusMovedPermanently)
+				return
+			}
+			rest, ok := strings.CutPrefix(r.URL.Path, prefix+"/")
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			r2 := *r
+			u := *r.URL
+			u.Path, u.RawPath = "/"+rest, ""
+			r2.URL = &u
+			r = &r2
+		}
 		p := path.Clean("/" + r.URL.Path)
 		if p == "/" || p == "/index.html" || p == "/sw.js" {
-			w.Header().Set("Cache-Control", "no-cache")
+			w.Header().Set("Cache-Control", "private, no-cache")
 		}
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer") // keeps the secret path out of Referer
 		files.ServeHTTP(w, r)
 	})
 }
@@ -323,8 +366,15 @@ func (h *Host) runOnce() error {
 		h.state = Starting
 	}
 	h.mu.Unlock()
-	cmd := exec.Command(h.cfg.Cloudflared, "tunnel", "--no-autoupdate", "--url", "http://"+h.Addr())
-	cmd.Env = append(os.Environ(), h.cfg.Env...)
+	var cmd *exec.Cmd
+	if h.cfg.Token != "" {
+		cmd = exec.Command(h.cfg.Cloudflared, "tunnel", "--no-autoupdate", "run")
+		cmd.Env = append(os.Environ(), "TUNNEL_TOKEN="+h.cfg.Token)
+	} else {
+		cmd = exec.Command(h.cfg.Cloudflared, "tunnel", "--no-autoupdate", "--url", "http://"+h.Addr())
+		cmd.Env = os.Environ()
+	}
+	cmd.Env = append(cmd.Env, h.cfg.Env...)
 	hideWindow(cmd)
 	pr, pw := io.Pipe()
 	cmd.Stdout, cmd.Stderr = pw, pw
@@ -350,6 +400,7 @@ func (h *Host) runOnce() error {
 	}
 	attachChild(cmd)
 	var last []string
+	verifying := false // an own tunnel logs one line per connection (usually four)
 	lines := make(chan struct{})
 	go func() {
 		defer close(lines)
@@ -357,7 +408,12 @@ func (h *Host) runOnce() error {
 		sc.Buffer(make([]byte, 64*1024), 1024*1024)
 		for sc.Scan() {
 			line := sc.Text()
-			if u, ok := ParseURL(line); ok {
+			if h.cfg.Token != "" {
+				if !verifying && strings.Contains(line, "Registered tunnel connection") {
+					verifying = true
+					go h.verify(cmd, h.cfg.PublicURL)
+				}
+			} else if u, ok := ParseURL(line); ok {
 				go h.verify(cmd, u+"/")
 			}
 			if strings.Contains(line, "ERR") || strings.Contains(line, "error") {

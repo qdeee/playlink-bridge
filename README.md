@@ -42,8 +42,10 @@ phone browser  --WebRTC, local network-->  bridge (this computer)  --UDP-->  PS4
   screens: answers, drawing, camera with effects and so on.
 - The page has to be served over **https**, because phone browsers only allow
   the camera there. The bridge gets a temporary `trycloudflare.com` address
-  for the page, with no account needed. Game traffic does not go through the
-  tunnel: the phones talk to the bridge directly over the local network.
+  for the page, with no account needed, or uses your own tunnel for a fixed
+  address (see [A fixed address](#a-fixed-address-optional)). Game traffic
+  does not go through the tunnel: the phones talk to the bridge directly over
+  the local network.
 
 ## Requirements
 
@@ -114,6 +116,46 @@ console yet.
 This prints a link to a list of every screen with sample data. Nothing
 connects to a PS4, so it is handy for trying the page on a phone.
 
+### A fixed address (optional)
+
+The temporary address changes on every start and takes some seconds to come
+up. If you have a domain on Cloudflare, the bridge can use your own
+Cloudflare tunnel instead: the address stays the same (a printed QR code keeps
+working) and it is ready in a couple of seconds.
+
+1. In the Cloudflare dashboard, open Networking → Tunnels and create a
+   tunnel of type *Cloudflared*. From the install command it shows, copy only
+   the token (the long string starting with `eyJ`); do not run the command,
+   the bridge starts the connector itself.
+2. In the tunnel, on the Routes tab, choose Add route → Published
+   application: a subdomain and your domain (for example `play.example.org`),
+   and Service URL `http://localhost:47080`.
+3. Create `tunnel.json` in the bridge's settings folder and make it readable
+   only by you; the bridge refuses it otherwise:
+   - macOS: `~/Library/Application Support/playlink-bridge/`
+   - Linux: `~/.config/playlink-bridge/`
+   - Windows: `%AppData%\playlink-bridge\`
+
+   ```json
+   {
+     "hostname": "play.example.org",
+     "secret_path": "output of: openssl rand -hex 16",
+     "local_port": 47080,
+     "token": "the tunnel token"
+   }
+   ```
+
+   ```sh
+   chmod 600 ~/Library/Application\ Support/playlink-bridge/tunnel.json   # macOS; on Linux the path above
+   ```
+4. Start the bridge as usual. It logs `connecting your own tunnel for ...`
+   and prints `https://play.example.org/<secret_path>/...` as the link.
+
+A fixed host name is easy to guess, so the page is served only below the
+secret path; every other path answers 404. The page tells Cloudflare not to
+keep copies of it. `-tunnel-config <file>` reads the settings from another
+file. To go back to temporary addresses, rename or delete `tunnel.json`.
+
 ### When something does not work
 
 - `VERBOSE=1 ./run.sh ...` logs every message between the page and the
@@ -154,8 +196,8 @@ python3 -m pipeline.build_page \
 - Everything taken from the apps stays in `work/`, which git ignores. This
   repository does not contain or link to the apps or anything taken from them.
 - While the bridge runs, the built page, including that art, can be reached
-  by anyone who has the tunnel's random address. The address stops working
-  when the bridge stops.
+  by anyone who has the tunnel's random address, or, with your own tunnel,
+  the link with its secret path. Nothing is served when the bridge stops.
 
 ## Repository layout
 

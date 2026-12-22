@@ -28,6 +28,22 @@ func TestMain(m *testing.M) {
 	case "fail":
 		fmt.Fprintln(os.Stderr, "ERR failed to request quick Tunnel: no internet")
 		os.Exit(1)
+	case "named":
+		// An own tunnel: connects only with the token in TUNNEL_TOKEN and never on the command line.
+		for _, a := range os.Args[1:] {
+			if strings.Contains(a, "tok-123") {
+				fmt.Fprintln(os.Stderr, "ERR token on the command line")
+				os.Exit(1)
+			}
+		}
+		if os.Getenv("TUNNEL_TOKEN") != "tok-123" || strings.Join(os.Args[1:], " ") != "tunnel --no-autoupdate run" {
+			fmt.Fprintln(os.Stderr, "ERR bad invocation")
+			os.Exit(1)
+		}
+		for i := 0; i < 4; i++ {
+			fmt.Fprintf(os.Stderr, "2026-12-22T09:00:0%dZ INF Registered tunnel connection connIndex=%d\n", i, i)
+		}
+		time.Sleep(30 * time.Second)
 	}
 }
 
@@ -102,8 +118,12 @@ func TestServesPageWithTypes(t *testing.T) {
 		if r.StatusCode != 200 || !strings.HasPrefix(r.Header.Get("Content-Type"), ctype) {
 			t.Errorf("%s: %d %q, want 200 %q", path, r.StatusCode, r.Header.Get("Content-Type"), ctype)
 		}
-		if (path == "/" || path == "/sw.js") && r.Header.Get("Cache-Control") != "no-cache" {
-			t.Errorf("%s: Cache-Control %q", path, r.Header.Get("Cache-Control"))
+		want := "private"
+		if path == "/" || path == "/sw.js" {
+			want = "private, no-cache"
+		}
+		if r.Header.Get("Cache-Control") != want {
+			t.Errorf("%s: Cache-Control %q, want %q", path, r.Header.Get("Cache-Control"), want)
 		}
 	}
 	r, err := http.Get("http://" + h.Addr() + "/../secret")
@@ -293,5 +313,73 @@ func TestPidFileOfOtherProgramIsNotKilled(t *testing.T) {
 	defer h.Stop()
 	if p, err := os.FindProcess(os.Getppid()); err != nil || p == nil {
 		t.Fatal("parent gone")
+	}
+}
+
+func TestOwnTunnelReady(t *testing.T) {
+	var mu sync.Mutex
+	var verified []string
+	verify := func(url string) error {
+		mu.Lock()
+		defer mu.Unlock()
+		verified = append(verified, url)
+		return nil
+	}
+	h, err := Start(Config{Dir: site(t), Cloudflared: self(t), Env: []string{"FAKE_CF=named"}, Verify: verify,
+		Token: "tok-123", PublicURL: "https://play.example.org/s3cret/", PathPrefix: "/s3cret/", Retry: time.Hour})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Stop()
+	url, _ := waitState(t, h, Ready)
+	if url != "https://play.example.org/s3cret/" {
+		t.Errorf("url %q", url)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(verified) != 1 {
+		t.Errorf("verified %v, want once although four connections registered", verified)
+	}
+}
+
+func TestOwnTunnelNeedsSlash(t *testing.T) {
+	if _, err := Start(Config{Dir: site(t), Cloudflared: "x", Token: "t", PublicURL: "https://play.example.org/s"}); err == nil {
+		t.Error("want error")
+	}
+	if _, err := Start(Config{Dir: site(t), Cloudflared: "x", PathPrefix: "s/"}); err == nil {
+		t.Error("want error")
+	}
+}
+
+func TestSecretPathPrefix(t *testing.T) {
+	h, err := Start(Config{Dir: site(t), Cloudflared: self(t), Env: []string{"FAKE_CF=ok"}, Verify: okVerify,
+		PathPrefix: "/s3cret/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Stop()
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	for path, want := range map[string]int{
+		"/s3cret/": 200, "/s3cret/js/main.js": 200, "/s3cret/sw.js": 200, "/s3cret": 301,
+		"/": 404, "/index.html": 404, "/js/main.js": 404, "/s3cretx/": 404, "/s3cret/../index.html": 404, "/S3CRET/": 404,
+	} {
+		r, err := noRedirect.Get("http://" + h.Addr() + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		io.Copy(io.Discard, r.Body)
+		r.Body.Close()
+		if r.StatusCode != want {
+			t.Errorf("%s: %d, want %d", path, r.StatusCode, want)
+		}
+		if want == 301 && r.Header.Get("Location") != "/s3cret/" {
+			t.Errorf("%s: Location %q", path, r.Header.Get("Location"))
+		}
+		if r.Header.Get("Cache-Control") == "" || !strings.HasPrefix(r.Header.Get("Cache-Control"), "private") {
+			t.Errorf("%s: Cache-Control %q, want private", path, r.Header.Get("Cache-Control"))
+		}
+		if want == 200 && r.Header.Get("Referrer-Policy") != "no-referrer" {
+			t.Errorf("%s: Referrer-Policy %q", path, r.Header.Get("Referrer-Policy"))
+		}
 	}
 }

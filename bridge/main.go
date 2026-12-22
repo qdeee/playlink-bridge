@@ -35,6 +35,7 @@ func main() {
 		udpPort     = flag.Int("webrtc-port", 47000, "UDP port the phones connect to")
 		stateDir    = flag.String("state", defaultStateDir(), "folder for the certificate and tunnel pid file")
 		cloudflared = flag.String("cloudflared", "", "path of cloudflared (default: found on PATH)")
+		tunnelCfg   = flag.String("tunnel-config", "", "your own Cloudflare tunnel for a fixed page address (default: tunnel.json in the -state folder, if there is one; see README)")
 		verbose     = flag.Bool("verbose", false, "log every message")
 		demo        = flag.Bool("demo", false, "only publish the phone page and print a link to the list of its screens; no console needed")
 	)
@@ -47,7 +48,7 @@ func main() {
 		fatal("unknown game %q: -game takes one of %s", *gameFlag, gameIDs())
 	}
 	if *demo {
-		runDemo(*pageDir, *pageURL, *cloudflared, *stateDir)
+		runDemo(*pageDir, *pageURL, *cloudflared, *stateDir, *tunnelCfg)
 		return
 	}
 	consoleIP := net.ParseIP(*consoleFlag).To4()
@@ -81,7 +82,7 @@ func main() {
 	}
 	defer srv.Stop()
 
-	base, stopPage := publishPage(*pageDir, *pageURL, *cloudflared, *stateDir)
+	base, stopPage := publishPage(*pageDir, *pageURL, *cloudflared, *stateDir, *tunnelCfg)
 	defer stopPage()
 	joinURL, err := srv.JoinURL(base)
 	if err != nil {
@@ -106,10 +107,15 @@ func main() {
 }
 
 // publishPage returns the public https address of the phone page, opening a
-// tunnel to the local folder unless an address was given.
-func publishPage(pageDir, pageURL, cloudflared, stateDir string) (string, func()) {
+// tunnel to the local folder unless an address was given: the owner's own tunnel
+// when it is configured, otherwise a quick one with a new random address.
+func publishPage(pageDir, pageURL, cloudflared, stateDir, tunnelCfg string) (string, func()) {
 	if pageURL != "" {
 		return pageURL, func() {}
+	}
+	own, ownPath, err := loadOwnTunnel(tunnelCfg, stateDir)
+	if err != nil {
+		fatal("own tunnel config %s: %v", ownPath, err)
 	}
 	if pageDir == "" {
 		fatal("pass the phone page folder with -page, or its public address with -page-url")
@@ -121,13 +127,21 @@ func publishPage(pageDir, pageURL, cloudflared, stateDir string) (string, func()
 		}
 		cloudflared = exe
 	}
-	host, err := pagehost.Start(pagehost.Config{
+	cfg := pagehost.Config{
 		Dir: pageDir, Cloudflared: cloudflared, PidFile: filepath.Join(stateDir, "cloudflared.pid"),
-	})
+	}
+	if own != nil {
+		cfg.Token, cfg.PublicURL, cfg.PathPrefix, cfg.Listen = own.Token, own.URL(), own.Prefix(), own.Listen()
+	}
+	host, err := pagehost.Start(cfg)
 	if err != nil {
 		fatal("%v", err)
 	}
-	logf("opening a temporary public address for the phone page...")
+	if own != nil {
+		logf("connecting your own tunnel for %s (settings: %s)...", own.Hostname, ownPath)
+	} else {
+		logf("opening a temporary public address for the phone page...")
+	}
 	base, err := waitForTunnel(host)
 	if err != nil {
 		host.Stop()
@@ -138,11 +152,11 @@ func publishPage(pageDir, pageURL, cloudflared, stateDir string) (string, func()
 
 // runDemo publishes the page and prints a link to the list of its screens,
 // each shown with sample data. Nothing talks to a console.
-func runDemo(pageDir, pageURL, cloudflared, stateDir string) {
+func runDemo(pageDir, pageURL, cloudflared, stateDir, tunnelCfg string) {
 	if err := os.MkdirAll(stateDir, 0o700); err != nil {
 		fatal("%v", err)
 	}
-	base, stopPage := publishPage(pageDir, pageURL, cloudflared, stateDir)
+	base, stopPage := publishPage(pageDir, pageURL, cloudflared, stateDir, tunnelCfg)
 	defer stopPage()
 	link := strings.TrimRight(base, "/") + "/#demo&g=" + game.id
 	fmt.Println()
@@ -211,7 +225,8 @@ func waitForTunnel(host *pagehost.Host) (string, error) {
 		}
 		time.Sleep(time.Second)
 	}
-	return "", fmt.Errorf("the tunnel for the phone page did not come up; check the internet connection")
+	return "", fmt.Errorf("the tunnel for the phone page did not come up; check the internet connection" +
+		" (own tunnel: also its token, and that its public hostname points at http://localhost:<local_port>)")
 }
 
 func printQR(text string) {

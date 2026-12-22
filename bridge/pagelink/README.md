@@ -13,7 +13,7 @@ packages are kept here.
 | Path | What |
 |---|---|
 | `server/` | the server the page connects to: sessions, frames, join link, QR code |
-| `pagehost/` | serves the built page and opens the tunnel |
+| `pagehost/` | serves the built page and opens the tunnel (a quick one, or the owner's own with a secret path) |
 | `client/` | the page side in Go (tests and pagebot) |
 | `cmd/pagebot/` | JSON-lines page emulator |
 
