@@ -55,6 +55,8 @@ other games:
   app puts them, `data-layout="app"` on the root: the stylesheet's last
   section works in units of the app's 1242 by 2208 sheet with the numbers
   of its prefabs. A build without the whole frame keeps our layout.
+  Trappy's field is the app's drawing (`trapMap`) with the cells laid on
+  its stones (`TRAP_MAP` in `screens/play.js`, measured from the drawing).
   The fox's call rings and he talks: the app has one sound of nine lines
   per language and the page plays one of them, ending the call with it as
   the app does. Sounds need the PLAY tap that unlocks audio and follow the

@@ -1301,3 +1301,165 @@
   aspect-ratio: auto;
   background-size: 100% 100%;
 }
+
+/* ---- pieces the single screens add ---- */
+
+/* a round button that speaks with a picture: answer, hang up */
+.fr-round {
+  position: relative;
+  isolation: isolate;
+  width: min(34vmin, 20vh);
+  aspect-ratio: 1;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fr-surface);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fr-round-pic { position: absolute; inset: 18%; }
+
+/* what the chosen lot is and does */
+.fr-lot-about { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.fr-lot-about:empty { display: none; }
+.fr-lot-about b { font-size: 1.3em; text-transform: uppercase; }
+
+.fr-fox-note { display: flex; flex-direction: column; align-items: center; gap: 2vh; }
+.fr-fox-mark { position: absolute; right: -6%; bottom: -6%; width: 36%; height: 36%; }
+.fr-call-top p { margin: 0; }
+
+/* Trappy's field as the app draws it, the cells laid on its stones */
+.fr-grid-map { position: relative; width: min(100cqw, 100cqh * 3 / 4); aspect-ratio: 3 / 4; }
+
+.fr-grid.pictured {
+  position: absolute;
+  aspect-ratio: auto;
+  grid-template-rows: repeat(var(--fr-grid-h), 1fr);
+  gap: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.fr-grid.pictured .fr-cell { aspect-ratio: auto; border-radius: 50%; background: none; }
+.fr-grid.pictured .fr-cell.chosen { background: color-mix(in srgb, var(--fr-accent) 78%, transparent); box-shadow: 0 0 0 3px #fff; }
+
+/* ==== the app's layout of the single screens ==== */
+
+/* screens whose button sits at the bottom, with the rest spread above */
+.fr[data-layout="app"][data-ui="FOX_CALL"] .fr-body,
+.fr[data-layout="app"][data-ui="FOX_TALK"] .fr-body,
+.fr[data-layout="app"][data-ui="WAIT_FOR_READ_MESSAGE"] .fr-body,
+.fr[data-layout="app"][data-ui="SHOW_TACTICAL"] .fr-body,
+.fr[data-layout="app"][data-ui="AUCTION"] .fr-body { justify-content: space-between; }
+
+.fr[data-layout="app"][data-ui="WAIT_FOR_ACCEPT_MESSAGE"] .fr-body { justify-content: flex-start; }
+
+.fr[data-layout="app"] .fr-round {
+  width: min(calc(615 * var(--u)), 26vh);
+  aspect-ratio: 615 / 628;
+  border-radius: 0;
+  background: var(--fr-pic-roundBase) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-round::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 3%;
+  background: #9a8672 var(--fr-pic-roundButton) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-roundButton) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-roundButton) center / 100% 100% no-repeat;
+  transition: transform 200ms var(--fr-spring), filter 120ms;
+}
+
+.fr[data-layout="app"] .fr-round.accent::before { background-color: var(--fr-accent); }
+.fr[data-layout="app"] .fr-round:active::before { transform: scale(0.94); filter: brightness(0.85); transition-duration: 40ms; }
+.fr[data-layout="app"] .fr-round-pic { inset: 3%; }
+
+/* the fox's call: who calls, the fox large, the round button */
+.fr[data-layout="app"][data-ui="FOX_CALL"] .fr-ring { width: min(calc(860 * var(--u)), 38vh); }
+.fr[data-layout="app"][data-ui="FOX_TALK"] .fr-fox { width: min(calc(700 * var(--u)), 30vh); }
+.fr[data-layout="app"] .fr-call-clock { font-size: calc(85 * var(--u)); opacity: 0.8; }
+
+/* his message: a dark panel across the top that says who it is from */
+.fr[data-layout="app"] .fr-fox-note {
+  width: calc(100% + 200 * var(--u));
+  margin: calc(-40 * var(--u)) calc(-100 * var(--u)) 0;
+  padding: calc(70 * var(--u)) calc(165 * var(--u)) calc(90 * var(--u));
+  gap: calc(40 * var(--u));
+  background: var(--fr-pic-panel) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-fox.small { width: calc(390 * var(--u)); }
+
+/* the auction: the lots in a dark panel across the top, what the chosen
+   one is, the bid on a tag, the slider in its groove, PLACE BID below */
+.fr[data-layout="app"] .fr-lots {
+  order: -1;
+  width: calc(100% + 200 * var(--u));
+  margin: calc(-40 * var(--u)) calc(-100 * var(--u)) 0;
+  padding: calc(60 * var(--u)) calc(90 * var(--u)) calc(90 * var(--u));
+  background: var(--fr-pic-panel) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-lot-about { min-height: calc(240 * var(--u)); gap: calc(14 * var(--u)); font-size: calc(64 * var(--u)); }
+.fr[data-layout="app"] .fr-lot-about:empty { display: flex; }
+.fr[data-layout="app"] .fr-lot-about b { font-size: calc(96 * var(--u)); }
+
+.fr[data-layout="app"] .fr-bid-amount {
+  min-width: calc(465 * var(--u));
+  justify-content: center;
+  gap: calc(24 * var(--u));
+  padding: calc(18 * var(--u)) calc(60 * var(--u)) calc(30 * var(--u));
+  background: var(--fr-accent) var(--fr-pic-tag) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-tag) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-tag) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-bid-amount .fr-count-pic { width: calc(110 * var(--u)); height: calc(110 * var(--u)); }
+.fr[data-layout="app"] .fr-bid-n { font-size: calc(150 * var(--u)); color: #fff; }
+
+.fr[data-layout="app"] .fr-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: calc(991 * var(--u));
+  height: calc(230 * var(--u));
+  flex: none;
+  background: var(--fr-pic-slider) center / 100% 62% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-slider::-webkit-slider-runnable-track { height: 100%; border: 0; background: none; }
+.fr[data-layout="app"] .fr-slider::-moz-range-track { height: 100%; border: 0; background: none; }
+
+.fr[data-layout="app"] .fr-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: calc(225 * var(--u));
+  height: calc(230 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: var(--fr-accent) var(--fr-pic-sliderHandle) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-sliderHandle) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-sliderHandle) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-slider::-moz-range-thumb {
+  width: calc(225 * var(--u));
+  height: calc(230 * var(--u));
+  border: 0;
+  border-radius: 0;
+  background: var(--fr-accent) var(--fr-pic-sliderHandle) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  mask: var(--fr-pic-sliderHandle) center / 100% 100% no-repeat;
+}
+
+/* the bid's result: the lot, "you bid on the:", its name */
+.fr[data-layout="app"] .fr-lot-won { color: var(--fr-text); font-size: calc(100 * var(--u)); text-transform: uppercase; }
+
+/* Prison's result is words alone */
+.fr[data-layout="app"][data-ui^="WON_"] .fr-pic { display: none; }
+.fr[data-layout="app"][data-ui^="WON_"] .fr-say { font-size: calc(120 * var(--u)); }

@@ -357,14 +357,14 @@ test('Trappy: a trap goes on a free field between the start and the last row', (
   const s = play.demos.find((d) => d.variant === 'PLACE_TRAPS').data.state;
   assert.deepEqual(play.fieldsOf(new Uint8Array([1, 0, 3, 0, 9])), [{ x: 1, y: 0 }, { x: 3, y: 0 }]);
   const grid = play.trapGrid(s);
-  assert.deepEqual([grid.w, grid.h], [5, 8]);
+  assert.deepEqual([grid.w, grid.h], [5, 9]);
   assert.equal(grid.at(2, 5), 'spikes');
   assert.equal(grid.at(0, 3), 'obstacle');
   assert.equal(grid.at(1, 0), 'player');
-  assert.equal(grid.at(2, 7), 'balloon');
+  assert.equal(grid.at(2, 8), 'balloon');
   assert.equal(play.trapAllowed(grid, 2, 2), true);
   assert.equal(play.trapAllowed(grid, 2, 1), false); // the start rows
-  assert.equal(play.trapAllowed(grid, 0, 7), false); // the last row
+  assert.equal(play.trapAllowed(grid, 0, 8), false); // the last row
   assert.equal(play.trapAllowed(grid, 0, 3), false); // taken
   assert.equal(play.trapAllowed(grid, 5, 3), false); // off the grid
 
@@ -502,7 +502,7 @@ test('the app\'s game titles: the language is picked and the texts are checked',
   assert.equal(pickLanguage(langs, 'zz'), 'en-gb');
   assert.equal(pickLanguage([], 'ru'), null);
   assert.deepEqual(readTexts({ titles: { Jog: 'Run', 'bad key': 'x', Chu: 5 }, howToWin: 'nonsense', other: { A: 'b' } }),
-    { titles: { Jog: 'Run' }, howToWin: {}, missions: {}, gameMissions: {}, ui: {}, boosts: {}, howToPlay: {} });
+    { titles: { Jog: 'Run' }, howToWin: {}, missions: {}, gameMissions: {}, ui: {}, boosts: {}, boostNotes: {}, howToPlay: {} });
   const files = {
     'frantics/art/manifest.json': { images: { button: 'b.png' }, languages: ['en-gb', 'ru-ru', '../x'] },
     'frantics/art/texts/ru-ru.json': {
@@ -708,4 +708,82 @@ test('the lobby\'s animals are pictured when the build has them, and still named
   assert.equal(elk.classList.contains('pictured'), false);
   assert.equal(elk.textContent, 'Elk');
   inst.unmount();
+});
+
+// ---------------------------------------------------------------- the app's layout of single screens
+
+const FRAME_SLOTS = ['topBar', 'tabLeft', 'tabRight', 'buttonBase', 'wideButton', 'wideBase', 'roundButton',
+  'timer', 'timerHand', 'panel', 'marker', 'ring', 'aimRing'];
+function framedArt(more = {}, texts = {}) {
+  const images = Object.fromEntries([...FRAME_SLOTS, 'roundBase', 'phone', 'hangUp', 'fox', 'message'].map((s) => [s, s + '.png']));
+  const art = readArt({ images: { ...images, ...more } }, 'art/');
+  art.texts = readTexts(texts);
+  return art;
+}
+
+test('the app\'s layout of the fox\'s call: round buttons that answer and hang up', () => {
+  const art = framedArt({}, { ui: { foxCaller: 'Mr Fox', foxSecret: 'Top secret from Mr Fox' } });
+  const call = mountDemo('FOX_CALL', art);
+  const answer = findTestId(call.root, 'fr-fox-answer');
+  assert.ok(answer.classList.contains('fr-round'));
+  assert.equal(answer.childNodes[0].style.backgroundImage, 'url("art/phone.png")');
+  assert.ok(answer.getAttribute('aria-label'));
+  answer.click();
+  assert.deepEqual(call.ctx.game.calls, [['frSecret', 'answer']]);
+  call.inst.unmount();
+
+  const talk = mountDemo('FOX_TALK', art);
+  assert.ok(talk.root.textContent.includes('Mr Fox'));
+  assert.ok(talk.root.textContent.includes('00:00'));
+  const hang = findTestId(talk.root, 'fr-fox-heard');
+  assert.equal(hang.childNodes[0].style.backgroundImage, 'url("art/hangUp.png")');
+  hang.click();
+  hang.click();
+  assert.deepEqual(talk.ctx.game.calls, [['frSecret', 'started'], ['frSecret', 'heard']]);
+  talk.inst.unmount();
+
+  const note = mountDemo('WAIT_FOR_READ_MESSAGE', art);
+  assert.ok(note.root.textContent.includes('Top secret from Mr Fox'));
+  findTestId(note.root, 'fr-fox-read').click();
+  assert.deepEqual(note.ctx.game.calls, [['frSecret', 'read']]);
+  note.inst.unmount();
+});
+
+test('an auction lot says what it is and does once picked', () => {
+  const art = appArt({ boosts: { 12: 'Hot Sauce' }, boostNotes: { 12: 'Turns steering round' } });
+  const { root, inst } = mountDemo('AUCTION', art, { level: 'Auction', state: { Boosts: [12, 99], CoinsCount: 5 }, players: [] });
+  const about = findTestId(root, 'fr-lot-about');
+  assert.equal(about.textContent, '');
+  findTestId(root, 'fr-lot-0').click();
+  assert.equal(about.textContent, 'Hot SauceTurns steering round');
+  findTestId(root, 'fr-lot-1').click();
+  assert.equal(about.textContent, '');
+  inst.unmount();
+});
+
+test('Trappy: a field of the app\'s size is laid over the app\'s drawing of it', () => {
+  const demo = play.demos.find((d) => d.variant === 'PLACE_TRAPS');
+  const grid = play.trapGrid(demo.data.state);
+  assert.deepEqual([grid.w, grid.h], [play.TRAP_MAP.w, play.TRAP_MAP.h]); // the demo is the app's field
+  const art = readArt({ images: { trapMap: 'map.png' } }, 'art/');
+  const { root, inst, ctx } = mountDemo('PLACE_TRAPS', art);
+  const map = findTestId(root, 'fr-grid-map');
+  assert.equal(map.style.backgroundImage, 'url("art/map.png")');
+  const board = findTestId(root, 'fr-grid');
+  assert.ok(board.classList.contains('pictured'));
+  assert.equal(board.style.left, '21.85%');
+  assert.equal(board.style.height, '74.59%');
+  // it still places a trap
+  const free = Array.from(board.childNodes).find((c) => !c.disabled);
+  free.click();
+  findTestId(root, 'fr-trap-confirm').click();
+  assert.equal(ctx.game.calls.length, 1);
+  assert.equal(ctx.game.calls[0][0], 'frTrap');
+  inst.unmount();
+
+  // a field of another size keeps the drawn grid
+  const other = mountDemo('PLACE_TRAPS', art, { ...demo.data, state: { ...demo.data.state, FieldsSizeY: 8, BallonPosition: [2, 7] } });
+  assert.ok(findTestId(other.root, 'fr-grid-map') === null);
+  assert.ok(findTestId(other.root, 'fr-grid') !== null);
+  other.inst.unmount();
 });

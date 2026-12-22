@@ -50,8 +50,8 @@ export const demos = [
     data: {
       level: 'Trappy', players: [],
       state: {
-        FieldsSizeX: 5, FieldsSizeY: 8, TrapCount: 2, TrapToPlace: 0, PlayersPosition: [1, 0, 3, 0],
-        BallonPosition: [2, 7], ObstaclesPosition: [0, 3, 4, 4], SpikesPosition: [2, 5],
+        FieldsSizeX: 5, FieldsSizeY: 9, TrapCount: 2, TrapToPlace: 0, PlayersPosition: [1, 0, 3, 0],
+        BallonPosition: [2, 8], ObstaclesPosition: [0, 3, 4, 4], SpikesPosition: [2, 5],
       },
     },
   },
@@ -238,6 +238,12 @@ function ownText(ctx, key) {
 // The pictures the app's layout is built from (see SLOTS in art.js).
 const FRAME = ['topBar', 'tabLeft', 'tabRight', 'buttonBase', 'wideButton', 'wideBase', 'roundButton',
   'timer', 'timerHand', 'panel', 'marker', 'ring', 'aimRing'];
+// More of them, for single screens: used when there, not required.
+const FRAME_EXTRA = ['roundBase', 'slider', 'sliderHandle', 'tag'];
+
+// Where the stones of Trappy's field sit on the app's drawing of it (the
+// trapMap picture), as fractions of the drawing: five columns, nine rows.
+export const TRAP_MAP = Object.freeze({ w: 5, h: 9, left: 0.2185, top: 0.1402, width: 0.5559, height: 0.7459 });
 
 const buzz = (ms) => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(ms);
@@ -298,11 +304,12 @@ export function mount(ctx, view) {
   // The app's own layout needs its frame: the bar, the button's clay and
   // so on. A build that has them hands them to the stylesheet, which then
   // places the controls where the app does; an older build keeps our layout.
-  for (const slot of FRAME) {
+  for (const slot of [...FRAME, ...FRAME_EXTRA]) {
     const url = art.image(slot);
     if (url) root.style.setProperty('--fr-pic-' + slot, 'url("' + url + '")');
   }
   root.dataset.layout = FRAME.every((slot) => art.image(slot)) ? 'app' : 'own';
+  const appLayout = root.dataset.layout === 'app';
   paint(root, 'background');
   el.appendChild(root);
 
@@ -416,6 +423,19 @@ export function mount(ctx, view) {
   // A wide button for one-off answers: ready, skip, confirm.
   function wide(k, onClick, testid, cls = '') {
     const b = h('button', { class: ('fr-wide ' + cls).trim(), type: 'button', testid, text: ft(ctx, k) });
+    b.addEventListener('click', () => {
+      buzz(15);
+      onClick();
+    });
+    return b;
+  }
+
+  // A round button that says what it does with a picture: answer, hang up.
+  function round(k, slot, onClick, testid, cls = '') {
+    const pic = h('i', { class: 'fr-round-pic' });
+    paint(pic, slot);
+    const b = h('button', { class: ('fr-round ' + cls).trim(), type: 'button', testid }, pic);
+    b.setAttribute('aria-label', ft(ctx, k));
     b.addEventListener('click', () => {
       buzz(15);
       onClick();
@@ -811,6 +831,8 @@ export function mount(ctx, view) {
     }, 'fr-bid', 'accent');
     bid.disabled = true;
     const note = say('auctionPick', 'small');
+    // what the chosen lot is and does, in the app's words
+    const about = h('div', { class: 'fr-lot-about', testid: 'fr-lot-about' });
     slider.addEventListener('input', () => { amount.textContent = String(value()); });
     lots.forEach((_boost, i) => {
       const b = h('button', { class: 'fr-lot', type: 'button', testid: 'fr-lot-' + i });
@@ -827,12 +849,15 @@ export function mount(ctx, view) {
         stand = i;
         for (const o of row.childNodes) o.classList.toggle('chosen', o === b);
         bid.disabled = false;
+        about.textContent = '';
+        if (name) about.appendChild(h('b', { text: name }));
+        if (art.texts.boostNotes[_boost]) about.appendChild(h('span', { text: art.texts.boostNotes[_boost] }));
       });
       row.appendChild(b);
     });
     const coin = h('i', { class: 'fr-count-pic' });
     paint(coin, 'coin');
-    return [note, row, h('div', { class: 'fr-bid-amount fr-coins' }, coin, amount), slider, bid];
+    return [note, row, about, h('div', { class: 'fr-bid-amount fr-coins' }, coin, amount), slider, bid];
   }
 
   // The bid as the console holds it, while it is settled and after.
@@ -840,7 +865,12 @@ export function mount(ctx, view) {
     const parts = [say(k, cls)];
     const lot = s.Boosts && Number.isInteger(s.SelectedStand) ? Array.from(s.Boosts)[s.SelectedStand] : undefined;
     const pic = lot === undefined ? null : boostPicture(lot, 'fr-boost big');
-    if (pic) parts.push(pic, art.texts.boosts[lot] ? h('p', { class: 'fr-hint', text: art.texts.boosts[lot] }) : null);
+    if (pic) {
+      // as the app: the lot, "you bid on the:", its name
+      const name = art.texts.boosts[lot];
+      parts.push(pic, name && art.texts.ui.bidOn ? h('p', { class: 'fr-hint', text: art.texts.ui.bidOn }) : null,
+        name ? h('p', { class: 'fr-hint fr-lot-won', text: name }) : null);
+    }
     else if (Number.isInteger(s.SelectedStand) && s.SelectedStand >= 0) parts.push(fact('lot', s.SelectedStand + 1, 'fr-bid-lot'));
     if (Number.isInteger(s.Bid)) parts.push(fact('bidYours', s.Bid, 'fr-bid-own'));
     return parts;
@@ -883,9 +913,19 @@ export function mount(ctx, view) {
         board.appendChild(cell);
       }
     }
+    // The app draws the field itself; a field of its size is laid over the
+    // drawing, each cell on its stone.
+    let shown = board;
+    const map = art.image('trapMap');
+    if (map && grid.w === TRAP_MAP.w && grid.h === TRAP_MAP.h) {
+      shown = h('div', { class: 'fr-grid-map', testid: 'fr-grid-map' }, board);
+      slotBackground(shown, map);
+      board.classList.add('pictured');
+      for (const side of ['left', 'top', 'width', 'height']) board.style[side] = (TRAP_MAP[side] * 100).toFixed(2) + '%';
+    }
     return [say(type === 1 ? 'trapSpring' : 'trapPlace', 'small'),
       Number.isInteger(s.TrapCount) ? fact('trapsLeft', s.TrapCount, 'fr-traps-left') : null,
-      h('div', { class: 'fr-grid-fit' }, board), confirm];
+      h('div', { class: 'fr-grid-fit' }, shown), confirm];
   }
 
   // Secret: the fox who is talking, and the message he sends. Our own look
@@ -895,6 +935,26 @@ export function mount(ctx, view) {
     paint(p, 'fox');
     return p;
   };
+  // The app's layout of his message: who it is from, over a small fox with
+  // the message mark.
+  const foxNote = () => {
+    const mark = h('i', { class: 'fr-fox-mark' });
+    paint(mark, 'message');
+    const face = h('div', { class: 'fr-fox small' }, mark);
+    paint(face, 'fox');
+    return h('div', { class: 'fr-fox-note' }, h('p', { class: 'fr-say small', text: ft(ctx, 'foxSecret') }), face);
+  };
+  // How long the call has run, as the app shows it: 00:07.
+  function callClock() {
+    const out = h('p', { class: 'fr-say small fr-call-clock', text: '00:00' });
+    let n = 0;
+    const t = setInterval(() => {
+      n += 1;
+      out.textContent = String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
+    }, 1000);
+    cleanup.push(() => clearInterval(t));
+    return out;
+  }
   const letter = () => {
     const p = h('div', { class: 'fr-letter' });
     paint(p, 'message');
@@ -1033,10 +1093,15 @@ export function mount(ctx, view) {
         // the button carries the app's handset
         const ring = h('div', { class: 'fr-ring', testid: 'fr-fox' });
         paint(ring, 'fox');
-        const answer = wide('foxAnswer', () => game.actions.frSecret('answer'), 'fr-fox-answer', 'accent');
-        const handset = h('i', { class: 'fr-wide-pic' });
-        if (paint(handset, 'phone')) answer.insertBefore(handset, answer.firstChild);
-        parts.push(ring, say('foxCall'), answer);
+        if (appLayout && art.image('phone') && art.image('roundBase')) {
+          // the app: who calls across the top, the fox, a round answer button
+          parts.push(say('foxCall'), ring, round('foxAnswer', 'phone', () => game.actions.frSecret('answer'), 'fr-fox-answer', 'accent'));
+        } else {
+          const answer = wide('foxAnswer', () => game.actions.frSecret('answer'), 'fr-fox-answer', 'accent');
+          const handset = h('i', { class: 'fr-wide-pic' });
+          if (paint(handset, 'phone')) answer.insertBefore(handset, answer.firstChild);
+          parts.push(ring, say('foxCall'), answer);
+        }
         buzz([200, 100, 200]);
         playSound(art.sound('ring'), { loop: true });
         break;
@@ -1052,16 +1117,21 @@ export function mount(ctx, view) {
           done.disabled = true;
           game.actions.frSecret('heard');
         };
-        const done = wide('foxHeard', hangUp, 'fr-fox-heard', 'accent');
+        const inApp = appLayout && art.image('hangUp') && art.image('roundBase');
+        const done = inApp ? round('foxHangUp', 'hangUp', hangUp, 'fr-fox-heard') : wide('foxHeard', hangUp, 'fr-fox-heard', 'accent');
         // with the app's sounds the fox talks, and the call ends with his
         // line as in the app; the button ends it sooner
         const lines = art.voice(locale);
         if (lines.length) playSound(lines[Math.floor(Math.random() * lines.length)], { onEnd: hangUp });
-        parts.push(foxFace(), say('foxTalk', 'small'), ...mission(d), done);
+        // the app: his name and the call's clock, the fox, a round button
+        // that hangs up; the mission he speaks is also written under him
+        if (inApp) parts.push(h('div', { class: 'fr-call-top' }, say('foxCaller'), callClock()), foxFace(), ...mission(d), done);
+        else parts.push(foxFace(), say('foxTalk', 'small'), ...mission(d), done);
         break;
       }
       case 'WAIT_FOR_ACCEPT_MESSAGE':
-        parts.push(letter(), h('div', { class: 'fr-dots' }, h('i'), h('i'), h('i')), say('foxMessage'));
+        if (appLayout) parts.push(foxNote(), h('div', { class: 'fr-dots' }, h('i'), h('i'), h('i')));
+        else parts.push(letter(), h('div', { class: 'fr-dots' }, h('i'), h('i'), h('i')), say('foxMessage'));
         playSound(art.sound('hangup'));
         break;
       case 'WAIT_FOR_READ_MESSAGE': {
@@ -1072,14 +1142,15 @@ export function mount(ctx, view) {
           done.disabled = true;
           game.actions.frSecret('read');
         }, 'fr-fox-read', 'accent');
-        parts.push(letter(), say('foxMessage', 'small'), ...mission(d), done);
+        if (appLayout) parts.push(foxNote(), ...mission(d), done);
+        else parts.push(letter(), say('foxMessage', 'small'), ...mission(d), done);
         playSound(art.sound('message'));
         break;
       }
       // ---- Walk
       case 'SHOW_GAMELIST': parts.push(...gameList(s)); break;
       case 'SHOW_TACTICAL':
-        parts.push(picture('tv', 'fr-tv'), say('tactical', 'small'), wide('ready', () => game.actions.frWalkReady(), 'fr-walk-ready', 'accent'));
+        parts.push(picture('tv', 'fr-tv'), say('tactical', 'small'), wide(appLayout ? 'foxHeard' : 'ready', () => game.actions.frWalkReady(), 'fr-walk-ready', 'accent'));
         break;
       // ---- Prison
       case 'WON_2CROWNS': parts.push(confetti(), picture('win', 'fr-win'), say('prisonCrowns2', 'huge')); break;

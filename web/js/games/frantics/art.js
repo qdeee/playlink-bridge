@@ -17,6 +17,7 @@
 //   { "titles": { level: text }, "howToWin": { level: text },
 //     "missions": { kind: text with {0} for a player's name }, "gameMissions": { level: text },
 //     "ui": { a key of our texts.js: the app's wording }, "boosts": { boost type: name },
+//     "boostNotes": { boost type: what it does },
 //     "howToPlay": { "<level>-<n>": the line beside the level's n-th control } }
 // Slots: see SLOTS. A slot can also be given per level ("buttonIcon.Chair")
 // or per round ("chairMap.2"); the screens ask for the most specific first.
@@ -58,6 +59,12 @@ export const SLOTS = Object.freeze({
   ring: 'the app\'s layout: the ring round a face, grey, takes the accent colour',
   aimRing: 'the app\'s layout: the dotted circle round the launcher',
   animal: 'an animal of the lobby, per name ("animal.cow")',
+  roundBase: 'the app\'s layout: the dark clay a round button sits in',
+  hangUp: 'the handset on the button that ends the fox\'s call',
+  slider: 'the app\'s layout: the groove of the bid slider',
+  sliderHandle: 'the app\'s layout: the handle of the bid slider, grey',
+  tag: 'the app\'s layout: the tag that holds the bid, grey',
+  trapMap: 'Trappy\'s field, 3:4, five stones wide and nine deep',
   tiltSide: 'how to play: tilt left and right',
   tiltAny: 'how to play: tilt any way',
 });
@@ -75,7 +82,7 @@ const SAFE_FILE = /^[A-Za-z0-9_.-]+\.(png|jpe?g|webp|otf|ttf|woff2?)$/i;
 const SAFE_COLOR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\)|[a-z]+)$/i;
 const SAFE_KEY = /^[A-Za-z]+(\.[A-Za-z0-9_-]+)?$/;
 
-const TEXT_KINDS = ['titles', 'howToWin', 'missions', 'gameMissions', 'ui', 'boosts', 'howToPlay'];
+const TEXT_KINDS = ['titles', 'howToWin', 'missions', 'gameMissions', 'ui', 'boosts', 'boostNotes', 'howToPlay'];
 const NO_TEXTS = Object.freeze(Object.fromEntries(TEXT_KINDS.map((k) => [k, Object.freeze({})])));
 const HOW_TO_KINDS = ['button', 'gyro2d', 'gyro3d', 'drag', 'swipe'];
 const SAFE_SOUND = /^[A-Za-z0-9_.-]+\.(ogg|mp3|m4a|wav)$/i;

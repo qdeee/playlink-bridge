@@ -62,6 +62,11 @@ SPRITES = {
     "marker": "Marker_Medium_BGNoArrow",
     "ring": "Avatar_Ring",
     "aimRing": "Circle_Dotted",
+    "roundBase": "Button_Round_Medium_BG",
+    "hangUp": "Button_Round_Medium_Icon_HangUpPhone",
+    "slider": "Bar_BG",
+    "sliderHandle": "Bar_Handle",
+    "tag": "Marker_Short_BGNoArrow",
     # the animals of the lobby, by the page's names for them
     "animal.chicken": "Animal_InRing_Chicken", "animal.elephant": "Animal_InRing_Elephant",
     "animal.elk": "Animal_InRing_Elk", "animal.baboon": "Animal_InRing_Baboon",
@@ -84,6 +89,7 @@ TEXTURES = {
     "buttonIcon.Bike": "Button_Icon_Bike",
     "buttonIcon.Heavy": "Button_Icon_Heavy",
     "wait": "Icon_Waiting",
+    "trapMap": "Minimap",
     "message": "Icon_Message",
     "tiltSide": "2DGyroPhone",
     "tiltAny": "3DGyroPhone",
@@ -154,6 +160,9 @@ UI_TEXTS = {
     "auctionPick": ["AUCTION_IntroTextNormal"], "bid": ["AUCTION_PlaceBid"], "bidWon": ["AUCTION_Win"],
     "bidLost": ["AUCTION_Lost"], "bidNone": ["AUCTION_YouDidNotBid"], "foxHeard": ["SECRET_C_GotIt"],
     "foxRead": ["SECRET_C_Read"], "foxCall": ["SECRET_C_CallerName", "SECRET_C_IsCalling"],
+    "foxCaller": ["SECRET_C_CallerName"], "foxSecret": ["SECRET_C_SecretMessage", "SECRET_C_CallerName"],
+    "bidOn": ["AUCTION_YouBidOn"], "prisonCrowns2": ["BOOST_2Crowns"], "prisonCrowns1": ["BOOST_Crown"],
+    "prisonNothing": ["GEN_FinishedNot"],
     "gamePractice": ["GEN_Practice"], "calibrate": ["GEN_Gyro_HoldNeutralTip"], "howToPlay": ["GEN_CLIENT_HTP_HEADER"],
     "animal_chicken": ["GEN_Chicken"], "animal_elephant": ["GEN_Elephant"], "animal_elk": ["GEN_Elk"],
     "animal_baboon": ["GEN_Baboon"], "animal_cow": ["GEN_Cow"], "animal_hound": ["GEN_Hound"],
@@ -225,12 +234,19 @@ def how_to_play(assets: Path, index: dict) -> dict:
     return out
 
 
-def boost_names(assets: Path) -> dict:
-    """{ boost type: text key } from the app's list of boosts."""
+def boost_names(assets: Path, field: str = "DisplayName") -> dict:
+    """{ boost type: text key } from the app's list of boosts: their names,
+    or with field "Description" what each does."""
     f = assets / "MonoBehaviour" / "GameBoostInfoList.asset"
     if not f.is_file():
         return {}
-    return dict(re.findall(r"- BoostType: (\d+)\n\s+DisplayName: (\w+)", f.read_text(encoding="utf-8", errors="replace")))
+    text = f.read_text(encoding="utf-8", errors="replace")
+    out = {}
+    for kind, body in re.findall(r"- BoostType: (\d+)\n((?:    .*\n)*)", text):
+        m = re.search(rf"^    {field}: (\w+)$", body, re.M)
+        if m:
+            out[kind] = m.group(1)
+    return out
 
 
 def text_keys(assets: Path, how: dict | None = None) -> dict:
@@ -252,7 +268,7 @@ def text_keys(assets: Path, how: dict | None = None) -> dict:
     own = {level: "SECRET_MISSION_GAME_SPECIFIC_" + level.upper() for level in titles}
     play = {f"{level}-{i}": key for level, rows in (how or {}).items() for i, (_kind, key) in enumerate(rows)}
     return {"titles": titles, "howToWin": win, "missions": missions, "gameMissions": own, "ui": UI_TEXTS,
-            "boosts": boost_names(assets), "howToPlay": play}
+            "boosts": boost_names(assets), "boostNotes": boost_names(assets, "Description"), "howToPlay": play}
 
 
 def build_texts(assets: Path, out: Path, how: dict | None = None) -> list:

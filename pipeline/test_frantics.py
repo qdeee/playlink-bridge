@@ -146,7 +146,7 @@ def fake_export(root: Path) -> Path:
         "  m_BoostIconInfos:\n  - BoostType: 12\n    Sprite: {fileID: 21300000, guid: cc01, type: 3}\n"
         "  - BoostType: 13\n    Sprite: {fileID: 21300000, guid: gone, type: 3}\n")
     (assets / "MonoBehaviour" / "GameBoostInfoList.asset").write_text(
-        "  m_BoostInfos:\n  - BoostType: 12\n    DisplayName: BOOST_Sauce\n    Description: x\n")
+        "  m_BoostInfos:\n  - BoostType: 12\n    DisplayName: BOOST_Sauce\n    Description: BOOST_Sauce_desc\n")
     snd = assets / "Games" / "Secret" / "sound"
     (snd / "sfx").mkdir(parents=True)
     (snd / "sfx" / "Ringing_Phone_06.ogg").write_bytes(b"ring")
@@ -163,7 +163,7 @@ def fake_export(root: Path) -> Path:
         '"0";"SECRET_MISSION_MAKE_OTHER_WIN";"Help {0}";"Help {0}";""\n'
         '"0";"SECRET_MISSION_GAME_SPECIFIC_JOG";"Ride the most";"Ride the most";""\n'
         '"0";"GEN_Accept";"Accept";"Accept";""\n"0";"SECRET_C_CallerName";"Fox";"Fox";""\n'
-        '"0";"SECRET_C_IsCalling";"is calling";"is calling";""\n"0";"BOOST_Sauce";"Sauce";"Sauce";""\n'
+        '"0";"SECRET_C_IsCalling";"is calling";"is calling";""\n"0";"BOOST_Sauce";"Sauce";"Sauce";""\n"0";"BOOST_Sauce_desc";"Burns";"Burns";""\n'
         '"0";"JOG_Swipe";"Swipe to run";"Swipe to run";""\n', encoding="utf-8")
     (loc / "xx-yy.txt").write_text('"0";"JOG_Title";"Made-up Run";"Le ""Run""";""\n"0";"CHU_Title";"Fuse";"";""\n', encoding="utf-8")
     (loc / "NapLocSettings.asset").write_text("x")
@@ -217,12 +217,13 @@ class BuildTest(unittest.TestCase):
             en = json.loads((art / "texts" / "en-gb.json").read_text())
             self.assertEqual(en, {"titles": {"Jog": "Made-up Run"}, "howToWin": {"Jog": "Be first"},
                                   "missions": {"0": "Help {0}"}, "gameMissions": {"Jog": "Ride the most"},
-                                  "ui": {"accept": "Accept", "foxCall": "Fox is calling"}, "boosts": {"12": "Sauce"},
+                                  "ui": {"accept": "Accept", "foxCall": "Fox is calling", "foxCaller": "Fox"}, "boosts": {"12": "Sauce"},
+                                  "boostNotes": {"12": "Burns"},
                                   "howToPlay": {"Jog-0": "Swipe to run"}})
             other = json.loads((art / "texts" / "xx-yy.json").read_text(encoding="utf-8"))
             # an empty translation falls back to the English column
             self.assertEqual(other, {"titles": {"Chu": "Fuse", "Jog": 'Le "Run"'}, "howToWin": {}, "missions": {}, "gameMissions": {},
-                                     "ui": {}, "boosts": {}, "howToPlay": {}})
+                                     "ui": {}, "boosts": {}, "boostNotes": {}, "howToPlay": {}})
 
     def test_an_export_without_a_sprite_list_gives_our_own_look(self):
         with tempfile.TemporaryDirectory() as d:
