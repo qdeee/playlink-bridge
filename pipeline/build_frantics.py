@@ -75,7 +75,6 @@ SPRITES = {
     "tiltDots": "Gyro_Circle_Dotted",
     "tiltLine": "Gyro_Linear_BG",
     "tiltLineDots": "Gyro_Linear_Dotted",
-    "calibRing": "Gyro_Calibration_Ring",
     # the animals of the lobby, by the page's names for them
     "animal.chicken": "Animal_InRing_Chicken", "animal.elephant": "Animal_InRing_Elephant",
     "animal.elk": "Animal_InRing_Elk", "animal.baboon": "Animal_InRing_Baboon",
@@ -103,11 +102,11 @@ TEXTURES = {
     "tiltSide": "2DGyroPhone",
     "tiltAny": "3DGyroPhone",
 }
-# Chair's arena maps, in the order of the app's ChairClientUI: the tutorial's,
-# then one per round. Each is a sprite trimmed from a larger drawing; its
+# Chair's arena maps, one per round in the order of the app's ChairClientUI
+# (its tutorial map is never shown). Each is a sprite trimmed from a larger drawing; its
 # mask (a texture of the drawing's full size, white where a mine may go)
 # says how large that was.
-CHAIR_MAPS = {"tutorial": "Level_1_Minimap", "0": "Level_1_C_Minimap", "1": "Level_2_Minimap", "2": "Level_3_Minimap"}
+CHAIR_MAPS = {"0": "Level_1_C_Minimap", "1": "Level_2_Minimap", "2": "Level_3_Minimap"}
 MINE_PIN = ("MinePin_BG", "MinePin_Icon_SpringTrap")
 # Slots drawn in grey clay that the page colours with its accent colour.
 TINTED = ["button"]
@@ -165,7 +164,7 @@ UI_TEXTS = {
     "title": ["GEN_Title"], "lookAtTv": ["GEN_C_LookAtTV"], "waitOthers": ["GEN_C_WaitingForPlayers"], "dead": ["GEN_C_Dead"],
     "coins": ["GEN_C_NoCoins"], "ready": ["GEN_C_Ready"], "skip": ["GEN_CLIENT_Skip"], "accept": ["GEN_Accept"],
     "give": ["GEN_C_Give"], "choose": ["GEN_C_Sabotage_ChooseVictim"], "chooseGift": ["GEN_Assembly_Giving_Header"],
-    "customizeTitle": ["CUST_C_Shake"], "animalDone": ["CUST_C_ThatsMe"], "everybodyHelp": ["CUST_IsEverybodyReady"],
+    "customizeTitle": ["CUST_C_Shake"], "shapeTitle": ["CUST_C_ShakeToShape"], "animalTitle": ["CUST_C_AnimalFound"], "animalDone": ["CUST_C_ThatsMe"], "everybodyHelp": ["CUST_IsEverybodyReady"],
     "auctionPick": ["AUCTION_IntroTextNormal"], "bid": ["AUCTION_PlaceBid"], "bidWon": ["AUCTION_Win"],
     "bidLost": ["AUCTION_Lost"], "bidNone": ["AUCTION_YouDidNotBid"], "foxHeard": ["SECRET_C_GotIt"],
     "foxRead": ["SECRET_C_Read"], "foxCall": ["SECRET_C_CallerName", "SECRET_C_IsCalling"],
@@ -173,7 +172,7 @@ UI_TEXTS = {
     "bidOn": ["AUCTION_YouBidOn"], "prisonCrowns2": ["BOOST_2Crowns"], "prisonCrowns1": ["BOOST_Crown"],
     "prisonNothing": ["GEN_FinishedNot"],
     "gamePractice": ["GEN_Practice"], "calibrate": ["GEN_Gyro_HoldNeutralTip"],
-    "overtilt": ["SETTINGS_CalibrateGyro_Overtilt_Header"], "overtiltBody": ["SETTINGS_CalibrateGyro_Overtilt_Body"], "howToPlay": ["GEN_CLIENT_HTP_HEADER"],
+    "howToPlay": ["GEN_CLIENT_HTP_HEADER"],
     "animal_chicken": ["GEN_Chicken"], "animal_elephant": ["GEN_Elephant"], "animal_elk": ["GEN_Elk"],
     "animal_baboon": ["GEN_Baboon"], "animal_cow": ["GEN_Cow"], "animal_hound": ["GEN_Hound"],
     "animal_crocodile": ["GEN_Croc"], "animal_giraffe": ["GEN_Giraffe"], "animal_horse": ["GEN_Horse"],
@@ -189,6 +188,9 @@ REF = r"\{fileID: \d+, guid: (\w+)"
 
 SECRET_MISSIONS = ["SECRET_MISSION_MAKE_OTHER_WIN", "SECRET_MISSION_OTHER_NOT_WIN", "SECRET_MISSION_GET_MOST_COINS",
                    "SECRET_MISSION_FINISH_3RD"]
+# Walk: the fox's tips after a game, by the key the console sends: one for
+# each game, and these. "_YOU" speaks of the player holding the phone.
+TIPS = ["MOST_CROWNS", "MOST_CROWNS_YOU", "MOST_COINS", "MOST_COINS_YOU", "SABOTAGE"]
 TEXT_LINE = re.compile(r'^"[^"]*";"([^"]+)";"((?:[^"]|"")*)";"((?:[^"]|"")*)"')
 TAGS = re.compile(r"<[^>]*>")
 TEXT_MAX = 300
@@ -299,8 +301,9 @@ def text_keys(assets: Path, how: dict | None = None) -> dict:
     # the one each game has of its own
     missions = {str(i): key for i, key in enumerate(SECRET_MISSIONS)}
     own = {level: "SECRET_MISSION_GAME_SPECIFIC_" + level.upper() for level in titles}
+    tips = {key: "POSTGAME_" + key for key in [*(level.upper() for level in titles), *TIPS]}
     play = {f"{level}-{i}": key for level, rows in (how or {}).items() for i, (_kind, key) in enumerate(rows)}
-    return {"titles": titles, "howToWin": win, "missions": missions, "gameMissions": own, "ui": UI_TEXTS,
+    return {"titles": titles, "howToWin": win, "missions": missions, "gameMissions": own, "tips": tips, "ui": UI_TEXTS,
             "boosts": boost_names(assets), "boostNotes": boost_names(assets, "Description"), "howToPlay": play}
 
 

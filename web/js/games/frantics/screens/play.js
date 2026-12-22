@@ -9,9 +9,10 @@
 // Our own look is drawn by css/frantics.css. The app's art, when the build
 // unpacked it, replaces its colours, font and pictures slot by slot (art.js).
 
+import { CATALOGUE } from '../catalogue.js';
 import { EN, pickTexts } from '../texts.js';
 import { NO_ART, slotBackground } from '../art.js';
-import { ANIMALS, LEVELS, MODE, NO_PRACTICE, NO_SABOTAGE, pickSabotage } from '../machine.js';
+import { ANIMALS, LEVELS, MODE, NO_PRACTICE, NO_SABOTAGE, SABOTAGES, pickSabotage } from '../machine.js';
 
 export const demos = [
   { variant: 'LOOK_AT_TV', data: { level: 'Jog', me: 'a', state: { CoinsCount: 120, CrownsCount: 1 }, players: [{ guid: 'a', name: 'Me', me: true, avatarId: 5, colorId: 0 }] } },
@@ -19,6 +20,7 @@ export const demos = [
   { variant: 'ACTION_BUTTON', data: { level: 'Walk', state: { ActionButtonInteractable: true }, players: [] } },
   { variant: 'ACTION_SWIPE', data: { level: 'Jog', state: {}, players: [] } },
   { variant: 'ACTION_LAUNCHER', data: { level: 'Chair', state: { ActionLauncherInteractable: true }, players: [] } },
+  { variant: 'BUTTON_STATE', data: { level: 'Chu', state: { GyroInputEnabled: true }, players: [] } },
   { variant: 'MINE_PLACEMENT', data: { level: 'Chair', state: { CurrentRound: 1 }, players: [] } },
   { variant: 'WAIT_FOR_OTHER_PLAYERS', data: { level: 'Jog', state: { CoinsCount: 40 }, players: [] } },
   { variant: 'MOVEMENT', data: { level: 'Bouncy', state: { GyroInputEnabled: true }, players: [] } },
@@ -64,11 +66,12 @@ export const demos = [
   { variant: 'WAIT_FOR_ACCEPT_MESSAGE', data: { level: 'Secret', state: {}, players: [] } },
   { variant: 'WAIT_FOR_READ_MESSAGE', data: { level: 'Secret', state: { MissionType: 2 }, players: [] } },
   { variant: 'SHOW_GAMELIST', data: { level: 'Walk', state: { EnabledGamesIds: [10, 12, 15] }, players: [] } },
-  { variant: 'SHOW_TACTICAL', data: { level: 'Walk', state: {}, players: [] } },
+  { variant: 'SHOW_TACTICAL', data: { level: 'Walk', state: { TacticalGameKey: 'CHAIR', OtherPlayerGuid: 'b' }, players: [{ guid: 'a', name: 'Me', me: true }, { guid: 'b', name: 'Alex' }] } },
   { variant: 'WON_2CROWNS', data: { level: 'Prison', state: {}, players: [] } },
   { variant: 'WON_NOTHING', data: { level: 'Prison', state: {}, players: [] } },
 ];
 
+const RINGS = ['MOVEMENT', 'CALIBRATE', 'BUTTON_STATE']; // the screens with a tilt ring of their own
 const TILT_EVERY_MS = 33; // about as often as the app sends it
 const LAUNCH_EVERY_MS = 50; // aim updates while the launcher is pulled
 
@@ -81,10 +84,12 @@ export const SHAKE = Object.freeze({ gyro: 4, accel: 4, minDelayMs: 250 });
 // 768 wide and 1024 tall and reports a tap as a fraction of that sheet.
 export const MAP_ASPECT = 0.75;
 
-// Which of the app's arena maps a state shows: the tutorial's, or the
-// round's (the app keeps its rounds in a list, counted from 0).
+// Which of the app's three arena maps a state shows, counted from 0. The
+// console counts rounds from 1; like the app, anything else gets the first.
+// IsTutorial has no say: the console sets it in real rounds too.
 export function mapKey(s) {
-  return s && s.IsTutorial ? 'tutorial' : (s && s.CurrentRound) || 0;
+  const n = ((s && s.CurrentRound) || 0) - 1;
+  return n >= 0 && n < 3 ? n : 0;
 }
 
 // Whether a mine may go at a point of the map (0..1 from its bottom-left
@@ -120,16 +125,24 @@ function loadMask(url) {
   });
 }
 
-// The pose the app accepts as a player's "ready" position when calibrating:
-// the pitch it reads off gravity (0 flat, 90 upright) has to be between
-// these, and the screen must not face down. Past that it says "overtilt".
-export const CALIBRATION_PITCH = Object.freeze({ min: -10, max: 80 });
+// How the app turns gravity into steering: a phone held at 40 degrees is
+// neutral, a tilt away from that counts 1.75 times, and small ones not at all.
+// Levels steered left and right only ignore the other axis. holdS: how long
+// the dot must stay in the middle when calibrating.
+export const STEER = Object.freeze({ neutralDeg: 40, gain: 1.75, dead: 0.35, full: 0.4, faceDown: -0.5, holdS: 1.7, average: 4 });
+const SIDEWAYS = ['Bouncy', 'Flap', 'Rocket'];
 
-// Whether a reading of gravityOf() is a pose the app would calibrate on.
-export function canCalibrate(g) {
-  if (!g) return true; // no sensor to judge by
-  const pitch = -90 * g.y;
-  return !g.upsideDown && pitch > CALIBRATION_PITCH.min && pitch < CALIBRATION_PITCH.max;
+// g: gravity from gravityOf() -> { x, y, upsideDown } as the console wants it.
+export function steer(g, level = '') {
+  const a = STEER.neutralDeg * Math.PI / 180;
+  const clamp = (v) => Math.max(-1, Math.min(1, v * STEER.gain));
+  let x = clamp(g.x);
+  let y = SIDEWAYS.includes(level) ? 0 : clamp(g.y * Math.cos(a) - g.z * Math.sin(a));
+  const t = Math.max(0, Math.min(1, (Math.hypot(x, y) - STEER.dead) / (STEER.full - STEER.dead)));
+  const k = t * t * (3 - 2 * t);
+  x = x * k || 0;
+  y = y * k || 0;
+  return { x, y, upsideDown: clamp(g.y * Math.sin(a) + g.z * Math.cos(a)) > STEER.faceDown };
 }
 
 // True when a devicemotion event is a shake.
@@ -144,16 +157,18 @@ export function isShake(e) {
   return false;
 }
 
-// Gravity across the screen, -1..1 on each axis, from a devicemotion event.
-export function gravityOf(e, angle = 0) {
+// Gravity in the screen's axes (right, up, towards the player), -1..1 each,
+// from a devicemotion event. iOS reports it as it is, other systems with the
+// opposite sign, as the web standard has it.
+export function gravityOf(e, angle = 0, ios = true) {
   const g = e && (e.accelerationIncludingGravity || null);
   if (!g || g.x == null || g.y == null) return null;
-  const clamp = (v) => Math.max(-1, Math.min(1, v / 9.81));
+  const clamp = (v) => Math.max(-1, Math.min(1, (ios ? v : -v) / 9.81));
   let x = clamp(g.x);
   let y = clamp(g.y);
   const a = ((Math.round(angle / 90) % 4) + 4) % 4; // screen rotation
   for (let i = 0; i < a; i++) [x, y] = [-y, x];
-  return { x, y, upsideDown: (g.z || 0) > 4 };
+  return { x, y, z: clamp(g.z || 0) };
 }
 
 // A tap on the arena map -> 0..1 from its bottom-left corner.
@@ -165,11 +180,12 @@ export function mapPoint(clientX, clientY, rect) {
 }
 
 // The launcher: the pull from the centre, as a fraction of the pad's
-// half-size, capped at 1 -> the direction the shot goes (the opposite way).
+// half-size, capped at 1. The app sends the way to the finger (y up); the
+// console shoots the opposite way.
 export function launchVector(dx, dy, rect) {
   const r = Math.min(rect.width, rect.height) / 2 || 1;
-  let x = -dx / r;
-  let y = dy / r; // screen y grows downwards
+  let x = dx / r;
+  let y = -dy / r; // screen y grows downwards
   const len = Math.hypot(x, y);
   if (len > 1) {
     x /= len;
@@ -182,22 +198,36 @@ export function launchVector(dx, dy, rect) {
 const LEVEL_SHAPING = ['Bid', 'Boosts', 'MoneyForBidding', 'SelectedStand', 'FieldsSizeX', 'FieldsSizeY', 'TrapCount',
   'TrapToPlace', 'PlayersPosition', 'BallonPosition', 'ObstaclesPosition', 'SpikesPosition', 'UseProgressButton',
   'ProgressButtonDuration', 'MissionType', 'NextGameName', 'TargetPlayerGuid', 'EnabledGamesIds',
-  'AlivePlayerGUIDs', 'IngamePlayerGUIDs', 'SabotageCooldown', 'ClaimedAvatars'];
+  'SabotageCooldown', 'SabotagesDisabled', 'ClaimedAvatars', 'TacticalGameKey', 'OtherPlayerGuid'];
+// Who is still in the round matters only where one of them is chosen.
+// Elsewhere somebody dropping out must not restart a running timer or
+// replace the button under a finger.
+const CHOICES = ['PLAYER_CHOICE', 'DEAD', 'DEAD_STATE'];
+const CHOICE_SHAPING = ['AlivePlayerGUIDs', 'IngamePlayerGUIDs'];
 
 const plain = (v) => (v && typeof v === 'object' && v.length !== undefined ? Array.from(v) : v === undefined ? null : v);
 
 // What the controls depend on; the controls are rebuilt only when it changes.
 export function controlsKey(variant, s, players) {
+  if (variant === 'CHOOSE_ANIMAL') return variant; // refreshed in place, see animalChoice
   return [variant, !!s.MustPressReady, !!s.GyroInputEnabled, !!s.ActionButtonInteractable,
     !!s.ActionLauncherInteractable, !!s.GenericTimerEnabled, s.GenericTimerCooldown || 0, s.CurrentRound || 0,
     !!s.IsTutorial,
     (players || []).map((p) => p.guid + (p.photoUrl ? '+' : '') + (p.me ? '@' + p.avatarId + '/' + p.colorId : '')).join(','),
     variant === 'AUCTION' ? s.CoinsCount || 0 : 0, // the most one can bid
-    JSON.stringify(LEVEL_SHAPING.map((k) => plain(s[k])))].join('|');
+    JSON.stringify([...LEVEL_SHAPING, ...(CHOICES.includes(variant) ? CHOICE_SHAPING : [])].map((k) => plain(s[k])))].join('|');
 }
 
 // Whom the player choice offers: the others still in the round when the
 // state names them, otherwise everybody else.
+// A player who is out picks whom to sabotage, once the console allows it. It
+// has no state of its own for that: it only says "out", again after each wait.
+export function canSabotage(d) {
+  const s = (d && d.state) || {};
+  return !!SABOTAGES[d && d.level] && s.SabotagesDisabled === false
+    && !!(s.AlivePlayerGUIDs && s.AlivePlayerGUIDs.length) && choosable(d).length > 0;
+}
+
 export function choosable(d) {
   const s = (d && d.state) || {};
   const others = ((d && d.players) || []).filter((p) => !p.me && p.guid !== d.me);
@@ -241,6 +271,13 @@ export function trapAllowed(grid, x, y) {
   return y > 1 && y !== grid.h - 1 && !grid.at(x, y);
 }
 
+// Whether the console listens to the tilt. It also says so in levels that
+// have no message for it (Chair).
+export function wantsTilt(level, s) {
+  const messages = CATALOGUE.levels[level];
+  return !!s.GyroInputEnabled && (!messages || messages.includes('GyroAxisMessage'));
+}
+
 function ownText(ctx, key) {
   const locale = (ctx.i18n && ctx.i18n.locale) || (typeof navigator !== 'undefined' ? navigator.language : 'en');
   const t = pickTexts(locale);
@@ -252,7 +289,7 @@ const FRAME = ['topBar', 'tabLeft', 'tabRight', 'buttonBase', 'wideButton', 'wid
   'timer', 'timerHand', 'panel', 'marker', 'ring', 'aimRing'];
 // More of them, for single screens: used when there, not required.
 const FRAME_EXTRA = ['roundBase', 'slider', 'sliderHandle', 'tag', 'howPanel', 'playerButton', 'nameTag',
-  'aimHead', 'aimShaft', 'tiltDots', 'tiltLine', 'tiltLineDots', 'knob', 'tiltDot', 'calibRing'];
+  'aimHead', 'aimShaft', 'tiltDots', 'tiltLine', 'tiltLineDots', 'knob', 'tiltDot'];
 
 // Where the stones of Trappy's field sit on the app's drawing of it (the
 // trapMap picture), as fractions of the drawing: five columns, nine rows.
@@ -339,12 +376,14 @@ export function mount(ctx, view) {
   let lastTilt = 0;
   let tiltDot = null;
   let tiltLinear = false;
-  let lastGravity = null;
-  let overtilts = 0;
+  let calibration = null; // takes each reading while calibrating
   let level = '';
   let shakeOn = false;
+  let picking = false; // lobby: the grid of animals is open
+  let shaped = false; // lobby: the player is happy with the avatar's shape
   let lastShake = 0;
   let pulseTarget = null;
+  let refresh = null; // brings the controls up to date without rebuilding them
 
   // ---------------------------------------------------------------- motion
 
@@ -352,12 +391,22 @@ export function mount(ctx, view) {
     const now = Date.now();
     if (now - lastTilt < TILT_EVERY_MS) return;
     const angle = (globalThis.screen && screen.orientation && screen.orientation.angle) || 0;
-    const g = gravityOf(e, angle);
+    const DM = globalThis.DeviceMotionEvent;
+    const g = gravityOf(e, angle, !!DM && typeof DM.requestPermission === 'function');
     if (!g) return;
     lastTilt = now;
-    lastGravity = g;
-    game.actions.frTilt(g.x, g.y, g.upsideDown);
-    if (tiltDot) tiltDot.style.transform = `translate(calc(-50% + ${g.x * 40}vmin), calc(-50% + ${tiltLinear ? 0 : -g.y * 40}vmin))`;
+    const v = steer(g, level);
+    game.actions.frTilt(v.x, v.y, v.upsideDown);
+    if (calibration) calibration(v, now);
+    else moveDot(v);
+  }
+
+  // The dot in the ring: in the middle when neutral, at the rim at full tilt.
+  function moveDot(v) {
+    if (!tiltDot) return;
+    const k = 36 / Math.max(1, Math.hypot(v.x, v.y));
+    tiltDot.style.left = `${50 + v.x * k}%`;
+    tiltDot.style.top = `${50 - v.y * k}%`;
   }
 
   // Plays a one-off CSS animation again from its start.
@@ -571,7 +620,7 @@ export function mount(ctx, view) {
       h('div', { class: 'fr-target' }), power, band, knob, h('span', { class: 'fr-pad-label', text: ft(ctx, enabled ? 'launch' : 'launchWait') }));
     paint(p, 'pad');
     paint(knob, 'knob');
-    // the app's arrow: it points where the shot will go and grows with the pull
+    // the app's handle: a bar from the knob to the finger that is pulling it
     const aim = h('i', { class: 'fr-aim' }, h('i', { class: 'fr-aim-shaft' }), h('i', { class: 'fr-aim-head' }));
     if (appLayout && art.image('aimHead') && art.image('aimShaft')) {
       p.insertBefore(aim, knob);
@@ -586,6 +635,7 @@ export function mount(ctx, view) {
       band.style.width = '0';
       power.style.transform = 'translate(-50%, -50%) scale(0)';
       aim.style.transform = 'rotate(0rad) scale(0)';
+      aim.style.height = '0';
     };
     p.addEventListener('pointerdown', (e) => {
       const r = p.getBoundingClientRect();
@@ -605,12 +655,12 @@ export function mount(ctx, view) {
         dx = (dx / len) * max;
         dy = (dy / len) * max;
       }
-      knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      if (!aim.parentNode) knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
       band.style.width = `${Math.hypot(dx, dy)}px`;
       band.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
       power.style.transform = `translate(-50%, -50%) scale(${v.power})`;
-      // away from the finger: up is a pull straight down
-      aim.style.transform = `rotate(${Math.atan2(-dx, dy)}rad) scale(${Math.max(0.25, Math.min(1, len / max))})`;
+      aim.style.height = `${Math.hypot(dx, dy)}px`;
+      aim.style.transform = `rotate(${Math.atan2(dx, -dy)}rad)`;
       const now = Date.now();
       if (now - last >= LAUNCH_EVERY_MS) {
         last = now;
@@ -673,6 +723,49 @@ export function mount(ctx, view) {
     return out;
   }
 
+  // Calibrating, as in the app: the dot follows the tilt, and holding it in
+  // the middle for a moment is all it takes. A button only where there is no
+  // sensor to go by.
+  function calibrate() {
+    const panel = tiltPanel();
+    const ring = panel.firstChild;
+    const goal = h('div', { class: 'fr-goal' });
+    ring.insertBefore(goal, ring.lastChild);
+    const out = [say('calibrate', 'small'), hint('calibrateHow'), panel];
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      ring.classList.add('done');
+      buzz(60);
+      game.actions.frCalibrated(0);
+    };
+    const recent = [];
+    let since = 0;
+    calibration = (v, now) => {
+      recent.push(v);
+      if (recent.length > STEER.average) recent.shift();
+      const mid = (k) => recent.reduce((sum, r) => sum + r[k], 0) / recent.length;
+      const at = { x: mid('x'), y: mid('y') };
+      moveDot(at);
+      const held = Math.abs(at.x) < 0.001 && Math.abs(at.y) < 0.001;
+      if (!held) since = 0;
+      else if (!since) since = now;
+      const p = done ? 1 : held ? Math.min(1, (now - since) / (STEER.holdS * 1000)) : 0;
+      goal.style.setProperty('--fr-held', String(p));
+      if (p >= 1) finish();
+    };
+    if (tiltOn) {
+      const button = wide('calibrateButton', finish, 'fr-calibrate', 'accent');
+      button.hidden = true;
+      const t = setTimeout(() => { button.hidden = recent.length > 0; }, 2500);
+      cleanup.push(() => clearTimeout(t));
+      out.push(button);
+    }
+    cleanup.push(() => { calibration = null; });
+    return out;
+  }
+
   // Chair: tap the arena map where the mine goes, then confirm.
   function minePlacement(level, round) {
     const mark = h('div', { class: 'fr-mine' });
@@ -716,7 +809,7 @@ export function mount(ctx, view) {
   function timer(seconds, onDone = null) {
     const total = Math.max(0, Math.ceil(seconds || 0));
     const n = h('span', { class: 'fr-timer-n' });
-    const ring = h('div', { class: 'fr-timer' }, h('i', { class: 'fr-timer-hand' }), n);
+    const ring = h('div', { class: 'fr-timer', testid: 'fr-timer' }, h('i', { class: 'fr-timer-hand' }), n);
     let left = total;
     let told = false;
     const tick = () => {
@@ -811,33 +904,106 @@ export function mount(ctx, view) {
   // texts; otherwise the level's short name.
   const titleOf = (level) => art.texts.titles[level] || level || '';
 
-  // Lobby: the animal the console gave, and the others still free.
-  function animalChoice(d) {
-    const s = d.state || {};
+  const myAnimal = (d) => {
     const me = (d.players || []).find((p) => p.me || p.guid === d.me);
-    const mine = me && Number.isInteger(me.avatarId) ? me.avatarId : -1;
-    const taken = s.ClaimedAvatars ? Array.from(s.ClaimedAvatars) : [];
+    return me && Number.isInteger(me.avatarId) && ANIMALS[me.avatarId] ? me.avatarId : -1;
+  };
+
+  function showPicking(on) {
+    picking = on;
+    key = null;
+    update(view);
+  }
+
+  // Lobby: the console finds the player an animal after the selfie, and most
+  // keep it. Another one can be had behind a small button, as in the app.
+  function animalFound(d) {
+    const pic = h('i', { class: 'fr-found-pic' });
+    const name = h('p', { class: 'fr-say huge', testid: 'fr-found' });
+    let shown = null;
+    refresh = (now) => {
+      const id = myAnimal(now);
+      if (id === shown) return;
+      if (shown !== null) restart(pic, 'fr-pulse');
+      shown = id;
+      const url = id < 0 ? null : art.image('animal', ANIMALS[id]);
+      pic.style.backgroundImage = url ? 'url("' + url + '")' : '';
+      pic.hidden = !url;
+      name.textContent = id < 0 ? '...' : ft(ctx, 'animal_' + ANIMALS[id]);
+    };
+    refresh(d);
+    return [say('animalTitle', 'small'), pic, name,
+      wide('animalDone', () => game.actions.frProfileDone(), 'fr-animal-done', 'accent'),
+      link('animalChange', () => showPicking(true), 'fr-animal-change')];
+  }
+
+  // A small button for what few players need.
+  const link = (k, onClick, testid) => h('button', { class: 'fr-link', type: 'button', testid, text: ft(ctx, k), on: { click: onClick } });
+
+  // The grid behind it: the player's own animal, and the others still free.
+  // Each pick comes back from the console as a new record and a new list of
+  // taken animals; that only moves the marks, the cards stay.
+  function animalChoice(d) {
+    let mine = -1;
     const grid = h('div', { class: 'fr-animals' });
-    ANIMALS.forEach((name, id) => {
-      const b = h('button', {
-        class: 'fr-animal' + (id === mine ? ' chosen' : ''), type: 'button', testid: 'fr-animal-' + id,
-      });
+    const cards = ANIMALS.map((name, id) => {
+      const b = h('button', { class: 'fr-animal', type: 'button', testid: 'fr-animal-' + id });
       const pic = h('i', { class: 'fr-animal-pic' });
       if (paint(pic, 'animal', name)) {
         b.appendChild(pic);
         b.classList.add('pictured');
       }
       b.appendChild(h('span', { text: ft(ctx, 'animal_' + name) }));
-      b.disabled = id !== mine && taken.includes(id);
       b.addEventListener('click', () => {
-        if (id === mine) return;
         buzz(15);
-        game.actions.frAnimal(id);
+        if (id !== mine) game.actions.frAnimal(id);
+        showPicking(false);
       });
       grid.appendChild(b);
+      return b;
     });
-    return [say('animalTitle', 'small'), grid, hint('animalHelp'),
-      wide('animalDone', () => game.actions.frProfileDone(), 'fr-animal-done', 'accent')];
+    refresh = (now) => {
+      const s = now.state || {};
+      mine = myAnimal(now);
+      const taken = s.ClaimedAvatars ? Array.from(s.ClaimedAvatars) : [];
+      cards.forEach((b, id) => {
+        b.classList.toggle('chosen', id === mine);
+        b.disabled = id !== mine && taken.includes(id);
+      });
+    };
+    refresh(d);
+    return [say('animalPick', 'small'), grid, hint('animalHelp'), link('animalBack', () => showPicking(false), 'fr-animal-back')];
+  }
+
+  // Lobby: the picture to shake by, which also takes taps.
+  function shakeButton(d) {
+    startShake(); // works at once where no permission is asked
+    const b = bigButton('customize', {
+      level: d.level,
+      onTap: () => {
+        startShake();
+        game.actions.frCustomize();
+        pulse();
+      },
+      testid: 'fr-customize',
+    });
+    pulseTarget = b;
+    root.classList.add('shaking');
+    return b;
+  }
+
+  // Screens without the tilt ring that still need the phone's motion, which
+  // iOS gives only after a tap. The button goes once there is motion.
+  function motionButton(label, onMotionOn = () => {}) {
+    const allow = () => startTilt().then((ok) => {
+      if (!ok) return;
+      onMotionOn();
+      b.hidden = true;
+    });
+    const b = wide(label, allow, 'fr-motion-start', 'accent');
+    b.hidden = tiltOn;
+    allow(); // no tap needed on Android, or when the player has said yes before
+    return b;
   }
 
   // A line of two parts: a label and a value in large type.
@@ -998,6 +1164,23 @@ export function mount(ctx, view) {
     return p;
   };
 
+  // Walk: the fox's tip after a game. The console sends only its key and whom
+  // it is about; the words are the app's. Without them, who it is about.
+  function tip(d) {
+    const s = d.state || {};
+    const text = art.texts.tips[s.TacticalGameKey];
+    const about = (d.players || []).find((p) => p.guid === s.OtherPlayerGuid);
+    const out = [picture('fox', 'fr-tv'), text ? h('p', { class: 'fr-say small', testid: 'fr-tip', text }) : say('tactical', 'small')];
+    if (about && !/_YOU$/.test(s.TacticalGameKey || '')) {
+      const name = h('p', { class: 'fr-say small', testid: 'fr-tip-player', text: about.name || '?' });
+      const colour = art.playerColor(about.colorId);
+      if (colour) name.style.color = colour;
+      out.push(h('div', { class: 'fr-tip-player' },
+        about.photoUrl ? h('img', { attrs: { src: about.photoUrl, alt: '' } }) : null, name));
+    }
+    return out;
+  }
+
   // Secret: what the fox asks for, from the mission's kind.
   function mission(d) {
     const s = d.state || {};
@@ -1048,6 +1231,7 @@ export function mount(ctx, view) {
     const parts = [];
     level = d.level || '';
     root.dataset.ui = ui;
+    root.classList.remove('shaking');
     pulseTarget = null;
     if (helpOpen) {
       // the level's how-to-play, over whatever the console shows meanwhile
@@ -1055,25 +1239,26 @@ export function mount(ctx, view) {
         wide('ready', () => help.click(), 'fr-help-close', 'accent')].filter(Boolean);
     }
     switch (ui) {
-      case 'CHOOSE_ANIMAL': parts.push(...animalChoice(d)); break;
+      case 'CHOOSE_ANIMAL': parts.push(...(picking ? animalChoice(d) : animalFound(d))); break;
       case 'CUSTOMIZE_AVATAR': {
         // iOS offers "Undo Typing" on a shake while the name field keeps focus
         if (globalThis.document && document.activeElement && document.activeElement.blur) document.activeElement.blur();
-        startShake(); // works at once where no permission is asked
-        const b = bigButton('customize', {
-          level: d.level,
-          onTap: () => {
-            startShake();
-            game.actions.frCustomize();
-            pulse();
-          },
-          testid: 'fr-customize',
-        });
-        pulseTarget = b;
-        parts.push(say('customizeTitle'), b, hint('customizeHelp'));
+        shaped = false;
+        parts.push(say('customizeTitle'), shakeButton(d), hint('customizeHelp'), motionButton('motionStart', startShake));
         break;
       }
       case 'FINISHED':
+        // Out of the box, more shakes change the avatar's shape on the TV
+        // until the player is happy with it, as in the app.
+        if (!shaped) {
+          parts.push(say('shapeTitle'), shakeButton(d), hint('shapeHelp'), motionButton('motionStart', startShake),
+            wide('animalDone', () => {
+              shaped = true;
+              key = null;
+              update(view);
+            }, 'fr-shape-done', 'accent'));
+          break;
+        }
         parts.push(say('everybodyHelp', 'small'), wide('everybodyReady', () => game.actions.frEverybodyReady(), 'fr-everybody', 'accent'));
         break;
       case 'ACTION_BUTTON':
@@ -1095,29 +1280,14 @@ export function mount(ctx, view) {
         parts.push(tiltPanel());
         if (s.ActionButtonInteractable) parts.push(bigButton('press', { hold: true, level: d.level }));
         break;
+      // Chu: steer the fall and hold the button for the parachute
+      case 'BUTTON_STATE':
+        parts.push(tiltPanel(), bigButton('press', {
+          hold: true, enabled: s.ActionButtonInteractable !== false, level: d.level, fill: Math.max(0, (s.PullDuration || 0) - 0.1),
+        }));
+        break;
       case 'CALIBRATE':
-        const level = h('div', { class: 'fr-phone-flat' });
-        const warn = h('div', { class: 'fr-overtilt', testid: 'fr-overtilt', hidden: true },
-          h('b', { text: ft(ctx, 'overtilt') }), h('span', { text: ft(ctx, 'overtiltBody') }));
-        parts.push(say('calibrate', 'small'), level, warn, wide('calibrateButton', async () => {
-          const fresh = !tiltOn;
-          await startTilt();
-          // a sensor just switched on has said nothing yet: give it a moment
-          if (fresh && !lastGravity) await new Promise((r) => setTimeout(r, 250));
-          // The app refuses a pose it cannot steer from. Our reading of the
-          // phone's axes is unproven on some phones, so a third try in a
-          // row goes through whatever it says.
-          if (!canCalibrate(lastGravity) && overtilts < 2) {
-            overtilts += 1;
-            warn.hidden = false;
-            buzz([40, 60, 40]);
-            return;
-          }
-          overtilts = 0;
-          warn.hidden = true;
-          level.classList.add('done');
-          game.actions.frCalibrated(0);
-        }, 'fr-calibrate', 'accent'));
+        parts.push(...calibrate());
         break;
       case 'PLAYER_CHOICE':
         parts.push(...playerChoice(d));
@@ -1206,7 +1376,7 @@ export function mount(ctx, view) {
       // ---- Walk
       case 'SHOW_GAMELIST': parts.push(...gameList(s)); break;
       case 'SHOW_TACTICAL':
-        parts.push(picture('tv', 'fr-tv'), say('tactical', 'small'), wide(appLayout ? 'foxHeard' : 'ready', () => game.actions.frWalkReady(), 'fr-walk-ready', 'accent'));
+        parts.push(...tip(d), wide(appLayout ? 'foxHeard' : 'ready', () => game.actions.frWalkReady(), 'fr-walk-ready', 'accent'));
         break;
       // ---- Prison
       case 'WON_2CROWNS': parts.push(confetti(), picture('win', 'fr-win'), say('prisonCrowns2', 'huge')); break;
@@ -1226,12 +1396,15 @@ export function mount(ctx, view) {
       }
       case 'WIN_ROUND': case 'WIN_GAME': parts.push(confetti(), picture('win', 'fr-win'), say('win', 'huge')); break;
       case 'LOSE_ROUND': case 'LOSE_GAME': parts.push(picture('lose', 'fr-lose'), say('lose', 'huge')); break;
-      case 'DEAD': parts.push(picture('lose', 'fr-lose'), say('dead', 'huge')); break;
+      case 'DEAD': case 'DEAD_STATE':
+        if (canSabotage(d)) parts.push(...playerChoice(d));
+        else parts.push(picture('lose', 'fr-lose'), say('dead', 'huge'));
+        break;
       case 'NOT_ENOUGH_COINS': parts.push(say('coins')); break;
       // Prison's and End's own TV scenes, and the app's reconnect screen
       // (this page reconnects by itself)
       case 'LOOK_AT_TV': case 'EMPTY': case '': case 'CUSTOM_STATE': case 'TITLE': case 'FOX_INTRO': case 'RECONNECT':
-      case 'HIGHEST':
+      case 'HIGHEST': case 'TUMBLING_STATE': case 'BOMB_STATE': case 'PULLED_STATE': case 'RESPAWN_STATE':
         parts.push(picture('tv', 'fr-tv'), say('lookAtTv'));
         break;
       default:
@@ -1240,11 +1413,36 @@ export function mount(ctx, view) {
     if (ui === 'CHOOSE_ANIMAL') return parts.filter(Boolean); // not a state of the console: nothing else applies
     if (s.MustPressReady && ui !== 'FINISHED') parts.push(wide('ready', () => game.actions.frReady(), 'fr-ready', 'accent'));
     // Levels that steer by tilt want it whenever the console listens for it.
-    if (s.GyroInputEnabled && ui !== 'MOVEMENT') parts.push(tiltPanel());
-    if (!s.GyroInputEnabled && ui !== 'MOVEMENT' && ui !== 'CALIBRATE') stopTilt();
-    if (ui !== 'CUSTOMIZE_AVATAR') stopShake();
+    // The ring is MOVEMENT's; beside another control there is no room for it.
+    // The lobby listens too, but has nothing to steer.
+    const tilt = wantsTilt(d.level, s);
+    if (tilt && d.level === 'Cust') startTilt();
+    else if (tilt && !RINGS.includes(ui)) parts.push(motionButton('tiltStart'));
+    if (!tilt && !RINGS.includes(ui) && ui !== 'CUSTOMIZE_AVATAR') stopTilt();
+    if (ui !== 'CUSTOMIZE_AVATAR' && (ui !== 'FINISHED' || shaped)) stopShake();
     return parts.filter(Boolean);
   }
+
+  // A screen taller than the window (a browser with tall bars, a small phone)
+  // is scaled down as a whole, so that no button is out of reach.
+  function fit() {
+    body.style.transform = '';
+    body.style.height = '';
+    body.style.flex = '';
+    const room = body.clientHeight;
+    const shown = Array.from(body.children).filter((c) => c.offsetHeight);
+    if (!room || !shown.length) return;
+    const css = getComputedStyle(body);
+    const need = Math.max(...shown.map((c) => c.offsetTop + c.offsetHeight)) - Math.min(...shown.map((c) => c.offsetTop))
+      + parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
+    if (need <= room + 1) return;
+    const k = Math.max(0.4, room / need);
+    body.style.flex = 'none';
+    body.style.height = room / k + 'px';
+    body.style.transform = `scale(${k})`;
+  }
+  const sizes = typeof globalThis.ResizeObserver === 'function' ? new globalThis.ResizeObserver(fit) : null;
+  if (sizes) sizes.observe(root);
 
   function update(v) {
     view = v;
@@ -1278,19 +1476,31 @@ export function mount(ctx, view) {
     help.classList.toggle('open', helpOpen);
     root.classList.toggle('attract', !!s.ActionButtonDoAttract); // the console wants the button noticed
     const k = controlsKey(v && v.variant, s, d.players);
-    if (k === key) return;
+    if (k === key) {
+      if (refresh) refresh(d);
+      return;
+    }
     key = k;
+    refresh = null;
     for (const f of cleanup) f();
     cleanup = [];
     tiltDot = null;
-    while (body.firstChild) body.removeChild(body.firstChild);
+    while (body.firstChild) {
+      if (sizes) sizes.unobserve(body.firstChild);
+      body.removeChild(body.firstChild);
+    }
     body.append(...controls(v));
+    if (sizes) {
+      fit();
+      for (const c of body.children) sizes.observe(c); // and again whenever one changes
+    }
   }
 
   update(view);
   return {
     update,
     unmount() {
+      if (sizes) sizes.disconnect();
       stopTilt();
       stopShake();
       for (const f of cleanup) f();

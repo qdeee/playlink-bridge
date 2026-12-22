@@ -18,7 +18,7 @@ export const NAME_MAX = 12;
 // controls only when the ones that shape them change (see screens/play.js),
 // so a held button stays held while the counters update.
 const DRAWN = ['MustPressReady', 'GyroInputEnabled', 'ActionButtonInteractable', 'ActionLauncherInteractable',
-  'ActionButtonDoAttract', 'GenericTimerEnabled', 'GenericTimerCooldown', 'SabotageCooldown', 'CoinsCount',
+  'ActionButtonDoAttract', 'GenericTimerEnabled', 'GenericTimerCooldown', 'SabotageCooldown', 'SabotagesDisabled', 'CoinsCount',
   'CrownsCount', 'CurrentRound', 'IsTutorial', 'UIState', 'AlivePlayerGUIDs', 'IngamePlayerGUIDs', 'ClaimedAvatars',
   // Auction, Final
   'Bid', 'Boosts', 'MoneyForBidding', 'SelectedStand',
@@ -30,7 +30,7 @@ const DRAWN = ['MustPressReady', 'GyroInputEnabled', 'ActionButtonInteractable',
   // Secret
   'MissionType', 'NextGameName', 'TargetPlayerGuid',
   // Walk
-  'EnabledGamesIds', 'SelectedGameId'];
+  'EnabledGamesIds', 'SelectedGameId', 'TacticalGameKey', 'OtherPlayerGuid'];
 
 // The sabotages a knocked-out player may send in each level, as the app's
 // rules list them (the item's number goes into SabotagePlayerChoiceMessage).
@@ -93,6 +93,7 @@ export function createMachine(deps) {
   let link = null; // { sendLevel, uid } from the protocol
   let draft = null; // { name } while the profile is being made
   let sentProfile = false; // this connection
+  let ownUi = ''; // Secret: the step of the fox's call the phone is at by itself
 
   function setView(screen, variant, data) {
     view = { screen, variant: variant || '', data: data || {}, seq: view.seq + 1 };
@@ -132,6 +133,7 @@ export function createMachine(deps) {
     state.level = name;
     state.level_state = {};
     state.ui = '';
+    ownUi = '';
     changed();
     setView('fr-play', 'LOOK_AT_TV', playData());
   }
@@ -139,7 +141,8 @@ export function createMachine(deps) {
   function onState(level, s, changedProps) {
     if (level !== state.level) return;
     state.level_state = s;
-    const ui = uiName(level, s.UIState);
+    if (changedProps.includes('UIState')) ownUi = '';
+    const ui = ownUi || uiName(level, s.UIState);
     const uiChanged = ui !== state.ui;
     state.ui = ui;
     changed();
@@ -238,10 +241,10 @@ export function createMachine(deps) {
     // The wait before the next sabotage ran out on the phone.
     frSabotageReady() { send('SabotageCooldownCompleteMessage'); },
     // Chair: where to put the mine, 0..1 across the arena map from its
-    // bottom-left corner (Unity's UI convention; not yet seen on the wire).
-    // The map is the app's whole drawing, 768 x 1024, of which the arena
-    // fills the middle (see MAP_ASPECT in screens/play.js).
-    frMinimap(x, y) { send('MinimapClickMessage', { ClickPosition: { x, y } }); },
+    // bottom-left corner; the console counts from the map's centre
+    // (-0.5..0.5). The map is the app's whole drawing, 768 x 1024, of which
+    // the arena fills the middle (see MAP_ASPECT in screens/play.js).
+    frMinimap(x, y) { send('MinimapClickMessage', { ClickPosition: { x: x - 0.5, y: y - 0.5 } }); },
     // Auction, Final: coins offered for the item on a stand (counted from 0).
     frBid(value, stand) {
       const name = state.level === 'Final' ? 'Final.BidMessage' : 'BidMessage';
@@ -259,6 +262,14 @@ export function createMachine(deps) {
         read: 'CallCompletedMessage',
       }[step];
       if (name) send(name);
+      // The console only says that the fox rings. Talking, the message and
+      // its end are steps the phone takes by itself.
+      const next = { answer: 'FOX_TALK', heard: 'WAIT_FOR_READ_MESSAGE', read: 'LOOK_AT_TV' }[step];
+      if (!next || state.level !== 'Secret') return;
+      ownUi = next;
+      state.ui = next;
+      changed();
+      show();
     },
     // Walk: the game picked from the list, and "ready" after the fox's tip.
     frPickGame(id, mode = MODE.normal) { send('LoadSceneMessage', { LevelId: id, Mode: mode }); },

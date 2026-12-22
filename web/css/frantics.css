@@ -110,14 +110,15 @@
 
 .fr-body {
   position: relative;
+  transform-origin: top center; /* fit() in play.js scales it */
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4vh;
-  padding: 2vh 5vw calc(env(safe-area-inset-bottom, 0px) + 4vh);
+  gap: 4dvh;
+  padding: 2dvh 5vw calc(env(safe-area-inset-bottom, 0px) + 4dvh);
   text-align: center;
 }
 
@@ -157,7 +158,7 @@
 
 .fr-big {
   position: relative;
-  width: min(72vw, 50vh, 420px);
+  width: min(72vw, 50dvh, 420px);
   aspect-ratio: 1;
   flex: none;
   padding: 0;
@@ -181,8 +182,8 @@
     radial-gradient(ellipse 46% 26% at 36% 20%, rgba(255, 255, 255, 0.55), transparent 70%),
     radial-gradient(circle at 40% 30%, var(--fr-accent-light), var(--fr-accent) 52%, var(--fr-accent-dark) 100%);
   box-shadow:
-    0 calc(min(72vw, 50vh, 420px) * 0.045) 0 var(--fr-accent-dark),
-    0 calc(min(72vw, 50vh, 420px) * 0.08) 26px rgba(0, 0, 0, 0.5),
+    0 calc(min(72vw, 50dvh, 420px) * 0.045) 0 var(--fr-accent-dark),
+    0 calc(min(72vw, 50dvh, 420px) * 0.08) 26px rgba(0, 0, 0, 0.5),
     inset 0 -10px 18px rgba(0, 0, 0, 0.16),
     inset 0 4px 6px rgba(255, 255, 255, 0.3);
   transition: transform 260ms var(--fr-spring), box-shadow 260ms var(--fr-spring), filter 120ms;
@@ -298,7 +299,7 @@
   position: relative;
   width: 100%;
   flex: 1;
-  max-height: 72vh;
+  max-height: 72dvh;
   border-radius: 34px;
   background:
     repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 14px, transparent 14px 28px),
@@ -336,7 +337,7 @@
   top: 46%;
   transform: translate(-50%, -50%);
   color: var(--fr-accent);
-  font-size: min(40vmin, 26vh);
+  font-size: min(40vmin, 26dvh);
   line-height: 1;
   opacity: 0.6;
   pointer-events: none;
@@ -347,8 +348,8 @@
 .fr-pad-arrows::after { content: '\2195'; position: absolute; transform: translate(-50%, -50%); }
 
 .fr-pad-arrows.fr-art {
-  width: min(34vmin, 22vh);
-  height: min(34vmin, 22vh);
+  width: min(34vmin, 22dvh);
+  height: min(34vmin, 22dvh);
   opacity: 0.85;
   animation: fr-nudge 1.8s ease-in-out infinite;
 }
@@ -446,12 +447,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3vh;
+  gap: 3dvh;
 }
 
 .fr-tilt-ring {
   position: relative;
-  width: min(80vmin, 44vh);
+  width: min(80vmin, 44dvh);
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(circle, var(--fr-surface) 60%, rgba(0, 0, 0, 0.3) 61%, var(--fr-surface) 64%);
@@ -484,7 +485,7 @@
   background: radial-gradient(circle at 35% 30%, #fff7b0, var(--fr-lemon) 60%, var(--fr-lemon-dark));
   box-shadow: 0 5px 0 var(--fr-lemon-dark), 0 10px 16px rgba(0, 0, 0, 0.4);
   transform: translate(-50%, -50%);
-  transition: transform 50ms linear;
+  transition: left 50ms linear, top 50ms linear;
 }
 
 .fr-tilt-dot.fr-art {
@@ -620,7 +621,7 @@
 
 /* ---- pictures: TV, win, lose, waiting, calibrate, timer ---- */
 
-.fr-pic { width: min(52vmin, 30vh); aspect-ratio: 1; flex: none; }
+.fr-pic { width: min(52vmin, 30dvh); aspect-ratio: 1; flex: none; }
 
 .fr-tv { animation: fr-bob 2.4s ease-in-out infinite; }
 
@@ -645,7 +646,7 @@
 }
 
 .fr-lose:not(.fr-art) {
-  width: min(36vmin, 22vh);
+  width: min(36vmin, 22dvh);
   background: linear-gradient(#9794c2, #5f5c8a);
   clip-path: polygon(50% 0, 100% 62%, 92% 85%, 72% 98%, 50% 100%, 28% 98%, 8% 85%, 0 62%);
 }
@@ -683,23 +684,13 @@
 
 @keyframes fr-fall {
   from { transform: translateY(0) rotate(0); }
-  to { transform: translateY(112vh) rotate(720deg); }
-}
-
-.fr-phone-flat {
-  width: min(34vmin, 22vh);
-  aspect-ratio: 1 / 1.9;
-  flex: none;
-  border-radius: 18px;
-  border: 6px solid var(--fr-lemon);
-  box-shadow: 0 18px 0 -6px rgba(0, 0, 0, 0.35);
-  transform: perspective(500px) rotateX(55deg);
+  to { transform: translateY(112dvh) rotate(720deg); }
 }
 
 .fr-timer {
   --fr-timer-p: 1;
   position: relative;
-  width: min(60vmin, 36vh);
+  width: min(60vmin, 36dvh);
   aspect-ratio: 1;
   flex: none;
   border-radius: 50%;
@@ -899,7 +890,7 @@
 
 /* boosts: auction lots and what was bid on */
 .fr-boost { display: block; width: 72px; height: 72px; flex: none; }
-.fr-boost.big { width: min(40vmin, 24vh); height: min(40vmin, 24vh); }
+.fr-boost.big { width: min(40vmin, 24dvh); height: min(40vmin, 24dvh); }
 .fr-lot.pictured { aspect-ratio: auto; padding: 10px 6px; gap: 6px; }
 .fr-lot-pic { display: block; width: 78%; aspect-ratio: 1; }
 .fr-lot-name { font-size: 13px; line-height: 1.15; text-transform: uppercase; }
@@ -925,11 +916,30 @@
 .fr-animal:disabled { opacity: 0.3; }
 .fr-animal.chosen { color: #2a1a00; background: linear-gradient(#fff3a0, var(--fr-lemon)); box-shadow: 0 6px 0 var(--fr-lemon-dark); }
 
+.fr-found-pic { display: block; width: min(56vmin, 32dvh); aspect-ratio: 1; background: center / contain no-repeat; }
+
+.fr-link {
+  flex: none;
+  min-height: 48px;
+  padding: 10px 26px;
+  border: 0;
+  border-radius: 18px;
+  color: var(--fr-text);
+  font: inherit;
+  font-size: clamp(16px, 4.4vmin, 21px);
+  font-weight: 800;
+  background: linear-gradient(color-mix(in srgb, var(--fr-surface) 86%, #fff), var(--fr-surface));
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.4), inset 0 2px 0 rgba(255, 255, 255, 0.16);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fr-link:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4); }
+
 .fr-title { color: var(--fr-lemon); }
 
 /* Secret: the ringing phone */
 .fr-ring {
-  width: min(34vmin, 22vh);
+  width: min(34vmin, 22dvh);
   aspect-ratio: 1;
   flex: none;
   border-radius: 50%;
@@ -956,7 +966,7 @@
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: min(18vmin, 12vh);
+  font-size: min(18vmin, 12dvh);
   line-height: 1;
 }
 
@@ -965,17 +975,17 @@
 
 .fr-fox {
   position: relative;
-  width: min(26vmin, 16vh);
+  width: min(26vmin, 16dvh);
   aspect-ratio: 1;
   flex: none;
   border-radius: 50%;
 }
 
 .fr-fox:not(.fr-art) { background: radial-gradient(circle at 40% 30%, var(--fr-accent-light), var(--fr-accent) 60%, var(--fr-accent-dark)); }
-.fr-fox:not(.fr-art)::after { font-size: min(13vmin, 8vh); }
+.fr-fox:not(.fr-art)::after { font-size: min(13vmin, 8dvh); }
 
 /* a message: an envelope of our own, or the app's picture */
-.fr-letter { width: min(24vmin, 14vh); aspect-ratio: 4 / 3; flex: none; animation: fr-bob 2.4s ease-in-out infinite; }
+.fr-letter { width: min(24vmin, 14dvh); aspect-ratio: 4 / 3; flex: none; animation: fr-bob 2.4s ease-in-out infinite; }
 
 .fr-letter:not(.fr-art) {
   border-radius: 12%;
@@ -1015,7 +1025,7 @@
 /* side by side when the phone lies sideways */
 @media (orientation: landscape) and (max-height: 520px) {
   .fr-body { flex-direction: row; flex-wrap: wrap; gap: 3vw; }
-  .fr-big { width: min(60vh, 40vw); }
+  .fr-big { width: min(60dvh, 40vw); }
   .fr-pad, .fr-launcher { max-height: 100%; height: 100%; }
 }
 
@@ -1031,7 +1041,7 @@
 .fr-animal-pic { display: block; width: 78%; aspect-ratio: 1; }
 
 /* what is thrown at the chosen player */
-.fr-boost.fr-thrown { width: min(30vmin, 16vh); height: min(30vmin, 16vh); }
+.fr-boost.fr-thrown { width: min(30vmin, 16dvh); height: min(30vmin, 16dvh); }
 
 /* ==== the app's own layout ====
    Used when the build has the app's frame pictures (data-layout="app" on
@@ -1041,7 +1051,7 @@
 
 .fr-bar-title, .fr-portrait, .fr-timer-hand { display: none; }
 
-.fr[data-layout="app"] { --u: calc(min(100vw, 56.25vh) / 1242); }
+.fr[data-layout="app"] { --u: calc(min(100vw, 56.25dvh) / 1242); }
 
 /* the bar: a strip in the player's colour with the game's name, the
    player's animal on its left, and under it a tab for crowns and one for
@@ -1175,7 +1185,7 @@
 .fr[data-layout="app"] .fr-body:has(.fr-big) > :first-child { margin-top: auto; }
 
 .fr[data-layout="app"] .fr-big {
-  width: min(calc(1043 * var(--u)), 42vh);
+  width: min(calc(1043 * var(--u)), 42dvh);
   aspect-ratio: 1043 / 1028;
   margin-top: auto;
   border-radius: 0;
@@ -1198,7 +1208,7 @@
   isolation: isolate;
   width: calc(940 * var(--u));
   min-width: 0;
-  height: min(calc(475 * var(--u)), 17vh);
+  height: min(calc(475 * var(--u)), 17dvh);
   min-height: 0;
   padding: 0 calc(110 * var(--u)) calc(24 * var(--u));
   border-radius: 0;
@@ -1308,7 +1318,7 @@
 .fr-round {
   position: relative;
   isolation: isolate;
-  width: min(34vmin, 20vh);
+  width: min(34vmin, 20dvh);
   aspect-ratio: 1;
   flex: none;
   padding: 0;
@@ -1325,7 +1335,12 @@
 .fr-lot-about:empty { display: none; }
 .fr-lot-about b { font-size: 1.3em; text-transform: uppercase; }
 
-.fr-fox-note { display: flex; flex-direction: column; align-items: center; gap: 2vh; }
+/* whom the fox's tip is about */
+.fr-tip-player { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.fr-tip-player img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.fr-tip-player p { margin: 0; }
+
+.fr-fox-note { display: flex; flex-direction: column; align-items: center; gap: 2dvh; }
 .fr-fox-mark { position: absolute; right: -6%; bottom: -6%; width: 36%; height: 36%; }
 .fr-call-top p { margin: 0; }
 
@@ -1357,7 +1372,7 @@
 .fr[data-layout="app"][data-ui="WAIT_FOR_ACCEPT_MESSAGE"] .fr-body { justify-content: flex-start; }
 
 .fr[data-layout="app"] .fr-round {
-  width: min(calc(615 * var(--u)), 26vh);
+  width: min(calc(615 * var(--u)), 26dvh);
   aspect-ratio: 615 / 628;
   border-radius: 0;
   background: var(--fr-pic-roundBase) center / 100% 100% no-repeat;
@@ -1380,8 +1395,8 @@
 .fr[data-layout="app"] .fr-round-pic { inset: 3%; }
 
 /* the fox's call: who calls, the fox large, the round button */
-.fr[data-layout="app"][data-ui="FOX_CALL"] .fr-ring { width: min(calc(860 * var(--u)), 38vh); }
-.fr[data-layout="app"][data-ui="FOX_TALK"] .fr-fox { width: min(calc(700 * var(--u)), 30vh); }
+.fr[data-layout="app"][data-ui="FOX_CALL"] .fr-ring { width: min(calc(860 * var(--u)), 38dvh); }
+.fr[data-layout="app"][data-ui="FOX_TALK"] .fr-fox { width: min(calc(700 * var(--u)), 30dvh); }
 .fr[data-layout="app"] .fr-call-clock { font-size: calc(85 * var(--u)); opacity: 0.8; }
 
 /* his message: a dark panel across the top that says who it is from */
@@ -1475,7 +1490,7 @@
 /* ==== the app's layout: the controls that were still ours ==== */
 
 /* the launcher: a knob in the player's colour inside a dotted circle; the
-   arrow points where the shot will go and grows with the pull */
+   handle reaches from it to the finger that pulls */
 .fr[data-layout="app"] .fr-target {
   width: min(96%, calc(1190 * var(--u)));
   max-height: none;
@@ -1501,7 +1516,7 @@
   left: 50%;
   bottom: 50%;
   width: calc(500 * var(--u));
-  height: calc(520 * var(--u));
+  height: 0;
   margin-left: calc(-250 * var(--u));
   transform-origin: 50% 100%;
   transform: rotate(0rad) scale(0);
@@ -1511,17 +1526,17 @@
 .fr[data-layout="app"] .fr-aim-shaft {
   position: absolute;
   left: 50%;
-  bottom: calc(70 * var(--u));
-  width: calc(150 * var(--u));
-  height: calc(330 * var(--u));
-  margin-left: calc(-75 * var(--u));
-  background: var(--fr-pic-aimShaft) center / 100% 100% no-repeat;
+  bottom: 0;
+  width: calc(200 * var(--u));
+  height: 100%;
+  margin-left: calc(-100 * var(--u));
+  background: var(--fr-pic-aimShaft) center bottom / 100% auto no-repeat;
 }
 
 .fr[data-layout="app"] .fr-aim-head {
   position: absolute;
   left: 50%;
-  top: 0;
+  top: calc(-100 * var(--u));
   width: calc(420 * var(--u));
   height: calc(268 * var(--u));
   margin-left: calc(-210 * var(--u));
@@ -1533,7 +1548,7 @@
 
 /* the tilt ring: the app's crater with its dotted circle; a level steered
    left and right only gets the groove instead */
-.fr[data-layout="app"] .fr-tilt-ring.fr-art { width: min(calc(950 * var(--u)), 40vh); }
+.fr[data-layout="app"] .fr-tilt-ring.fr-art { width: min(calc(950 * var(--u)), 40dvh); }
 
 .fr[data-layout="app"] .fr-tilt-ring::after {
   content: '';
@@ -1606,9 +1621,9 @@
 
 /* the lobby's shake: the app shows the picture over the words, no button
    of clay; the picture still takes a tap for a phone that cannot shake */
-.fr[data-layout="app"][data-ui="CUSTOMIZE_AVATAR"] .fr-body > :first-child { margin-top: 0; }
+.fr.shaking[data-layout="app"] .fr-body > :first-child { margin-top: 0; }
 
-.fr[data-layout="app"][data-ui="CUSTOMIZE_AVATAR"] .fr-big {
+.fr.shaking[data-layout="app"] .fr-big {
   order: -1;
   width: calc(560 * var(--u));
   aspect-ratio: 1;
@@ -1616,35 +1631,8 @@
   background: none;
 }
 
-.fr[data-layout="app"][data-ui="CUSTOMIZE_AVATAR"] .fr-big-face { display: none; }
-.fr[data-layout="app"][data-ui="CUSTOMIZE_AVATAR"] .fr-big-icon { width: 78%; height: 78%; }
-
-/* calibrating: the app's ring with the player's dot held in it */
-.fr[data-layout="app"] .fr-phone-flat {
-  position: relative;
-  width: calc(500 * var(--u));
-  height: auto;
-  aspect-ratio: 1;
-  border: 0;
-  border-radius: 0;
-  transform: none;
-  background: var(--fr-pic-calibRing, none) center / 80% no-repeat;
-  box-shadow: none;
-  animation: none;
-}
-
-.fr[data-layout="app"] .fr-phone-flat::before { content: none; }
-
-.fr[data-layout="app"] .fr-phone-flat::after {
-  content: '';
-  position: absolute;
-  inset: 12%;
-  background: var(--fr-accent) var(--fr-pic-tiltDot, none) center / contain no-repeat;
-  background-blend-mode: multiply;
-  -webkit-mask: var(--fr-pic-tiltDot, none) center / contain no-repeat;
-  mask: var(--fr-pic-tiltDot, none) center / contain no-repeat;
-  opacity: 0.85;
-}
+.fr.shaking[data-layout="app"] .fr-big-face { display: none; }
+.fr.shaking[data-layout="app"] .fr-big-icon { width: 78%; height: 78%; }
 
 /* ==== the app's layout: its motion ====
    Timings and amounts are the app's own animation clips; a turn the app
@@ -1752,11 +1740,7 @@
 .fr[data-layout="app"] .fr-fox-note { animation: fr-app-note-in 1s ease-out backwards; }
 @keyframes fr-app-note-in { from { transform: translateY(calc(-1100 * var(--u))); } }
 
-/* calibrated: the dot bursts and the ring shakes */
-.fr[data-layout="app"] .fr-phone-flat.done { animation: fr-app-level-shake 170ms linear 330ms; }
-.fr[data-layout="app"] .fr-phone-flat.done::after { animation: fr-app-level-pop 420ms ease-out forwards; }
-@keyframes fr-app-level-pop { 0% { transform: scale(0.6); } 40% { transform: scale(1.6); opacity: 1; } 100% { transform: scale(0.5); opacity: 1; } }
-
+/* calibrated: the ring shakes */
 @keyframes fr-app-level-shake {
   20% { transform: translateX(calc(100 * var(--u))); }
   40% { transform: translateX(calc(-75 * var(--u))); }
@@ -1764,12 +1748,12 @@
   80% { transform: translateX(calc(-25 * var(--u))); }
 }
 
-/* the launcher at rest: a ghost of the arrow's head drifts off and fades */
+/* the launcher at rest: a ghost of the handle drifts down, the way to pull */
 .fr[data-layout="app"] .fr-aim-ghost {
   display: block;
   position: absolute;
   left: 50%;
-  bottom: 50%;
+  top: 50%;
   width: calc(420 * var(--u));
   height: calc(268 * var(--u));
   margin-left: calc(-210 * var(--u));
@@ -1778,11 +1762,12 @@
   -webkit-mask: var(--fr-pic-aimHead) center / 100% 100% no-repeat;
   mask: var(--fr-pic-aimHead) center / 100% 100% no-repeat;
   pointer-events: none;
+  transform: rotate(180deg);
   animation: fr-app-ghost 1s linear infinite;
 }
 
 .fr[data-layout="app"] .fr-launcher.pulling .fr-aim-ghost { display: none; }
-@keyframes fr-app-ghost { from { opacity: 0.33; } to { opacity: 0; transform: translateY(calc(-600 * var(--u))); } }
+@keyframes fr-app-ghost { from { opacity: 0.33; } to { opacity: 0; transform: translateY(calc(400 * var(--u))) rotate(180deg); } }
 
 /* the swipe pad's hand shows the moves: up and back, then side to side */
 .fr[data-layout="app"] .fr-pad-arrows.fr-art { animation: fr-app-swipe 6s ease-in-out infinite; }
@@ -1803,8 +1788,8 @@
   .fr[data-layout="app"] *::after { animation: none !important; }
 }
 
-/* calibration refused: the phone is held too steeply */
-.fr-overtilt { display: flex; flex-direction: column; gap: 4px; max-width: 30ch; margin: 0 auto; padding: 10px 14px; border: 2px solid #ff4d4d; border-radius: 14px; background: rgba(255, 77, 77, 0.16); text-align: center; font-size: 14px; animation: fr-overtilt 667ms ease-in-out 3; }
-.fr-overtilt[hidden] { display: none; }
-.fr-overtilt b { color: #ff7a7a; font-size: 17px; text-transform: uppercase; }
-@keyframes fr-overtilt { 25%, 75% { background: rgba(255, 77, 77, 0.5); } 50% { background: rgba(255, 255, 255, 0.5); } }
+/* calibrating: the spot to hold the dot in; it fills up meanwhile */
+.fr-goal { position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1; border: 4px solid rgba(255, 255, 255, 0.7); border-radius: 50%; transform: translate(-50%, -50%); overflow: hidden; }
+.fr-goal::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.6); transform: scale(var(--fr-held, 0)); }
+.fr-tilt-ring.done .fr-goal { border-color: #fff; box-shadow: 0 0 24px rgba(255, 255, 255, 0.8); }
+.fr[data-layout="app"] .fr-tilt-ring.done { animation: fr-app-level-shake 170ms linear; }

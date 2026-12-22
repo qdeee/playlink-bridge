@@ -2802,6 +2802,14 @@ export const CATALOGUE = Object.freeze({
   "Chair": {
    "22": "MINE_PLACEMENT"
   },
+  "Chu": {
+   "22": "CUSTOM_STATE",
+   "23": "TUMBLING_STATE",
+   "24": "BOMB_STATE",
+   "25": "PULLED_STATE",
+   "26": "DEAD_STATE",
+   "27": "BUTTON_STATE"
+  },
   "Cust": {
    "22": "CUSTOMIZE_AVATAR",
    "23": "FINISHED"
@@ -2815,8 +2823,17 @@ export const CATALOGUE = Object.freeze({
    "24": "WIN",
    "25": "LOSE"
   },
+  "Flap": {
+   "22": "RESPAWN_STATE"
+  },
+  "GTBasic": {
+   "22": "CUSTOM_STATE"
+  },
   "Hot": {
    "100": "REACHED_FINISH"
+  },
+  "Lock": {
+   "22": "CUSTOM_STATE"
   },
   "Prison": {
    "22": "CUSTOM_STATE",

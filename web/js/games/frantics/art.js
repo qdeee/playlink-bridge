@@ -17,6 +17,7 @@
 // how-to-win lines and the fox's secret missions as the app words them:
 //   { "titles": { level: text }, "howToWin": { level: text },
 //     "missions": { kind: text with {0} for a player's name }, "gameMissions": { level: text },
+//     "tips": { TacticalGameKey: the fox's tip, a player's name follows },
 //     "ui": { a key of our texts.js: the app's wording }, "boosts": { boost type: name },
 //     "boostNotes": { boost type: what it does },
 //     "howToPlay": { "<level>-<n>": the line beside the level's n-th control } }
@@ -74,7 +75,6 @@ export const SLOTS = Object.freeze({
   tiltDots: 'the app\'s layout: the dotted circle of the tilt ring',
   tiltLine: 'the app\'s layout: the groove for tilting left and right',
   tiltLineDots: 'the app\'s layout: the dotted line of that groove',
-  calibRing: 'the app\'s layout: the ring to hold the phone level in',
   tiltSide: 'how to play: tilt left and right',
   tiltAny: 'how to play: tilt any way',
 });
@@ -92,7 +92,7 @@ const SAFE_FILE = /^[A-Za-z0-9_.-]+\.(png|jpe?g|webp|otf|ttf|woff2?)$/i;
 const SAFE_COLOR = /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\)|[a-z]+)$/i;
 const SAFE_KEY = /^[A-Za-z]+(\.[A-Za-z0-9_-]+)?$/;
 
-const TEXT_KINDS = ['titles', 'howToWin', 'missions', 'gameMissions', 'ui', 'boosts', 'boostNotes', 'howToPlay'];
+const TEXT_KINDS = ['titles', 'howToWin', 'missions', 'gameMissions', 'tips', 'ui', 'boosts', 'boostNotes', 'howToPlay'];
 const NO_TEXTS = Object.freeze(Object.fromEntries(TEXT_KINDS.map((k) => [k, Object.freeze({})])));
 const HOW_TO_KINDS = ['button', 'gyro2d', 'gyro3d', 'drag', 'swipe'];
 const SAFE_SOUND = /^[A-Za-z0-9_.-]+\.(ogg|mp3|m4a|wav)$/i;

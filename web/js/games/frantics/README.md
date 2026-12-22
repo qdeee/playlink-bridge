@@ -23,10 +23,14 @@ message, see `bridge/unet_link.go`); this folder builds and reads them.
 Every screen state of every level in the catalogue has a screen, and every
 message a phone sends has an action in `machine.js`;
 `test/games/frantics/look.test.mjs` checks both against the catalogue, so a
-level added to the catalogue without a screen fails the tests. Only the
-lobby, Jog, Bouncy, Walk, Chu and Final have been played on a real console
-so far; the other levels' screens follow what the app does and are
-untested there.
+level added to the catalogue without a screen fails the tests. Which levels
+have been played on a real console is kept in `docs/testing.md`; the other
+levels' screens follow what the app does.
+
+The console often announces only the start of something, and the phone goes
+through the rest by itself: Secret's call after the ringing, the choice of
+whom to sabotage after "you are out", the words of the fox's tip in Walk
+(only a key comes). When a level seems stuck, look there first.
 
 ## Looks
 
@@ -41,7 +45,7 @@ other games:
   page and writes a `manifest.json` beside them: a picture per slot, a
   font and colours. A slot the app has no picture for keeps our own drawing.
   It also writes `texts/<language>.json` for every language of the app:
-  game titles, how to win, the lines of "how to play", the fox's missions,
+  game titles, how to win, the lines of "how to play", the fox's missions and tips,
   the names of the boosts and the app's wording for our own text keys
   (`UI_TEXTS` in the builder maps a key of `texts.js` to the app's). A key
   without a text there keeps our wording.

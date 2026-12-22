@@ -75,8 +75,8 @@ test('player records', () => {
   const p = decodePlayerData(w.done());
   assert.deepEqual({ ...p, photo: [...p.photo] },
     { guid: 'guid-1', avatarId: 4, colorId: -1, photo: [9, 9], deleted: false, reinit: true, name: 'Ann', isAI: true });
-  const sw = new Writer().u16(1).string('Jog').u8(0).u8(1).done();
-  assert.deepEqual(decodeScreen(sw), { name: 'Jog', echo: new Writer().u16(1).string('Jog').done() });
+  const sw = new Writer().u16(1).string('Jog').u8(0).u8(1).u8(0).done();
+  assert.deepEqual(decodeScreen(sw), { name: 'Jog', loading: true, names: ['Jog'], echo: new Writer().u16(1).string('Jog').done() });
 });
 
 test('message numbers within a level', () => {
@@ -115,6 +115,25 @@ test('joining: ready and hello, the first level switch assigns', () => {
   assert.equal(sent[2].type, TYPE.screenLoaded);
   assert.equal(hex(sent[2].payload), hex(new Writer().u16(1).string('Cust').done()));
   assert.equal(machine.state.level, 'Cust');
+});
+
+test('an auction on top of a game: the answer names both, the auction shows', () => {
+  const { sent, deliver, machine } = harness();
+  const chu = (w) => w.string('Chu').u8(0).u8(0).u8(1);
+  deliver(TYPE.screen, chu(new Writer().u16(1)).done());
+  deliver(TYPE.screen, chu(new Writer().u16(2)).string('Auction').u8(1).u8(1).u8(0).done());
+  assert.equal(hex(sent.at(-1).payload), hex(new Writer().u16(2).string('Chu').string('Auction').done()));
+  assert.equal(machine.state.level, 'Auction');
+  const at = (l) => CATALOGUE.states[l + 'ClientState'].findIndex(([n]) => n === 'UIState');
+  deliver(1706, Uint8Array.of(at('Chu'), 5)); // a late word from the game below
+  assert.equal(machine.state.ui, '');
+  deliver(206, Uint8Array.of(at('Auction'), 22));
+  assert.equal(machine.state.ui, 'AUCTION');
+  // the auction has loaded: the same list again does not blank the screen
+  deliver(TYPE.screen, chu(new Writer().u16(2)).string('Auction').u8(1).u8(0).u8(1).done());
+  assert.equal(machine.state.ui, 'AUCTION');
+  deliver(TYPE.screen, chu(new Writer().u16(1)).done());
+  assert.equal(machine.state.level, 'Chu');
 });
 
 test('a level learns its id from the first state and then sends by name', () => {

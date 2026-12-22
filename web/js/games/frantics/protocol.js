@@ -9,6 +9,7 @@
 // the new level has.
 
 import { CATALOGUE } from './catalogue.js';
+import { LEVELS } from './machine.js';
 import {
   TRANSFER, TYPE, frame, unframe, encodeFields, decodeFields, applyState,
   decodePlayerData, decodeScreen, encodeHello,
@@ -35,6 +36,7 @@ export function createFranticsProtocol(ctx) {
   const { machine, log, timing } = ctx;
   const levelIds = new Map(); // level name -> id, as learnt
   let level = null; // the level the console switched to
+  let scenes = []; // what it has loaded, that level last
   let assigned = false;
   const states = new Map(); // level -> its synchronised state
 
@@ -61,15 +63,18 @@ export function createFranticsProtocol(ctx) {
   }
 
   function onScreen(payload) {
-    const { name, echo } = decodeScreen(payload);
+    const { name, names, loading, echo } = decodeScreen(payload);
+    scenes = names;
     send(TYPE.screenLoaded, echo);
+    if (!name) return;
+    const news = loading || name !== level; // otherwise only the list changed
     level = name;
     if (!assigned) {
       assigned = true;
       ctx.clearConnTimer();
       ctx.onAssigned();
     }
-    machine.onLevel(name);
+    if (news) machine.onLevel(name);
   }
 
   function onLevelMessage(type, payload) {
@@ -77,6 +82,11 @@ export function createFranticsProtocol(ctx) {
     let name = null;
     let owner = null;
     for (const [l, i] of levelIds) if (i === id) owner = l;
+    // With two scenes loaded, the id seen in every session so far tells whose it is.
+    if (!owner && scenes.length > 1 && scenes.includes(LEVELS[id])) {
+      owner = LEVELS[id];
+      levelIds.set(owner, id);
+    }
     if (!owner && level && !levelIds.has(level)) {
       levelIds.set(level, id);
       owner = level;

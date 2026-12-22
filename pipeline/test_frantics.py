@@ -166,6 +166,7 @@ def fake_export(root: Path) -> Path:
         '"0";"JOG_HowToWin";"Be <b>first</b>";"Be <b>first</b>";""\n"0";"OTHER";"x";"x";""\n'
         '"0";"SECRET_MISSION_MAKE_OTHER_WIN";"Help {0}";"Help {0}";""\n'
         '"0";"SECRET_MISSION_GAME_SPECIFIC_JOG";"Ride the most";"Ride the most";""\n'
+        '"0";"POSTGAME_JOG";"Pushed you:";"Pushed you:";""\n"0";"POSTGAME_MOST_COINS_YOU";"You are rich";"You are rich";""\n'
         '"0";"GEN_Accept";"Accept";"Accept";""\n"0";"SECRET_C_CallerName";"Fox";"Fox";""\n'
         '"0";"SECRET_C_IsCalling";"is calling";"is calling";""\n"0";"BOOST_Sauce";"Sauce";"Sauce";""\n"0";"BOOST_Sauce_desc";"Burns";"Burns";""\n'
         '"0";"JOG_Swipe";"Swipe to run";"Swipe to run";""\n', encoding="utf-8")
@@ -222,12 +223,13 @@ class BuildTest(unittest.TestCase):
             en = json.loads((art / "texts" / "en-gb.json").read_text())
             self.assertEqual(en, {"titles": {"Jog": "Made-up Run"}, "howToWin": {"Jog": "Be first"},
                                   "missions": {"0": "Help {0}"}, "gameMissions": {"Jog": "Ride the most"},
+                                  "tips": {"JOG": "Pushed you:", "MOST_COINS_YOU": "You are rich"},
                                   "ui": {"accept": "Accept", "foxCall": "Fox is calling", "foxCaller": "Fox"}, "boosts": {"12": "Sauce"},
                                   "boostNotes": {"12": "Burns"},
                                   "howToPlay": {"Jog-0": "Swipe to run"}})
             other = json.loads((art / "texts" / "xx-yy.json").read_text(encoding="utf-8"))
             # an empty translation falls back to the English column
-            self.assertEqual(other, {"titles": {"Chu": "Fuse", "Jog": 'Le "Run"'}, "howToWin": {}, "missions": {}, "gameMissions": {},
+            self.assertEqual(other, {"titles": {"Chu": "Fuse", "Jog": 'Le "Run"'}, "howToWin": {}, "missions": {}, "gameMissions": {}, "tips": {},
                                      "ui": {}, "boosts": {}, "boostNotes": {}, "howToPlay": {}})
 
     def test_an_export_without_a_sprite_list_gives_our_own_look(self):

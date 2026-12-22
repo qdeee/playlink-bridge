@@ -284,12 +284,21 @@ export function decodePlayerData(payload) {
   return p;
 }
 
-// -> { name, echo } where echo is what the phone answers with.
+// The scenes the console wants loaded, the one to show last: an auction, for
+// one, comes on top of the game before it. The answer names all of them.
 export function decodeScreen(payload) {
   const r = new Reader(payload);
-  r.u16();
-  const name = r.string();
-  return { name, echo: payload.slice(0, r.o) };
+  const scenes = [];
+  for (let n = r.u16(); n > 0; n--) {
+    const name = r.string();
+    r.u8(); // loaded on top of the others
+    scenes.push({ name, loading: r.u8() !== 0 });
+    r.u8(); // started
+  }
+  const echo = new Writer().u16(scenes.length);
+  for (const x of scenes) echo.string(x.name);
+  const top = scenes[scenes.length - 1] || { name: '', loading: false };
+  return { name: top.name, loading: top.loading, names: scenes.map((x) => x.name), echo: echo.done() };
 }
 
 export function encodeHello(deviceId) {

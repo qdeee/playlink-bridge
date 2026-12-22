@@ -25,12 +25,12 @@ test('a tap on the arena map counts from its bottom-left corner', () => {
   assert.equal(MAP_ASPECT, 768 / 1024);
 });
 
-test('the launcher shoots the opposite way of the pull, at most at full power', () => {
+test('the launcher sends where the finger is, as the app does, at most at full power', () => {
   const rect = { width: 200, height: 300 };
   const half = launchVector(50, 0, rect); // pulled right by half the pad
-  assert.deepEqual([half.x, half.y, half.power], [-0.5, 0, 0.5]);
-  const down = launchVector(0, 100, rect); // pulled down (towards the player): shoots up
-  assert.deepEqual([down.x, down.y, down.power], [-0, 1, 1]);
+  assert.deepEqual([half.x, half.y, half.power], [0.5, -0, 0.5]);
+  const down = launchVector(0, 100, rect); // pulled down, towards the player: the console shoots up
+  assert.deepEqual([down.x, down.y, down.power], [0, -1, 1]);
   const far = launchVector(300, 400, rect);
   assert.ok(Math.abs(Math.hypot(far.x, far.y) - 1) < 1e-9);
   assert.equal(far.power, 1);
@@ -43,15 +43,32 @@ test('controls are rebuilt for what shapes them, not for the counters', () => {
   assert.notEqual(a, controlsKey('ACTION_SWIPE', { ActionButtonInteractable: true }, []));
   const m = controlsKey('MINE_PLACEMENT', { CurrentRound: 1 }, []);
   assert.notEqual(m, controlsKey('MINE_PLACEMENT', { CurrentRound: 2 }, []));
-  assert.notEqual(m, controlsKey('MINE_PLACEMENT', { CurrentRound: 1, IsTutorial: true }, []));
   const p = controlsKey('PLAYER_CHOICE', {}, [{ guid: 'a' }, { guid: 'b' }]);
   assert.notEqual(p, controlsKey('PLAYER_CHOICE', {}, [{ guid: 'a' }, { guid: 'b', photoUrl: 'blob:x' }]));
 });
 
-test('the arena map of a state: the tutorial\'s or the round\'s', () => {
-  assert.equal(mapKey({ IsTutorial: true, CurrentRound: 2 }), 'tutorial');
-  assert.equal(mapKey({ CurrentRound: 2 }), 2);
-  assert.equal(mapKey({}), 0);
+test('somebody dropping out does not restart the sabotage timer or replace a button', () => {
+  const three = { SabotageCooldown: 3, SabotagesDisabled: false, AlivePlayerGUIDs: ['b', 'c'] };
+  const two = { ...three, AlivePlayerGUIDs: ['b'] };
+  for (const v of ['SABOTAGE_TIMER', 'ACTION_BUTTON', 'ACTION_LAUNCHER', 'BUTTON_STATE', 'MOVEMENT']) {
+    assert.equal(controlsKey(v, three, []), controlsKey(v, two, []), v);
+  }
+  assert.notEqual(controlsKey('DEAD', three, []), controlsKey('DEAD', two, [])); // whom to choose from
+  assert.notEqual(controlsKey('PLAYER_CHOICE', three, []), controlsKey('PLAYER_CHOICE', two, []));
+
+  const data = { level: 'Final', state: three, players: [] };
+  const { root, inst } = mountDemo('SABOTAGE_TIMER', null, data);
+  const before = findTestId(root, 'fr-timer');
+  assert.ok(before);
+  inst.update({ screen: 'fr-play', variant: 'SABOTAGE_TIMER', seq: 2, data: { ...data, state: two } });
+  assert.ok(findTestId(root, 'fr-timer') === before);
+  inst.unmount();
+});
+
+test('the arena map of a state is the round\'s, counted from 1, also in a tutorial', () => {
+  assert.equal(mapKey({ IsTutorial: true, CurrentRound: 2 }), 1);
+  assert.deepEqual([1, 2, 3].map((r) => mapKey({ CurrentRound: r })), [0, 1, 2]);
+  assert.deepEqual([mapKey({}), mapKey({ CurrentRound: 9 })], [0, 0]);
 });
 
 test('a mine goes only where the mask is white', () => {
@@ -205,14 +222,14 @@ test('Chair: tap the map, confirm, and the spot goes to the console', () => {
   inst.unmount();
 });
 
-test('Chair: the machine sends the spot as MinimapClickMessage', () => {
+test('Chair: the machine sends the spot counted from the centre of the map', () => {
   const sent = [];
   const machine = createMachine({
     clock: { now: () => 0 }, profile: { saved: () => ({ name: '' }), saveProfile() {} }, store: { put: (k) => 'blob:' + k },
   });
   machine.attach({ uid: 'me', sendLevel: (name, fields, unreliable) => { sent.push([name, fields, unreliable]); return true; } });
-  machine.actions.frMinimap(0.25, 0.8);
-  assert.deepEqual(sent, [['MinimapClickMessage', { ClickPosition: { x: 0.25, y: 0.8 } }, undefined]]);
+  machine.actions.frMinimap(0.25, 0.75);
+  assert.deepEqual(sent, [['MinimapClickMessage', { ClickPosition: { x: -0.25, y: 0.25 } }, undefined]]);
 });
 
 // ---------------------------------------------------------------- every level
@@ -303,6 +320,24 @@ test('a player choice: pick, then accept; the sabotage is one of the level\'s', 
   findTestId(root, 'fr-player-c').click(); // accepted: no more picks
   assert.deepEqual(ctx.game.calls, [['frChoose', 'c', false, 140], ['frChoose', 'b', false, 140], ['frChoose', 'b', true, 140]]);
   inst.unmount();
+});
+
+test('out of the round: whom to sabotage, as soon as the console allows it', () => {
+  const data = (state, level = 'Ice') => ({
+    level, me: 'a', players: [{ guid: 'a', name: 'A', me: true }, { guid: 'b', name: 'B' }, { guid: 'c', name: 'C' }],
+    state: { AlivePlayerGUIDs: ['b'], IngamePlayerGUIDs: ['a', 'b', 'c'], SabotagesDisabled: false, ...state },
+  });
+  const { ctx, root, inst } = mountDemo('DEAD', null, data({ SabotagesDisabled: true }));
+  assert.equal(findTestId(root, 'fr-choice-accept'), null);
+  inst.update({ screen: 'fr-play', variant: 'DEAD', seq: 2, data: data({}) });
+  assert.equal(findTestId(root, 'fr-player-c'), null); // out as well
+  findTestId(root, 'fr-player-b').click();
+  findTestId(root, 'fr-choice-accept').click();
+  assert.deepEqual(ctx.game.calls.at(-1).slice(0, 3), ['frChoose', 'b', true]);
+  assert.ok(SABOTAGES.Ice.includes(ctx.game.calls.at(-1)[3]));
+  inst.unmount();
+  assert.equal(play.canSabotage(data({ AlivePlayerGUIDs: [] })), false);
+  assert.equal(play.canSabotage(data({}, 'Chu')), false); // no sabotages there
 });
 
 test('the machine sends a pick as a sabotage, or in Hot and Rocket as a gift', () => {
@@ -412,6 +447,25 @@ test('Secret: answer the fox, hear the mission, read the message', () => {
     'FoxPhoneCallCompletedMessage', 'CallCompletedMessage']);
 });
 
+test('Secret: the console only rings, the phone goes through the call by itself', () => {
+  const { machine } = machineWith('Secret');
+  const ring = { UIState: 22, MissionType: 2 };
+  machine.onState('Secret', ring, ['UIState', 'MissionType']);
+  assert.equal(machine.view.variant, 'FOX_CALL');
+  machine.actions.frSecret('answer');
+  assert.equal(machine.view.variant, 'FOX_TALK');
+  machine.onState('Secret', { ...ring, CoinsCount: 5 }, ['CoinsCount']); // does not ring again
+  assert.equal(machine.view.variant, 'FOX_TALK');
+  machine.actions.frSecret('started');
+  assert.equal(machine.view.variant, 'FOX_TALK');
+  machine.actions.frSecret('heard');
+  assert.equal(machine.view.variant, 'WAIT_FOR_READ_MESSAGE');
+  machine.actions.frSecret('read');
+  assert.equal(machine.view.variant, 'LOOK_AT_TV');
+  machine.onState('Secret', ring, ['UIState']); // rung anew
+  assert.equal(machine.view.variant, 'FOX_CALL');
+});
+
 test('Walk: one game is picked from the list, to play or to practise', () => {
   const a = mountDemo('SHOW_GAMELIST', null); // games 10, 12 and 15 (Secret: no practice round)
   assert.equal(findTestId(a.root, 'fr-game-10').textContent, 'Jog');
@@ -482,16 +536,57 @@ test('lobby: name, selfie, then the animal, and only then the profile goes out',
 
 test('lobby: the animal screen marks the player\'s own and greys out the taken ones', () => {
   const { ctx, root, inst } = mountDemo('CHOOSE_ANIMAL', null); // mine is 5; 3, 5 and 9 are taken
+  assert.equal(findTestId(root, 'fr-animal-0'), null); // the found animal first, the grid only when asked for
+  findTestId(root, 'fr-animal-change').click();
   assert.ok(findTestId(root, 'fr-animal-5').classList.contains('chosen'));
   assert.equal(findTestId(root, 'fr-animal-5').disabled, false);
   assert.equal(findTestId(root, 'fr-animal-3').disabled, true);
   assert.equal(findTestId(root, 'fr-animal-0').textContent, 'Chicken');
   assert.ok(findTestId(root, 'fr-animal-12') === null);
-  findTestId(root, 'fr-animal-5').click(); // already mine
+  findTestId(root, 'fr-animal-5').click(); // already mine: just back
+  assert.equal(findTestId(root, 'fr-found').textContent, 'Hound');
+  findTestId(root, 'fr-animal-change').click();
   findTestId(root, 'fr-animal-0').click();
   findTestId(root, 'fr-animal-done').click();
   assert.deepEqual(ctx.game.calls, [['frAnimal', 0], ['frProfileDone']]);
   inst.unmount();
+});
+
+test('lobby: a pick moves the marks and keeps the cards', () => {
+  const { inst, view, root } = mountDemo('CHOOSE_ANIMAL', null);
+  findTestId(root, 'fr-animal-change').click();
+  const card = findTestId(root, 'fr-animal-7');
+  const data = { ...view.data, state: { ...view.data.state, ClaimedAvatars: [7] },
+    players: view.data.players.map((p) => (p.me || p.guid === view.data.me ? { ...p, avatarId: 7 } : p)) };
+  inst.update({ ...view, data, seq: 2 });
+  assert.equal(findTestId(root, 'fr-animal-7'), card);
+  assert.ok(card.classList.contains('chosen'));
+  assert.equal(findTestId(root, 'fr-animal-5').classList.contains('chosen'), false);
+  assert.equal(findTestId(root, 'fr-animal-5').disabled, false); // free again
+  findTestId(root, 'fr-animal-back').click();
+  assert.equal(findTestId(root, 'fr-found').textContent, 'Giraffe');
+  inst.update({ ...view, seq: 3 }); // and the found one follows the console too
+  assert.equal(findTestId(root, 'fr-found').textContent, 'Hound');
+  inst.unmount();
+});
+
+test('lobby: it listens to the tilt but shows no ring, only a button to allow motion', () => {
+  const data = { level: 'Cust', state: { GyroInputEnabled: true }, players: [] };
+  const { inst, root } = mountDemo('CUSTOMIZE_AVATAR', null, data);
+  assert.equal(findTestId(root, 'fr-tilt'), null);
+  assert.ok(findTestId(root, 'fr-motion-start'));
+  inst.unmount();
+  const done = mountDemo('FINISHED', null, data);
+  assert.equal(findTestId(done.root, 'fr-tilt'), null);
+  // out of the box: more shakes change the shape, then "that's me"
+  assert.equal(findTestId(done.root, 'fr-everybody'), null);
+  fire(findTestId(done.root, 'fr-customize'), 'pointerdown');
+  fire(findTestId(done.root, 'fr-customize'), 'pointerup');
+  assert.deepEqual(done.ctx.game.calls, [['frCustomize']]);
+  findTestId(done.root, 'fr-shape-done').click();
+  assert.equal(findTestId(done.root, 'fr-customize'), null);
+  assert.ok(findTestId(done.root, 'fr-everybody'));
+  done.inst.unmount();
 });
 
 test('the app\'s game titles: the language is picked and the texts are checked', async () => {
@@ -502,7 +597,7 @@ test('the app\'s game titles: the language is picked and the texts are checked',
   assert.equal(pickLanguage(langs, 'zz'), 'en-gb');
   assert.equal(pickLanguage([], 'ru'), null);
   assert.deepEqual(readTexts({ titles: { Jog: 'Run', 'bad key': 'x', Chu: 5 }, howToWin: 'nonsense', other: { A: 'b' } }),
-    { titles: { Jog: 'Run' }, howToWin: {}, missions: {}, gameMissions: {}, ui: {}, boosts: {}, boostNotes: {}, howToPlay: {} });
+    { titles: { Jog: 'Run' }, howToWin: {}, missions: {}, gameMissions: {}, tips: {}, ui: {}, boosts: {}, boostNotes: {}, howToPlay: {} });
   const files = {
     'frantics/art/manifest.json': { images: { button: 'b.png' }, languages: ['en-gb', 'ru-ru', '../x'] },
     'frantics/art/texts/ru-ru.json': {
@@ -577,6 +672,24 @@ test('with the app\'s texts the screens speak its words, with ours for the rest'
   assert.equal(findTestId(choice.root, 'fr-choice-accept').textContent, 'Take it');
   assert.equal(findTestId(choice.root, 'fr-sabotage').textContent, 'Sabotage: Quake'); // "Sabotage" is ours, the name theirs
   choice.inst.unmount();
+});
+
+test('the fox\'s tip: the app\'s words for the key the console sent, and whom it is about', () => {
+  const art = appArt({ tips: { CHAIR: 'This one bumped you:', MOST_COINS_YOU: 'You are rich' } });
+  const players = [{ guid: 'a', name: 'Me', me: true }, { guid: 'b', name: 'Alex' }];
+  const show = (state, a = art) => mountDemo('SHOW_TACTICAL', a, { level: 'Walk', me: 'a', state, players });
+  const one = show({ TacticalGameKey: 'CHAIR', OtherPlayerGuid: 'b' });
+  assert.equal(findTestId(one.root, 'fr-tip').textContent, 'This one bumped you:');
+  assert.equal(findTestId(one.root, 'fr-tip-player').textContent, 'Alex');
+  one.inst.unmount();
+  const you = show({ TacticalGameKey: 'MOST_COINS_YOU', OtherPlayerGuid: '' });
+  assert.equal(findTestId(you.root, 'fr-tip').textContent, 'You are rich');
+  assert.ok(findTestId(you.root, 'fr-tip-player') === null);
+  you.inst.unmount();
+  const ours = show({ TacticalGameKey: 'CHAIR', OtherPlayerGuid: 'b' }, null);
+  assert.ok(ours.root.textContent.includes('The fox has a tip for you'));
+  assert.equal(findTestId(ours.root, 'fr-tip-player').textContent, 'Alex');
+  ours.inst.unmount();
 });
 
 test('auction lots show the boost\'s picture and name when the app gave them', () => {
@@ -700,6 +813,7 @@ test('the app\'s layout is used only when the build has the whole frame', () => 
 test('the lobby\'s animals are pictured when the build has them, and still named', () => {
   const art = readArt({ images: { 'animal.cow': 'cow.png' } }, 'art/');
   const { root, inst } = mountDemo('CHOOSE_ANIMAL', art);
+  findTestId(root, 'fr-animal-change').click();
   const cow = findTestId(root, 'fr-animal-4');
   assert.ok(cow.classList.contains('pictured'));
   assert.equal(cow.childNodes[0].style.backgroundImage, 'url("art/cow.png")');
@@ -839,48 +953,77 @@ test('a count that changes bumps, and "?" waves when a game starts', () => {
   inst.unmount();
 });
 
-test('calibration takes the poses the app takes: pitch between -10 and 80, screen not down', () => {
-  const pose = (pitch, upsideDown = false) => ({ x: 0, y: -pitch / 90, upsideDown });
-  assert.equal(play.canCalibrate(pose(0)), true);
-  assert.equal(play.canCalibrate(pose(45)), true);
-  assert.equal(play.canCalibrate(pose(79)), true);
-  assert.equal(play.canCalibrate(pose(80)), false);
-  assert.equal(play.canCalibrate(pose(-9)), true);
-  assert.equal(play.canCalibrate(pose(-10)), false);
-  assert.equal(play.canCalibrate(pose(30, true)), false);
-  assert.equal(play.canCalibrate(null), true); // nothing to judge by
-  assert.deepEqual({ ...play.CALIBRATION_PITCH }, { min: -10, max: 80 });
+const held = (deg, right = 0) => { // a phone at this pitch: 0 flat, 90 upright
+  const a = deg * Math.PI / 180;
+  return { x: right, y: -Math.sin(a), z: -Math.cos(a) };
+};
+
+test('steering counts from a phone held at 40 degrees, and small tilts do not count', () => {
+  const { steer } = play;
+  assert.deepEqual(steer(held(40)), { x: 0, y: 0, upsideDown: false });
+  assert.deepEqual([steer(held(32)).y, steer(held(48)).y], [0, 0]);
+  assert.equal(steer(held(0)).y, 1); // tipped away
+  assert.equal(steer(held(80)).y, -1);
+  assert.ok(Math.abs(steer(held(40, 0.4)).x - 0.7) < 1e-9);
+  assert.equal(steer(held(0), 'Bouncy').y, 0); // left and right only
+  assert.equal(steer({ x: 0, y: 0, z: 1 }).upsideDown, true);
 });
 
-test('a phone held upright is told so instead of being calibrated', async () => {
+test('gravity reads the same from iOS and from the others, which turn its sign', () => {
+  const e = (x, y, z) => ({ accelerationIncludingGravity: { x, y, z } });
+  assert.deepEqual(play.gravityOf(e(9.81, 0, -9.81), 0, true), { x: 1, y: 0, z: -1 });
+  const other = play.gravityOf(e(-9.81, 0, 9.81), 0, false);
+  assert.deepEqual([other.x, other.z], [1, -1]);
+});
+
+test('calibrating: hold the dot in the middle for a moment, no button', async () => {
   const listeners = {};
-  const before = { add: globalThis.addEventListener, remove: globalThis.removeEventListener, dm: globalThis.DeviceMotionEvent };
+  const before = { add: globalThis.addEventListener, remove: globalThis.removeEventListener, dm: globalThis.DeviceMotionEvent, now: Date.now };
   globalThis.DeviceMotionEvent = function DeviceMotionEvent() {};
   globalThis.addEventListener = (name, fn) => { listeners[name] = fn; };
   globalThis.removeEventListener = (name) => { delete listeners[name]; };
+  let clock = 1e6;
   try {
-    const { root, ctx, inst } = mountDemo('CALIBRATE');
+    const { root, ctx, inst } = mountDemo('CALIBRATE', null, { level: 'Chu', state: {}, players: [] });
+    await new Promise((r) => setTimeout(r, 5)); // the sensor needs no permission here
+    Date.now = () => clock;
     const sent = () => ctx.game.calls.filter((c) => c[0] === 'frCalibrated');
-    const button = findTestId(root, 'fr-calibrate');
-    const press = async (y) => {
-      button.click();
-      await new Promise((r) => setTimeout(r, 5));
-      if (listeners.devicemotion) listeners.devicemotion({ accelerationIncludingGravity: { x: 0, y, z: -1 } });
-      await new Promise((r) => setTimeout(r, 300));
+    const hold = (deg, ms) => {
+      for (let t = 0; t < ms; t += 50) {
+        clock += 50;
+        const g = held(deg);
+        listeners.devicemotion({ accelerationIncludingGravity: { x: 0, y: -9.81 * g.y, z: -9.81 * g.z } });
+      }
     };
-    await press(-9.81); // upright: pitch 90
+    hold(80, 3000);
+    hold(40, 1500);
+    hold(80, 300); // slipped: counts from the start again
+    hold(40, 1500);
     assert.deepEqual(sent(), []);
-    assert.equal(findTestId(root, 'fr-overtilt').hidden, false);
-    listeners.devicemotion({ accelerationIncludingGravity: { x: 0, y: -4.9, z: -8 } }); // about 45 degrees
-    await new Promise((r) => setTimeout(r, 40));
-    listeners.devicemotion({ accelerationIncludingGravity: { x: 0, y: -4.9, z: -8 } });
-    await press(-4.9);
+    assert.equal(findTestId(root, 'fr-calibrate').hidden, true);
+    hold(40, 700);
+    hold(40, 3000);
     assert.deepEqual(sent(), [['frCalibrated', 0]]);
-    assert.equal(findTestId(root, 'fr-overtilt').hidden, true);
     inst.unmount();
   } finally {
+    Date.now = before.now;
     globalThis.addEventListener = before.add;
     globalThis.removeEventListener = before.remove;
     globalThis.DeviceMotionEvent = before.dm;
   }
+});
+
+test('Chu: the ring to steer by and the parachute button on one screen', () => {
+  const { root, ctx, inst } = mountDemo('BUTTON_STATE', null);
+  assert.ok(findTestId(root, 'fr-tilt'));
+  fire(findTestId(root, 'fr-button'), 'pointerdown');
+  fire(findTestId(root, 'fr-button'), 'pointerup');
+  assert.deepEqual(ctx.game.calls, [['frButton', 0, true], ['frButton', 0, false]]);
+  inst.unmount();
+});
+
+test('tilt is read only in levels that have a message for it', () => {
+  assert.equal(play.wantsTilt('Bouncy', { GyroInputEnabled: true }), true);
+  assert.equal(play.wantsTilt('Bouncy', {}), false);
+  assert.equal(play.wantsTilt('Chair', { GyroInputEnabled: true }), false);
 });
