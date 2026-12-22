@@ -1023,3 +1023,281 @@
   .fr *, .fr *::before { animation: none !important; transition: none !important; }
   .fr-confetti { display: none; }
 }
+
+/* ---- pictured animals of the lobby ---- */
+
+.fr-animals:has(.pictured) { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.fr-animal.pictured { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 11px; }
+.fr-animal-pic { display: block; width: 78%; aspect-ratio: 1; }
+
+/* what is thrown at the chosen player */
+.fr-boost.fr-thrown { width: min(30vmin, 16vh); height: min(30vmin, 16vh); }
+
+/* ==== the app's own layout ====
+   Used when the build has the app's frame pictures (data-layout="app" on
+   the root; they come in as --fr-pic-<slot>). The app lays its phone screens
+   out on a sheet 1242 wide and 2208 tall; --u is one unit of that sheet, and
+   the numbers below are the app's own. */
+
+.fr-bar-title, .fr-portrait, .fr-timer-hand { display: none; }
+
+.fr[data-layout="app"] { --u: calc(min(100vw, 56.25vh) / 1242); }
+
+/* the bar: a strip in the player's colour with the game's name, the
+   player's animal on its left, and under it a tab for crowns and one for
+   coins that meet in the middle */
+.fr[data-layout="app"] .fr-bar {
+  position: relative;
+  display: block;
+  flex: none;
+  height: calc(308 * var(--u));
+  margin-top: env(safe-area-inset-top, 0px);
+  padding: 0;
+}
+
+.fr[data-layout="app"] .fr-bar[hidden] { display: none; }
+
+.fr[data-layout="app"] .fr-bar::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: calc(180 * var(--u));
+  background: var(--fr-accent) var(--fr-pic-topBar) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-topBar) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-topBar) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-bar-title {
+  display: block;
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: calc(310 * var(--u));
+  right: calc(310 * var(--u));
+  height: calc(170 * var(--u));
+  overflow: hidden;
+  font-size: calc(112 * var(--u));
+  font-weight: 900;
+  line-height: calc(170 * var(--u));
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 calc(6 * var(--u)) 0 rgba(0, 0, 0, 0.25);
+}
+
+.fr[data-layout="app"] .fr-count {
+  position: absolute;
+  z-index: 1;
+  top: calc(155 * var(--u));
+  width: 50%;
+  min-width: 0;
+  height: calc(153 * var(--u));
+  padding: calc(20 * var(--u)) 0 0;
+  gap: calc(24 * var(--u));
+  border-radius: 0;
+  font-size: calc(104 * var(--u));
+  background: center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+
+.fr[data-layout="app"] .fr-crowns { left: 0; justify-content: flex-end; padding-right: calc(50 * var(--u)); background-image: var(--fr-pic-tabLeft); }
+.fr[data-layout="app"] .fr-coins { right: 0; justify-content: flex-start; padding-left: calc(30 * var(--u)); background-image: var(--fr-pic-tabRight); }
+.fr[data-layout="app"] .fr-count-pic { width: calc(130 * var(--u)); height: calc(130 * var(--u)); }
+
+.fr[data-layout="app"] .fr-portrait.known {
+  display: block;
+  position: absolute;
+  z-index: 4;
+  left: calc(30 * var(--u));
+  top: calc(26 * var(--u));
+  width: calc(236 * var(--u));
+  height: calc(236 * var(--u));
+  border-radius: 50%;
+  background: var(--fr-bg);
+  box-shadow: 0 0 0 calc(14 * var(--u)) color-mix(in srgb, var(--fr-accent) 60%, #000), 0 calc(10 * var(--u)) calc(16 * var(--u)) rgba(0, 0, 0, 0.5);
+}
+
+.fr[data-layout="app"] .fr-portrait::after {
+  content: '';
+  position: absolute;
+  inset: -4% 2% 4%;
+  background: var(--fr-animal, none) center / contain no-repeat;
+}
+
+/* "?": a round grey button in the bar's right corner, where the app keeps
+   its settings button (the page has none) */
+.fr[data-layout="app"] .fr-help {
+  position: absolute;
+  z-index: 5;
+  isolation: isolate;
+  right: calc(24 * var(--u));
+  top: calc(6 * var(--u));
+  width: calc(190 * var(--u));
+  height: calc(190 * var(--u));
+  color: #fff;
+  font-size: calc(120 * var(--u));
+  line-height: 1;
+  background: none;
+}
+
+.fr[data-layout="app"] .fr-help[hidden] { display: none; }
+
+.fr[data-layout="app"] .fr-help::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: #77747d var(--fr-pic-roundButton) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-roundButton) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-roundButton) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-help.open::before { background-color: var(--fr-lemon); }
+
+/* the body: the app's type sizes and its margins */
+.fr[data-layout="app"] .fr-body {
+  gap: calc(56 * var(--u));
+  padding: calc(40 * var(--u)) calc(100 * var(--u)) calc(env(safe-area-inset-bottom, 0px) + 100 * var(--u));
+}
+
+.fr[data-layout="app"] .fr-say { font-size: calc(100 * var(--u)); line-height: 1.12; }
+.fr[data-layout="app"] .fr-say.small { font-size: calc(80 * var(--u)); }
+.fr[data-layout="app"] .fr-say.huge { font-size: calc(150 * var(--u)); }
+.fr[data-layout="app"] .fr-hint { font-size: calc(60 * var(--u)); line-height: 1.2; }
+.fr[data-layout="app"] .fr-pic { width: calc(500 * var(--u)); }
+
+/* the big button fills the lower half, in its bed of dark clay; what the
+   screen says, or the tilt ring, takes the half above it */
+.fr[data-layout="app"] .fr-body:has(.fr-big) > :first-child { margin-top: auto; }
+
+.fr[data-layout="app"] .fr-big {
+  width: min(calc(1043 * var(--u)), 42vh);
+  aspect-ratio: 1043 / 1028;
+  margin-top: auto;
+  border-radius: 0;
+  background: var(--fr-pic-buttonBase) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-big-face.fr-art {
+  inset: 4% 5% 7%;
+  background-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.fr[data-layout="app"] .fr-big-icon { width: 62%; height: 62%; }
+.fr[data-layout="app"] .fr-big-label { font-size: calc(150 * var(--u)); }
+
+/* wide buttons: a slab of clay in a colour, in its dark bed */
+.fr[data-layout="app"] .fr-wide {
+  position: relative;
+  isolation: isolate;
+  width: calc(940 * var(--u));
+  min-width: 0;
+  height: min(calc(475 * var(--u)), 17vh);
+  min-height: 0;
+  padding: 0 calc(110 * var(--u)) calc(24 * var(--u));
+  border-radius: 0;
+  color: #fff;
+  font-size: calc(96 * var(--u));
+  line-height: 1;
+  text-shadow: 0 calc(6 * var(--u)) 0 rgba(0, 0, 0, 0.28);
+  background: var(--fr-pic-wideBase) center / 100% 100% no-repeat;
+  box-shadow: none;
+}
+
+.fr[data-layout="app"] .fr-wide::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 8% 6% 14%;
+  background: #8d8994 var(--fr-pic-wideButton) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-wideButton) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-wideButton) center / 100% 100% no-repeat;
+  transition: transform 200ms var(--fr-spring), filter 120ms;
+}
+
+.fr[data-layout="app"] .fr-wide.accent { color: #fff; box-shadow: none; }
+.fr[data-layout="app"] .fr-wide.accent::before { background-color: var(--fr-accent); }
+.fr[data-layout="app"] .fr-wide:active:not(:disabled) { transform: none; box-shadow: none; }
+.fr[data-layout="app"] .fr-wide:active:not(:disabled)::before { transform: translateY(5%) scale(0.97); filter: brightness(0.85); transition-duration: 40ms; }
+
+/* a timer: the app's dial; its hand goes round as the colour runs out */
+.fr[data-layout="app"] .fr-timer {
+  width: calc(620 * var(--u));
+  aspect-ratio: 488 / 497;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.fr[data-layout="app"] .fr-timer::before {
+  inset: 12%;
+  border-radius: 50%;
+  background: conic-gradient(transparent calc((1 - var(--fr-timer-p)) * 360deg), var(--fr-accent) 0);
+  box-shadow: none;
+}
+
+.fr[data-layout="app"] .fr-timer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--fr-pic-timer) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-timer-hand {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  left: 30%;
+  top: 6%;
+  width: 40%;
+  height: 63%;
+  transform-origin: 50% 70%;
+  transform: rotate(calc((1 - var(--fr-timer-p)) * 360deg));
+  transition: transform 1s linear;
+  background: var(--fr-pic-timerHand) center / contain no-repeat;
+  filter: drop-shadow(0 calc(10 * var(--u)) calc(6 * var(--u)) rgba(0, 0, 0, 0.5));
+}
+
+/* the dial has no number; it stays for screen readers */
+.fr[data-layout="app"] .fr-timer-n { position: absolute; opacity: 0; }
+
+/* choosing a player: the players in a dark panel across the top, the
+   instruction on a strip under it, then what is thrown, then ACCEPT */
+.fr[data-layout="app"] .fr-players {
+  order: -1;
+  width: calc(100% + 200 * var(--u));
+  margin: 0 calc(-100 * var(--u));
+  padding: calc(50 * var(--u)) calc(60 * var(--u)) calc(70 * var(--u));
+  background: var(--fr-pic-panel) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-marker {
+  min-width: calc(688 * var(--u));
+  padding: calc(30 * var(--u)) calc(70 * var(--u)) calc(38 * var(--u));
+  font-size: calc(72 * var(--u));
+  background: #19c8c8 var(--fr-pic-marker) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-marker) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-marker) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-boost.fr-thrown { width: calc(380 * var(--u)); height: calc(380 * var(--u)); }
+
+/* the swipe pad and the launcher take the app's share: the full width and
+   most of the height, under whatever the screen says */
+.fr[data-layout="app"] .fr-pad.fr-art,
+.fr[data-layout="app"] .fr-launcher.fr-art {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  flex: 1;
+  aspect-ratio: auto;
+  background-size: 100% 100%;
+}

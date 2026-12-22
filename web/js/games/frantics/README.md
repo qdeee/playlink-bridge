@@ -50,6 +50,11 @@ other games:
   from the app's list of boost icons, and "how to play" (on the intro and
   behind the "?" of the top bar) lists the controls of the level's
   `HowToPlayInstructions`.
+  With the app's frame pictures (its top bar, button clay, timer dial and
+  the rest: `FRAME` in `screens/play.js`) the controls also sit where the
+  app puts them, `data-layout="app"` on the root: the stylesheet's last
+  section works in units of the app's 1242 by 2208 sheet with the numbers
+  of its prefabs. A build without the whole frame keeps our layout.
   The fox's call rings and he talks: the app has one sound of nine lines
   per language and the page plays one of them, ending the call with it as
   the app does. Sounds need the PLAY tap that unlocks audio and follow the

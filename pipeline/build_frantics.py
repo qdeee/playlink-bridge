@@ -48,6 +48,27 @@ SPRITES = {
     "crown": "1Crown",
     "fox": "FoxInRing",
     "phone": "Button_Round_Medium_Icon_Phone",
+    # the frame of the app's own layout: its top bar, buttons, timer, panels
+    "topBar": "TopBar_Grey",
+    "tabLeft": "TopBar_Bottom_Left",
+    "tabRight": "TopBar_Bottom_Right",
+    "buttonBase": "Button_Big_BG_2",
+    "wideButton": "Button_Square_Medium",
+    "wideBase": "Button_Square_Medium_BG",
+    "roundButton": "Button_Round_Medium",
+    "timer": "Timer_BG",
+    "timerHand": "Timer_Pointer",
+    "panel": "Message_BG",
+    "marker": "Marker_Medium_BGNoArrow",
+    "ring": "Avatar_Ring",
+    "aimRing": "Circle_Dotted",
+    # the animals of the lobby, by the page's names for them
+    "animal.chicken": "Animal_InRing_Chicken", "animal.elephant": "Animal_InRing_Elephant",
+    "animal.elk": "Animal_InRing_Elk", "animal.baboon": "Animal_InRing_Baboon",
+    "animal.cow": "Animal_InRing_Cow", "animal.hound": "Animal_InRing_Basset",
+    "animal.crocodile": "Animal_InRing_Crocodile", "animal.giraffe": "Animal_InRing_Giraffe",
+    "animal.horse": "Animal_InRing_Horse", "animal.pig": "Animal_InRing_Pig",
+    "animal.platypus": "Animal_InRing_Platypus", "animal.rhino": "Animal_InRing_Rhino",
     # the picture on the big button, by level (matched by name; Chu's is the one its screen names)
     "buttonIcon.Bouncy": "Button_Icon_Bouncy",
     "buttonIcon.Chair": "Button_Icon_Chair",
@@ -126,7 +147,7 @@ class _Atlases:
 # Our own text keys (web/js/games/frantics/texts.js) and the app's texts that
 # say the same; several keys are joined with a space.
 UI_TEXTS = {
-    "lookAtTv": ["GEN_C_LookAtTV"], "waitOthers": ["GEN_C_WaitingForPlayers"], "dead": ["GEN_C_Dead"],
+    "title": ["GEN_Title"], "lookAtTv": ["GEN_C_LookAtTV"], "waitOthers": ["GEN_C_WaitingForPlayers"], "dead": ["GEN_C_Dead"],
     "coins": ["GEN_C_NoCoins"], "ready": ["GEN_C_Ready"], "skip": ["GEN_CLIENT_Skip"], "accept": ["GEN_Accept"],
     "give": ["GEN_C_Give"], "choose": ["GEN_C_Sabotage_ChooseVictim"], "chooseGift": ["GEN_Assembly_Giving_Header"],
     "customizeTitle": ["CUST_C_Shake"], "animalDone": ["CUST_C_ThatsMe"], "everybodyHelp": ["CUST_IsEverybodyReady"],

@@ -667,3 +667,45 @@ test('Secret with the app\'s sounds: the phone rings, the fox talks and his last
     audio.restore();
   }
 });
+
+// ---------------------------------------------------------------- the app's layout
+
+test('the app\'s layout is used only when the build has the whole frame', () => {
+  const frame = ['topBar', 'tabLeft', 'tabRight', 'buttonBase', 'wideButton', 'wideBase', 'roundButton',
+    'timer', 'timerHand', 'panel', 'marker', 'ring', 'aimRing'];
+  const images = Object.fromEntries(frame.map((s) => [s, s + '.png']));
+  const whole = readArt({ images: { ...images, 'animal.hound': 'hound.png' } }, 'art/');
+  const data = { level: 'Jog', me: 'a', state: {}, players: [{ guid: 'a', name: 'Me', me: true, avatarId: 5 }] };
+  const app = mountDemo('LOOK_AT_TV', whole, data);
+  assert.equal(app.root.dataset.layout, 'app');
+  assert.equal(app.root.style.getPropertyValue('--fr-pic-topBar'), 'url("art/topBar.png")');
+  // the bar shows whose phone this is: the animal the console gave it
+  const portrait = findTestId(app.root, 'fr-portrait');
+  assert.ok(portrait.classList.contains('known'));
+  assert.equal(portrait.style.getPropertyValue('--fr-animal'), 'url("art/hound.png")');
+  app.inst.update({ screen: 'fr-play', variant: 'LOOK_AT_TV', seq: 2, data: { ...data, players: [] } });
+  assert.equal(portrait.classList.contains('known'), false);
+  app.inst.unmount();
+
+  // an older build (pictures, no frame) and our own look keep our layout
+  delete images.topBar;
+  const part = mountDemo('LOOK_AT_TV', readArt({ images }, 'art/'), data);
+  assert.equal(part.root.dataset.layout, 'own');
+  part.inst.unmount();
+  const own = mountDemo('LOOK_AT_TV', null, data);
+  assert.equal(own.root.dataset.layout, 'own');
+  own.inst.unmount();
+});
+
+test('the lobby\'s animals are pictured when the build has them, and still named', () => {
+  const art = readArt({ images: { 'animal.cow': 'cow.png' } }, 'art/');
+  const { root, inst } = mountDemo('CHOOSE_ANIMAL', art);
+  const cow = findTestId(root, 'fr-animal-4');
+  assert.ok(cow.classList.contains('pictured'));
+  assert.equal(cow.childNodes[0].style.backgroundImage, 'url("art/cow.png")');
+  assert.equal(cow.textContent, 'Cow');
+  const elk = findTestId(root, 'fr-animal-2');
+  assert.equal(elk.classList.contains('pictured'), false);
+  assert.equal(elk.textContent, 'Elk');
+  inst.unmount();
+});

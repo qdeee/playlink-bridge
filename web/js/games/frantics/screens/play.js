@@ -14,7 +14,7 @@ import { NO_ART, slotBackground } from '../art.js';
 import { ANIMALS, LEVELS, MODE, NO_PRACTICE, NO_SABOTAGE, pickSabotage } from '../machine.js';
 
 export const demos = [
-  { variant: 'LOOK_AT_TV', data: { level: 'Jog', state: { CoinsCount: 120, CrownsCount: 1 }, players: [] } },
+  { variant: 'LOOK_AT_TV', data: { level: 'Jog', me: 'a', state: { CoinsCount: 120, CrownsCount: 1 }, players: [{ guid: 'a', name: 'Me', me: true, avatarId: 5 }] } },
   { variant: 'INTRO', data: { level: 'Chu', state: {}, players: [] } },
   { variant: 'ACTION_BUTTON', data: { level: 'Walk', state: { ActionButtonInteractable: true }, players: [] } },
   { variant: 'ACTION_SWIPE', data: { level: 'Jog', state: {}, players: [] } },
@@ -235,6 +235,10 @@ function ownText(ctx, key) {
   return t[key] !== undefined ? t[key] : EN[key] !== undefined ? EN[key] : key;
 }
 
+// The pictures the app's layout is built from (see SLOTS in art.js).
+const FRAME = ['topBar', 'tabLeft', 'tabRight', 'buttonBase', 'wideButton', 'wideBase', 'roundButton',
+  'timer', 'timerHand', 'panel', 'marker', 'ring', 'aimRing'];
+
 const buzz = (ms) => {
   if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(ms);
 };
@@ -283,10 +287,22 @@ export function mount(ctx, view) {
   // "How to play" for the level, when the build took it from the app
   const help = h('button', { class: 'fr-help', type: 'button', testid: 'fr-help', text: '?' });
   help.hidden = true;
-  const bar = h('div', { class: 'fr-bar' }, crowns.box, help, coins.box);
+  // the app's bar also names the game and shows who plays; our own look
+  // leaves both out (CSS)
+  const barTitle = h('span', { class: 'fr-bar-title', text: art.texts.ui.title || 'Frantics' });
+  const portrait = h('i', { class: 'fr-portrait', testid: 'fr-portrait' });
+  const bar = h('div', { class: 'fr-bar' }, portrait, barTitle, crowns.box, help, coins.box);
   const body = h('div', { class: 'fr-body' });
   const root = h('div', { class: 'fr' }, bar, body);
   root.dataset.look = art.has ? 'app' : 'own';
+  // The app's own layout needs its frame: the bar, the button's clay and
+  // so on. A build that has them hands them to the stylesheet, which then
+  // places the controls where the app does; an older build keeps our layout.
+  for (const slot of FRAME) {
+    const url = art.image(slot);
+    if (url) root.style.setProperty('--fr-pic-' + slot, 'url("' + url + '")');
+  }
+  root.dataset.layout = FRAME.every((slot) => art.image(slot)) ? 'app' : 'own';
   paint(root, 'background');
   el.appendChild(root);
 
@@ -643,7 +659,7 @@ export function mount(ctx, view) {
   function timer(seconds, onDone = null) {
     const total = Math.max(0, Math.ceil(seconds || 0));
     const n = h('span', { class: 'fr-timer-n' });
-    const ring = h('div', { class: 'fr-timer' }, n);
+    const ring = h('div', { class: 'fr-timer' }, h('i', { class: 'fr-timer-hand' }), n);
     let left = total;
     let told = false;
     const tick = () => {
@@ -729,7 +745,9 @@ export function mount(ctx, view) {
     const what = sabotage !== NO_SABOTAGE
       ? h('p', { class: 'fr-hint', testid: 'fr-sabotage', text: ft(ctx, 'sabotage') + ': ' + boostName(sabotage) })
       : null;
-    return [say(gift ? 'chooseGift' : 'choose', 'small'), what, grid, accept];
+    // the app shows what is thrown: its picture over its name
+    const thrown = sabotage !== NO_SABOTAGE ? boostPicture(sabotage, 'fr-boost fr-thrown') : null;
+    return [say(gift ? 'chooseGift' : 'choose', 'small fr-marker'), grid, thrown, what, accept];
   }
 
   // A game's title as the app words it, when the build took the app's
@@ -745,8 +763,14 @@ export function mount(ctx, view) {
     const grid = h('div', { class: 'fr-animals' });
     ANIMALS.forEach((name, id) => {
       const b = h('button', {
-        class: 'fr-animal' + (id === mine ? ' chosen' : ''), type: 'button', testid: 'fr-animal-' + id, text: ft(ctx, 'animal_' + name),
+        class: 'fr-animal' + (id === mine ? ' chosen' : ''), type: 'button', testid: 'fr-animal-' + id,
       });
+      const pic = h('i', { class: 'fr-animal-pic' });
+      if (paint(pic, 'animal', name)) {
+        b.appendChild(pic);
+        b.classList.add('pictured');
+      }
+      b.appendChild(h('span', { text: ft(ctx, 'animal_' + name) }));
       b.disabled = id !== mine && taken.includes(id);
       b.addEventListener('click', () => {
         if (id === mine) return;
@@ -1108,6 +1132,11 @@ export function mount(ctx, view) {
       key = null;
     }
     help.hidden = !(art.howToPlay(d.level).length || art.texts.howToWin[d.level]);
+    // who plays: the animal the console gave this phone
+    const me = (d.players || []).find((p) => p.me || p.guid === d.me);
+    const animal = me && Number.isInteger(me.avatarId) ? art.image('animal', ANIMALS[me.avatarId]) : null;
+    portrait.style.setProperty('--fr-animal', animal ? 'url("' + animal + '")' : 'none');
+    portrait.classList.toggle('known', !!animal);
     help.classList.toggle('open', helpOpen);
     root.classList.toggle('attract', !!s.ActionButtonDoAttract); // the console wants the button noticed
     const k = controlsKey(v && v.variant, s, d.players);
