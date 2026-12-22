@@ -50,6 +50,8 @@ func encodeConnect(packetID, session uint16) []byte {
 // opens the connection: the console's first ping is the answer to a connect.
 type ping struct {
 	packetID, session uint16
+	connID            uint16 // the sender's own number for this connection
+	peerConnID        uint16 // the other side's number for it, 1 until known
 	sentAt            uint32 // sender's clock, milliseconds
 	echo              uint32 // the other side's last sentAt
 	delay             uint32 // milliseconds between receiving echo and sending this
@@ -62,7 +64,8 @@ func encodePing(p ping) []byte {
 	b := []byte{0, 0, pktPing}
 	b = binary.BigEndian.AppendUint16(b, p.packetID)
 	b = binary.BigEndian.AppendUint16(b, p.session)
-	b = append(b, 0, 1, 0, 1)
+	b = binary.BigEndian.AppendUint16(b, p.connID)
+	b = binary.BigEndian.AppendUint16(b, p.peerConnID)
 	b = binary.BigEndian.AppendUint32(b, p.sentAt)
 	b = binary.BigEndian.AppendUint32(b, p.echo)
 	b = binary.BigEndian.AppendUint32(b, p.delay)
@@ -77,6 +80,8 @@ func decodePing(b []byte) (ping, error) {
 	return ping{
 		packetID:    binary.BigEndian.Uint16(b[3:]),
 		session:     binary.BigEndian.Uint16(b[5:]),
+		connID:      binary.BigEndian.Uint16(b[7:]),
+		peerConnID:  binary.BigEndian.Uint16(b[9:]),
 		sentAt:      binary.BigEndian.Uint32(b[11:]),
 		echo:        binary.BigEndian.Uint32(b[15:]),
 		delay:       binary.BigEndian.Uint32(b[19:]),
@@ -95,7 +100,7 @@ func disconnectReason(b []byte) int {
 
 // header opens every data packet.
 type header struct {
-	conn     uint16 // connection id, 1 for the only connection
+	conn     uint16 // the receiver's number for this connection
 	packetID uint16
 	session  uint16 // the sender's session id
 	ackBase  uint16 // highest message id the mask covers, a multiple of 8

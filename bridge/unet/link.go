@@ -36,9 +36,13 @@ type link struct {
 	start   time.Time
 
 	session, peerSession uint16
-	nextPacket           uint16
-	connected            bool
-	closedReason         int // -1 while open
+	// Each side numbers its connections from 1. The console's number for this
+	// one is 2 or more when others are (or a moment ago were) connected; it
+	// ignores packets that do not name it.
+	connID, peerConnID uint16
+	nextPacket         uint16
+	connected          bool
+	closedReason       int // -1 while open
 
 	// sending
 	nextID     uint16
@@ -68,6 +72,8 @@ func newLink(now time.Time, out func([]byte), deliver func(Message)) *link {
 		deliver:      deliver,
 		start:        now,
 		session:      uint16(1 + rand.Intn(0xFFFE)),
+		connID:       1,
+		peerConnID:   1,
 		nextPacket:   uint16(rand.Intn(0x10000)),
 		closedReason: -1,
 		nextID:       1,
@@ -115,6 +121,9 @@ func (l *link) onDatagram(b []byte, now time.Time) {
 			if !l.connected {
 				l.connected = true
 				l.peerSession = p.session
+				if p.connID != 0 {
+					l.peerConnID = p.connID
+				}
 				l.sendPing(now)
 			}
 		case pktDisconnect:
@@ -218,7 +227,7 @@ func (l *link) ackHeader() header {
 			mask |= 1 << (31 - i)
 		}
 	}
-	return header{conn: 1, packetID: l.packetID(), session: l.session, ackBase: base, ackMask: mask}
+	return header{conn: l.peerConnID, packetID: l.packetID(), session: l.session, ackBase: base, ackMask: mask}
 }
 
 func (l *link) sendPing(now time.Time) {
@@ -227,7 +236,7 @@ func (l *link) sendPing(now time.Time) {
 		delay = uint32(now.Sub(l.peerTimeAt).Milliseconds())
 	}
 	l.out(encodePing(ping{
-		packetID: l.packetID(), session: l.session, sentAt: l.clock(now),
+		packetID: l.packetID(), session: l.session, connID: l.connID, peerConnID: l.peerConnID, sentAt: l.clock(now),
 		echo: l.peerTime, delay: delay, peerSession: l.peerSession,
 	}))
 	l.lastPing = now

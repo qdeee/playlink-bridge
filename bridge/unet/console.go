@@ -1,6 +1,7 @@
 package unet
 
 import (
+	"encoding/binary"
 	"net"
 	"sync"
 	"time"
@@ -11,6 +12,9 @@ import (
 type Console struct {
 	conn     *net.UDPConn
 	Messages chan Message
+	// ConnID is the console's number for the connection: 1 for the first
+	// player, more for later ones. Set it before the client connects.
+	ConnID uint16
 
 	mu    sync.Mutex
 	link  *link
@@ -26,7 +30,7 @@ func ListenConsole(ip net.IP) (*Console, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &Console{conn: conn, Messages: make(chan Message, 64), done: make(chan struct{})}
+	c := &Console{conn: conn, Messages: make(chan Message, 64), ConnID: 1, done: make(chan struct{})}
 	c.wg.Add(2)
 	go c.readLoop()
 	go c.tickLoop()
@@ -69,10 +73,11 @@ func (c *Console) readLoop() {
 				func(m Message) {
 					c.inbox = append(c.inbox, Message{Type: m.Type, Payload: append([]byte(nil), m.Payload...)})
 				})
+			c.link.connID = c.ConnID
 			c.link.connected = true
 			c.link.peerSession = uint16(b[5])<<8 | uint16(b[6])
 			c.link.sendPing(now) // accepts the connection
-		} else if c.link != nil && from.String() == c.peer.String() {
+		} else if c.link != nil && from.String() == c.peer.String() && c.addressed(b) {
 			c.link.onDatagram(b, now)
 		}
 		got := c.inbox
@@ -86,6 +91,16 @@ func (c *Console) readLoop() {
 			}
 		}
 	}
+}
+
+// addressed reports whether a packet names this connection by the console's
+// number, as the real console demands.
+func (c *Console) addressed(b []byte) bool {
+	if n := binary.BigEndian.Uint16(b); n != 0 {
+		return n == c.ConnID
+	}
+	p, err := decodePing(b)
+	return err != nil || p.peerConnID == c.ConnID
 }
 
 func (c *Console) tickLoop() {

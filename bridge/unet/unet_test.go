@@ -14,7 +14,7 @@ func TestConnectAndPingLayout(t *testing.T) {
 	if want := "0000011234abcd000100000100030" + "08b8c60b5"; got != want {
 		t.Fatalf("connect\n got %s\nwant %s", got, want)
 	}
-	p := ping{packetID: 2, session: 0x1234, sentAt: 0xBEEF, echo: 0x10203, delay: 0x40, peerSession: 0xABCD}
+	p := ping{packetID: 2, session: 0x1234, connID: 1, peerConnID: 1, sentAt: 0xBEEF, echo: 0x10203, delay: 0x40, peerSession: 0xABCD}
 	b := encodePing(p)
 	if len(b) != pingSize {
 		t.Fatalf("ping is %d bytes", len(b))
@@ -28,6 +28,31 @@ func TestConnectAndPingLayout(t *testing.T) {
 	}
 	if r := disconnectReason([]byte{0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 10}); r != 10 {
 		t.Fatalf("disconnect reason %d", r)
+	}
+}
+
+// The second player's connection has number 2 on the console: packets that
+// still say 1 are ignored there.
+func TestSecondPlayerNamesItsConnection(t *testing.T) {
+	console, err := ListenConsole(net.IPv4(127, 0, 0, 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer console.Close()
+	console.ConnID = 2
+	c, err := Dial(Config{LocalIP: net.IPv4(127, 0, 0, 1), Console: &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: console.Port()}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	c.Send(Message{Type: 25500, Payload: []byte("hello")})
+	select {
+	case m := <-console.Messages:
+		if m.Type != 25500 || string(m.Payload) != "hello" {
+			t.Fatalf("got %+v", m)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("the console never took the hello")
 	}
 }
 

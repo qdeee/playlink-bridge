@@ -23,11 +23,15 @@ All values are big-endian unless noted.
 
 They start with connection id `0000` and a type byte.
 
+Each side numbers its connections from 1. The phone has one, but on the
+console the second player is number 2 (seen in its first ping, `0002 0001`).
+Pings and data packets have to name the console's number, or it ignores them.
+
 | Type | Packet |
 |---|---|
 | 1, connect | `0000 01`, packet id (u16), session id (u16), then the fixed `0001 0000 0100 0300 8B8C60B5` |
 | 3, disconnect | `0000 03 …`, the last byte is the reason; 10 means the connection settings were not accepted |
-| 4, ping | `0000 04`, packet id, session id, `0001 0001`, sender's clock in ms (u32), the other side's last clock value (u32), ms since that value arrived (u32), `0000`, the other side's session id (**u16 little-endian**) |
+| 4, ping | `0000 04`, packet id, session id, the sender's connection number (u16), the other side's (u16), sender's clock in ms (u32), the other side's last clock value (u32), ms since that value arrived (u32), `0000`, the other side's session id (**u16 little-endian**) |
 
 The phone sends connect requests until the console pings back with the
 phone's session id in the last field: that ping is the acceptance. Both sides
@@ -36,8 +40,8 @@ every packet of either kind.
 
 ### Data packets
 
-A 12-byte header: connection id `0001`, packet id, sender's session id, then
-the acknowledgement: a base (u16) and a 32-bit mask. Bit 31 of the mask is
+A 12-byte header: the receiver's connection number, packet id, sender's
+session id, then the acknowledgement: a base (u16) and a 32-bit mask. Bit 31 of the mask is
 message id `base − 31`, bit 0 is `base`. The base is the highest reliable id
 received, rounded up to a multiple of 8, and never below 32.
 
@@ -71,9 +75,12 @@ fragment with payload `01` closes it.
    (string, a random UUID), `"MobilesV2"` (string), then the bytes `F9 4D F1`.
 2. Console: `SpawnFinished` (type 12) twice, then a player record (type 25506)
    for every player, with their picture as JPEG.
-3. Console: a screen switch (type 25503): u16, screen name (string), three
-   more bytes. The phone answers with type 25501 and the same u16 and name.
-   The first screen is `Cust`, the character creation.
+3. Console: the scenes to load (type 25503): a u16 count, then for each its
+   name (string) and three bools: loaded on top of the others, loading,
+   started. The last one is what the phone shows. The phone answers with type
+   25501: the same count and all the names. The first scene is `Cust`, the
+   character creation; `Auction` comes on top of the game before it, and an
+   answer that leaves out a name makes the console drop the phone.
 4. Console: type 25504, then the lobby's state (type 111).
 
 ## Message types
