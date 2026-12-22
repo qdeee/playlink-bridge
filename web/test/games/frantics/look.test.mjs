@@ -838,3 +838,49 @@ test('a count that changes bumps, and "?" waves when a game starts', () => {
   assert.equal(crowns.classList.contains('fr-bump'), false);
   inst.unmount();
 });
+
+test('calibration takes the poses the app takes: pitch between -10 and 80, screen not down', () => {
+  const pose = (pitch, upsideDown = false) => ({ x: 0, y: -pitch / 90, upsideDown });
+  assert.equal(play.canCalibrate(pose(0)), true);
+  assert.equal(play.canCalibrate(pose(45)), true);
+  assert.equal(play.canCalibrate(pose(79)), true);
+  assert.equal(play.canCalibrate(pose(80)), false);
+  assert.equal(play.canCalibrate(pose(-9)), true);
+  assert.equal(play.canCalibrate(pose(-10)), false);
+  assert.equal(play.canCalibrate(pose(30, true)), false);
+  assert.equal(play.canCalibrate(null), true); // nothing to judge by
+  assert.deepEqual({ ...play.CALIBRATION_PITCH }, { min: -10, max: 80 });
+});
+
+test('a phone held upright is told so instead of being calibrated', async () => {
+  const listeners = {};
+  const before = { add: globalThis.addEventListener, remove: globalThis.removeEventListener, dm: globalThis.DeviceMotionEvent };
+  globalThis.DeviceMotionEvent = function DeviceMotionEvent() {};
+  globalThis.addEventListener = (name, fn) => { listeners[name] = fn; };
+  globalThis.removeEventListener = (name) => { delete listeners[name]; };
+  try {
+    const { root, ctx, inst } = mountDemo('CALIBRATE');
+    const sent = () => ctx.game.calls.filter((c) => c[0] === 'frCalibrated');
+    const button = findTestId(root, 'fr-calibrate');
+    const press = async (y) => {
+      button.click();
+      await new Promise((r) => setTimeout(r, 5));
+      if (listeners.devicemotion) listeners.devicemotion({ accelerationIncludingGravity: { x: 0, y, z: -1 } });
+      await new Promise((r) => setTimeout(r, 300));
+    };
+    await press(-9.81); // upright: pitch 90
+    assert.deepEqual(sent(), []);
+    assert.equal(findTestId(root, 'fr-overtilt').hidden, false);
+    listeners.devicemotion({ accelerationIncludingGravity: { x: 0, y: -4.9, z: -8 } }); // about 45 degrees
+    await new Promise((r) => setTimeout(r, 40));
+    listeners.devicemotion({ accelerationIncludingGravity: { x: 0, y: -4.9, z: -8 } });
+    await press(-4.9);
+    assert.deepEqual(sent(), [['frCalibrated', 0]]);
+    assert.equal(findTestId(root, 'fr-overtilt').hidden, true);
+    inst.unmount();
+  } finally {
+    globalThis.addEventListener = before.add;
+    globalThis.removeEventListener = before.remove;
+    globalThis.DeviceMotionEvent = before.dm;
+  }
+});

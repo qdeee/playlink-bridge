@@ -120,6 +120,18 @@ function loadMask(url) {
   });
 }
 
+// The pose the app accepts as a player's "ready" position when calibrating:
+// the pitch it reads off gravity (0 flat, 90 upright) has to be between
+// these, and the screen must not face down. Past that it says "overtilt".
+export const CALIBRATION_PITCH = Object.freeze({ min: -10, max: 80 });
+
+// Whether a reading of gravityOf() is a pose the app would calibrate on.
+export function canCalibrate(g) {
+  if (!g) return true; // no sensor to judge by
+  const pitch = -90 * g.y;
+  return !g.upsideDown && pitch > CALIBRATION_PITCH.min && pitch < CALIBRATION_PITCH.max;
+}
+
 // True when a devicemotion event is a shake.
 export function isShake(e) {
   const r = e && e.rotationRate;
@@ -327,6 +339,8 @@ export function mount(ctx, view) {
   let lastTilt = 0;
   let tiltDot = null;
   let tiltLinear = false;
+  let lastGravity = null;
+  let overtilts = 0;
   let level = '';
   let shakeOn = false;
   let lastShake = 0;
@@ -341,6 +355,7 @@ export function mount(ctx, view) {
     const g = gravityOf(e, angle);
     if (!g) return;
     lastTilt = now;
+    lastGravity = g;
     game.actions.frTilt(g.x, g.y, g.upsideDown);
     if (tiltDot) tiltDot.style.transform = `translate(calc(-50% + ${g.x * 40}vmin), calc(-50% + ${tiltLinear ? 0 : -g.y * 40}vmin))`;
   }
@@ -1082,9 +1097,25 @@ export function mount(ctx, view) {
         break;
       case 'CALIBRATE':
         const level = h('div', { class: 'fr-phone-flat' });
-        parts.push(say('calibrate', 'small'), level, wide('calibrateButton', () => {
+        const warn = h('div', { class: 'fr-overtilt', testid: 'fr-overtilt', hidden: true },
+          h('b', { text: ft(ctx, 'overtilt') }), h('span', { text: ft(ctx, 'overtiltBody') }));
+        parts.push(say('calibrate', 'small'), level, warn, wide('calibrateButton', async () => {
+          const fresh = !tiltOn;
+          await startTilt();
+          // a sensor just switched on has said nothing yet: give it a moment
+          if (fresh && !lastGravity) await new Promise((r) => setTimeout(r, 250));
+          // The app refuses a pose it cannot steer from. Our reading of the
+          // phone's axes is unproven on some phones, so a third try in a
+          // row goes through whatever it says.
+          if (!canCalibrate(lastGravity) && overtilts < 2) {
+            overtilts += 1;
+            warn.hidden = false;
+            buzz([40, 60, 40]);
+            return;
+          }
+          overtilts = 0;
+          warn.hidden = true;
           level.classList.add('done');
-          startTilt();
           game.actions.frCalibrated(0);
         }, 'fr-calibrate', 'accent'));
         break;

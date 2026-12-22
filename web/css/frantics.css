@@ -1802,3 +1802,9 @@
   .fr[data-layout="app"] *::before,
   .fr[data-layout="app"] *::after { animation: none !important; }
 }
+
+/* calibration refused: the phone is held too steeply */
+.fr-overtilt { display: flex; flex-direction: column; gap: 4px; max-width: 30ch; margin: 0 auto; padding: 10px 14px; border: 2px solid #ff4d4d; border-radius: 14px; background: rgba(255, 77, 77, 0.16); text-align: center; font-size: 14px; animation: fr-overtilt 667ms ease-in-out 3; }
+.fr-overtilt[hidden] { display: none; }
+.fr-overtilt b { color: #ff7a7a; font-size: 17px; text-transform: uppercase; }
+@keyframes fr-overtilt { 25%, 75% { background: rgba(255, 77, 77, 0.5); } 50% { background: rgba(255, 255, 255, 0.5); } }
