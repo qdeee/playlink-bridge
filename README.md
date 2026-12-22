@@ -86,8 +86,11 @@ allow it: the phones connect to it on UDP port 47000.
 
 ### More than one phone
 
-The console accepts only one player per IP address. Every phone after the
-first needs an extra address on the computer running the bridge. Pick
+*Frantics* needs nothing: open the link on every phone.
+
+*That's You!* and *Knowledge is Power* accept only one player per IP address.
+There every phone after the first needs an extra address on the computer
+running the bridge. Pick
 addresses that are free on your network and outside your router's DHCP
 range:
 
@@ -108,8 +111,8 @@ adapters (for example `wlan0`). On Windows, in an elevated PowerShell:
 ```
 
 Only these scripts need administrator rights; the bridge runs as a normal
-user. Two phones have been played with this way on a real console, in
-*Frantics*.
+user. Two phones have been played with on a real console, in *Frantics*; the
+other two games have not been tried with several phones yet.
 
 ### Looking at the screens without a console
 

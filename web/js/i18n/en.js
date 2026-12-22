@@ -87,6 +87,8 @@ export const EN = {
   'port.reconnectingHelp': 'Keep this page open',
   'port.replaced': 'You joined from another tab or window. This page is no longer connected',
   'port.shutdown': 'The game was closed',
+  'port.noAddress': 'No address left for one more player',
+  'port.noAddressHelp': 'The computer that runs the bridge needs another IP address. Ask whoever started it',
   'port.noCamera': 'No camera available. A placeholder picture is used instead',
   'port.confirm': 'DONE',
   'port.next': 'NEXT',

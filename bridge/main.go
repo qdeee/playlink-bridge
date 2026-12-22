@@ -135,7 +135,11 @@ func main() {
 	}
 
 	fmt.Println()
-	fmt.Printf("  Console: %s    players: up to %d (%s)\n", consoleIP, len(playerIPs), joinIPs(playerIPs))
+	if game.onePlayerPerIP {
+		fmt.Printf("  Console: %s    players: up to %d (%s)\n", consoleIP, len(playerIPs), joinIPs(playerIPs))
+	} else {
+		fmt.Printf("  Console: %s    players: as many as the game takes (%s)\n", consoleIP, joinIPs(playerIPs))
+	}
 	fmt.Printf("  Start %s on the PS4, then on each phone open:\n", game.title)
 	fmt.Println()
 	fmt.Println("  " + joinURL)

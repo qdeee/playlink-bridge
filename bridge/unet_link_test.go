@@ -77,3 +77,24 @@ func TestFranticsMessagesPassBothWays(t *testing.T) {
 		t.Fatalf("page got transfer %d %x", f.TransferID, f.Data)
 	}
 }
+
+func TestFranticsPhonesShareOneAddress(t *testing.T) {
+	own, added := net.IPv4(127, 0, 0, 1), net.IPv4(127, 0, 0, 2)
+	pick := func(g *gameProfile, ips ...net.IP) net.IP {
+		withGame(t, g)
+		b := newBridge(bridgeConfig{playerIPs: ips}, nil)
+		b.ipInUse[own.String()] = &player{uid: "first"}
+		return b.pickIP("second")
+	}
+	if ip := pick(gameFrantics, own); !own.Equal(ip) {
+		t.Fatalf("the second phone got %v", ip)
+	}
+	if ip := pick(gameThatsYou, own); ip != nil {
+		t.Fatalf("That's You! takes one player per address, the second phone got %v", ip)
+	}
+	for _, g := range []*gameProfile{gameFrantics, gameThatsYou} {
+		if ip := pick(g, own, added); !added.Equal(ip) {
+			t.Fatalf("%s: a free address was there, the second phone got %v", g.id, ip)
+		}
+	}
+}

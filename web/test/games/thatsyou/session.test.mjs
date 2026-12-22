@@ -125,7 +125,7 @@ test('session restore keeps the profile for the same SessionID', async () => {
 });
 
 test('refusals show their popup and never reconnect', async () => {
-  for (const [reason, popup] of [[1, 'notallowed'], [2, 'gamefull'], [3, 'onlyone'], [9, 'failed']]) {
+  for (const [reason, popup] of [[1, 'notallowed'], [2, 'gamefull'], [3, 'onlyone'], [1000, 'noaddress'], [9, 'failed']]) {
     const h = createHarness();
     await h.boot();
     await h.play();

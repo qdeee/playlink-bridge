@@ -1,13 +1,15 @@
 // Popups for refusals, disconnects and the page's own end states.
 // data: { reason, reconnect }
 
-export const REASONS = ['gamefull', 'version', 'onlyone', 'notallowed', 'failed', 'nogame', 'replaced', 'shutdown'];
+export const REASONS = ['gamefull', 'noaddress', 'version', 'onlyone', 'notallowed', 'failed', 'nogame', 'replaced', 'shutdown'];
 
 // Localisation keys for one popup: { title, body, close, reconnect }.
 export function popupContent(reason, reconnect) {
   switch (reason) {
     case 'gamefull':
       return { title: null, body: 'GameFullPopupMessage', close: 'GameFullPopupDismissButtonLabel', reconnect: null };
+    case 'noaddress':
+      return { title: 'port.noAddress', body: 'port.noAddressHelp', close: 'port.ok', reconnect: null };
     case 'version':
       return { title: null, body: 'VersionDisparityPopupMessage', close: 'VersionDisparityPopupDismissButtonLabel', reconnect: null };
     case 'onlyone':

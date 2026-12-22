@@ -1,6 +1,7 @@
 #!/bin/bash
 # Adds (or with "remove" takes away) extra addresses on the network adapter, one per
-# additional player. The console accepts only one player per IP address.
+# additional player. That's You! and Knowledge is Power accept only one
+# player per IP address; Frantics does not need this.
 # Usage: sudo ./add-player-ips.sh <adapter> <IP> [IP ...]
 #        sudo ./add-player-ips.sh remove <adapter> <IP> [IP ...]
 # The addresses must be free on your network and outside the router's DHCP range.
@@ -8,7 +9,7 @@
 set -eu
 action=add
 if [ "${1:-}" = "remove" ]; then action=remove; shift; fi
-[ $# -ge 2 ] || { sed -n '2,7p' "$0" >&2; exit 1; }
+[ $# -ge 2 ] || { sed -n '2,8p' "$0" >&2; exit 1; }
 adapter="$1"; shift
 os="$(uname -s)"
 

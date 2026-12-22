@@ -1,5 +1,6 @@
 # Adds (or with -Remove takes away) extra addresses on the network adapter, one per
-# additional player. The console accepts only one player per IP address.
+# additional player. That's You! and Knowledge is Power accept only one
+# player per IP address; Frantics does not need this.
 # Run from an elevated PowerShell:
 #   .\scripts\add-player-ips.ps1 -Adapter Wi-Fi 192.168.1.231 192.168.1.232
 #   .\scripts\add-player-ips.ps1 -Remove -Adapter Wi-Fi 192.168.1.231 192.168.1.232

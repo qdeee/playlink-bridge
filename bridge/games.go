@@ -40,9 +40,9 @@ var (
 		data:         []byte{0xAE, 0x7F},
 		message:      []byte{0x33, 0x29},
 	}
-	// Frantics too takes one player per address: a second UNET connection
-	// from the same IP is accepted but its hello is never answered.
-	gameFrantics = &gameProfile{id: "frantics", title: "Frantics", startLink: startUnetLink, onePlayerPerIP: true}
+	// Frantics tells players apart by their UNET connection, so phones can
+	// share an address (checked on a real console).
+	gameFrantics = &gameProfile{id: "frantics", title: "Frantics", startLink: startUnetLink}
 
 	games = []*gameProfile{gameThatsYou, gameKnowledge, gameFrantics}
 

@@ -211,7 +211,7 @@ async function renderDemoIndex(root, i18n, gameId, lang = '') {
       }));
     items.push(h('li', {}, h('strong', { text: id }), ' ', ...links));
   }
-  const overlays = ['popup:gamefull', 'popup:version', 'popup:onlyone', 'popup:notallowed', 'popup:failed',
+  const overlays = ['popup:gamefull', 'popup:noaddress', 'popup:version', 'popup:onlyone', 'popup:notallowed', 'popup:failed',
     'popup:failed:reconnect', 'popup:nogame', 'popup:replaced', 'popup:shutdown', 'pause', 'leave', 'reconnecting', 'bad-connection'];
   items.push(h('li', {}, h('strong', { text: 'overlays' }), ' ',
     ...overlays.map((o) => h('a', { class: 'pill', attrs: { href: `#demo=holding:general&overlay=${o}${g}` }, text: o }))));

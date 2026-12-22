@@ -494,7 +494,7 @@ The production transport is one reliable, ordered WebRTC data channel per phone 
 
 ### 8.3 Suggested data channel envelope
 
-- Text frame: `{"t":"hello","token":...,"uid":...}`, `{"t":"joined"}`, `{"t":"refused","reason":1|2|3}`, `{"t":"pending"}`, `{"t":"ping"}`, and `{"t":"msg","id":-7503,"json":<game JSON>}` (or the game JSON string as is, since `TypeString` already identifies it).
+- Text frame: `{"t":"hello","token":...,"uid":...}`, `{"t":"joined"}`, `{"t":"refused","reason":1|2|3}` (1000: the bridge has no local address left for one more player), `{"t":"pending"}`, `{"t":"ping"}`, and `{"t":"msg","id":-7503,"json":<game JSON>}` (or the game JSON string as is, since `TypeString` already identifies it).
 - Binary frame: a small header (transfer ID int32 LE, total length, chunk offset) followed by up to 16 KB of content, as in the spike. The receiver reassembles by transfer ID and hands the complete buffer to the provider under (session, transferID).
 
 ## 9. Open questions

@@ -25,7 +25,8 @@ export const GAME_TIMING = Object.freeze({
   touchJoinEvery: 60000,
 });
 
-const REFUSAL_POPUP = { 1: 'notallowed', 2: 'gamefull', 3: 'onlyone' };
+// The console's reasons, and the bridge's own (1000, see bridge/bridge.go).
+const REFUSAL_POPUP = { 1: 'notallowed', 2: 'gamefull', 3: 'onlyone', 1000: 'noaddress' };
 
 function paramsOf(o) {
   return { h: o.h, p: Number(o.p), u: o.u, w: o.w, f: o.f, t: o.t };

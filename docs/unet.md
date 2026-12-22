@@ -11,11 +11,8 @@ recorded session and checked by joining a real console with
 ## Transport
 
 UDP. The console listens on port **7655**; the phone sends from any port and
-the console answers to that address and port. Still, it takes one player per
-IP address: a second connection from an address already in the game is
-accepted by the transport, but its hello is never answered (seen with two
-pages behind one bridge). So the bridge gives each phone its own address, as
-for the other two games.
+the console answers to that address and port. Unlike the other two games it
+takes several players from one IP address, so phones may share the bridge's.
 
 All values are big-endian unless noted.
 

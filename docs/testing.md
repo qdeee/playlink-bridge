@@ -102,5 +102,5 @@ Change the state after a session to: works, bug (say which) or open.
 |---|---|
 | That's You! | played; not since the games were split into folders |
 | Knowledge is Power | never through the bridge |
-| Two phones | 2026-12-22, Frantics: a whole game, no phone dropped out. The second one could not join at first: the console numbers its connections and the bridge always answered as number 1. Locking the screen and coming back: open. Whether Frantics needs an address per phone at all after that fix: open |
+| Two phones | 2026-12-22, Frantics: a whole game, no phone dropped out. The second one could not join at first: the console numbers its connections and the bridge always answered as number 1. Locking the screen and coming back: open. After that fix Frantics takes several phones from one address (joined twice from one, up to the lobby) |
 | Three or four phones, any game | never |

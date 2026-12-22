@@ -221,6 +221,10 @@ func freeUDPPort(t *testing.T) int {
 
 // startBridge runs a bridge on loopback and returns a connected page emulator.
 func startBridge(t *testing.T, consolePort, phonePort int) *client.Client {
+	return startBridgeWith(t, consolePort, phonePort, []net.IP{net.IPv4(127, 0, 0, 1)})
+}
+
+func startBridgeWith(t *testing.T, consolePort, phonePort int, playerIPs []net.IP) *client.Client {
 	srv, err := server.Start(server.Config{LANIP: "127.0.0.1", CertPath: filepath.Join(t.TempDir(), "cert.pem")})
 	if err != nil {
 		t.Fatal(err)
@@ -230,7 +234,7 @@ func startBridge(t *testing.T, consolePort, phonePort int) *client.Client {
 	go func() {
 		defer close(done)
 		newBridge(bridgeConfig{
-			consoleIP: net.IPv4(127, 0, 0, 1), playerIPs: []net.IP{net.IPv4(127, 0, 0, 1)},
+			consoleIP: net.IPv4(127, 0, 0, 1), playerIPs: playerIPs,
 			consolePort: consolePort, listenPort: phonePort,
 		}, srv).run(ctx)
 	}()
@@ -345,5 +349,15 @@ func TestConsoleRefusalReachesThePage(t *testing.T) {
 	f := nextFrame(t, page)
 	if f.T != "refused" || !bytes.Contains(f.Text, []byte(`"reason":2`)) {
 		t.Fatalf("expected refused with reason 2, got %q %s", f.T, f.Text)
+	}
+}
+
+func TestNoAddressLeftReachesThePage(t *testing.T) {
+	page := startBridgeWith(t, 0, 0, nil)
+	if err := page.Hello("device-uid-3"); err != nil {
+		t.Fatal(err)
+	}
+	if f := nextFrame(t, page); f.T != "refused" || !bytes.Contains(f.Text, []byte(`"reason":1000`)) {
+		t.Fatalf("expected refused with reason 1000, got %q %s", f.T, f.Text)
 	}
 }

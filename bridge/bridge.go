@@ -11,9 +11,11 @@ import (
 )
 
 const (
-	pendingAfter   = 3 * time.Second
-	maxTextFrame   = 65536
-	refuseGameFull = 2
+	pendingAfter = 3 * time.Second
+	maxTextFrame = 65536
+	// refuseNoAddress is the bridge's own reason, apart from the console's
+	// small numbers: no local address is left for one more player.
+	refuseNoAddress = 1000
 )
 
 type bridgeConfig struct {
@@ -149,8 +151,8 @@ func (b *bridge) onHello(page int32, frame []byte) {
 	}
 	ip := b.pickIP(uid)
 	if ip == nil {
-		b.cfg.record.report(uid, "refused, all %d player addresses are in use", len(b.cfg.playerIPs))
-		b.srv.SendText(page, []byte(fmt.Sprintf(`{"t":"refused","reason":%d}`, refuseGameFull)))
+		b.cfg.record.report(uid, "refused, all %d player addresses are in use; add one with scripts/add-player-ips and restart the bridge", len(b.cfg.playerIPs))
+		b.srv.SendText(page, []byte(fmt.Sprintf(`{"t":"refused","reason":%d}`, refuseNoAddress)))
 		b.srv.Close(page)
 		return
 	}
@@ -171,10 +173,9 @@ func (b *bridge) onHello(page int32, frame []byte) {
 	b.cfg.record.report(uid, "phone connected, joining the console from %s", ip)
 }
 
+// pickIP gives each phone a local address of its own while there are free ones.
+// After that a game that allows it shares the first; for the others it returns nil.
 func (b *bridge) pickIP(uid string) net.IP {
-	if !game.onePlayerPerIP {
-		return b.cfg.playerIPs[0]
-	}
 	if prev, ok := b.ipOfUID[uid]; ok && b.ipInUse[prev] == nil {
 		for _, ip := range b.cfg.playerIPs {
 			if ip.String() == prev {
@@ -200,6 +201,9 @@ func (b *bridge) pickIP(uid string) net.IP {
 		if fallback == nil {
 			fallback = ip
 		}
+	}
+	if fallback == nil && !game.onePlayerPerIP {
+		return b.cfg.playerIPs[0]
 	}
 	return fallback
 }
