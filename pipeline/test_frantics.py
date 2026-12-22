@@ -134,6 +134,10 @@ def fake_export(root: Path) -> Path:
         "  - Prefab: {fileID: 1, guid: aa02, type: 2}\n    CustomSprite: {fileID: 0}\n    LabelLocalizationKey: JOG_Unknown\n"
         "  ButtonSprite2D: {fileID: 21300000, guid: bb01, type: 2}\n")
     (assets / "GameObject").mkdir()
+    (assets / "GameObject" / "AvatarDistributor.prefab").write_text(
+        "  m_PlayerColors:\n  - AvatarColor: {r: 0, g: 0, b: 0, a: 1}\n    UIColor: {r: 1, g: 0.5, b: 0, a: 1}\n"
+        "    UISecondaryColor: {r: 0, g: 0, b: 0, a: 1}\n  DefaultColors:\n    AvatarColor: {r: 0, g: 0, b: 0, a: 1}\n"
+        "    UIColor: {r: 0, g: 0, b: 1, a: 1}\n")
     for guid, name in (("aa01", "HowToPlay_InputType_Swipe"), ("aa02", "HowToPlay_InputType_Odd")):
         (assets / "GameObject" / f"{name}.prefab").write_text("x")
         (assets / "GameObject" / f"{name}.prefab.meta").write_text(f"fileFormatVersion: 2\nguid: {guid}\n")
@@ -188,6 +192,7 @@ class BuildTest(unittest.TestCase):
             # a control the page has no picture for is left out, with its line
             self.assertEqual(manifest["howToPlay"], {"Jog": ["swipe"]})
             self.assertEqual(manifest["sounds"], {"ring": "sound-ring.ogg"})
+            self.assertEqual(manifest["playerColors"], {"byId": ["#ff8000"], "default": "#0000ff"})
             self.assertEqual(manifest["voice"], {"en-gb": ["fox-en-gb-1.ogg", "fox-en-gb-2.ogg"], "xx-yy": ["fox-xx-yy-1.ogg"]})
             self.assertEqual((art / "fox-en-gb-2.ogg").read_bytes(), b"fox2")
             self.assertEqual(manifest["tint"], ["button"])

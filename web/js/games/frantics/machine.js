@@ -86,7 +86,7 @@ export function createMachine(deps) {
     level: '',
     ui: '', // UIState name
     level_state: {}, // the current level's synchronised state
-    players: [], // [{ guid, name, avatarId, isAI, photoUrl, me }]
+    players: [], // [{ guid, name, avatarId, colorId, isAI, photoUrl, me }]
     me: '',
   };
   let view = { screen: 'connect', variant: '', data: { state: 'noparams' }, seq: 0 };
@@ -169,7 +169,7 @@ export function createMachine(deps) {
     let photoUrl = old ? old.photoUrl : null;
     if (p.photo && p.photo.length) photoUrl = store.put('fr-player-' + p.guid, p.photo);
     state.players = [...others, {
-      guid: p.guid, name: p.name, avatarId: p.avatarId, isAI: p.isAI, photoUrl, me: p.guid === state.me,
+      guid: p.guid, name: p.name, avatarId: p.avatarId, colorId: p.colorId, isAI: p.isAI, photoUrl, me: p.guid === state.me,
     }];
     changed();
     if (view.screen === 'fr-play') setView('fr-play', view.variant === 'CHOOSE_ANIMAL' ? view.variant : state.ui, playData());

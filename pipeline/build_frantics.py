@@ -67,6 +67,15 @@ SPRITES = {
     "slider": "Bar_BG",
     "sliderHandle": "Bar_Handle",
     "tag": "Marker_Short_BGNoArrow",
+    "howPanel": "HowToPlay_Panel",
+    "playerButton": "Avatar_Button_BG",
+    "nameTag": "Marker_PriceTag",
+    "aimHead": "Shooty_Handle",
+    "aimShaft": "Shooty_PowerbarFrame",
+    "tiltDots": "Gyro_Circle_Dotted",
+    "tiltLine": "Gyro_Linear_BG",
+    "tiltLineDots": "Gyro_Linear_Dotted",
+    "calibRing": "Gyro_Calibration_Ring",
     # the animals of the lobby, by the page's names for them
     "animal.chicken": "Animal_InRing_Chicken", "animal.elephant": "Animal_InRing_Elephant",
     "animal.elk": "Animal_InRing_Elk", "animal.baboon": "Animal_InRing_Baboon",
@@ -234,6 +243,29 @@ def how_to_play(assets: Path, index: dict) -> dict:
     return out
 
 
+def player_colors(assets: Path) -> dict:
+    """{ "byId": [colour, ...], "default": colour }: the colour the app gives
+    a player's controls, from its list of player colours."""
+    f = assets / "GameObject" / "AvatarDistributor.prefab"
+    if not f.is_file():
+        return {}
+    text = f.read_text(encoding="utf-8", errors="replace")
+
+    def hexes(part: str) -> list:
+        return ["#" + "".join(f"{round(float(v) * 255):02x}" for v in rgb)
+                for rgb in re.findall(r"UIColor: \{r: ([\d.]+), g: ([\d.]+), b: ([\d.]+)", part)]
+    head, _, tail = text.partition("DefaultColors:")
+    start = head.find("m_PlayerColors:")
+    by_id = hexes(head[start:]) if start >= 0 else []
+    default = hexes(tail[:400])
+    out = {}
+    if by_id:
+        out["byId"] = by_id
+    if default:
+        out["default"] = default[0]
+    return out
+
+
 def boost_names(assets: Path, field: str = "DisplayName") -> dict:
     """{ boost type: text key } from the app's list of boosts: their names,
     or with field "Description" what each does."""
@@ -383,6 +415,11 @@ def build(assets: Path, dist: Path, warn=print) -> dict | None:
         shutil.copyfile(assets / "Font" / font, out / manifest["font"])
     else:
         warn("missing Frantics font")
+    # the colour of each player's controls, by the console's colour id
+    palette = player_colors(assets)
+    if palette:
+        manifest["playerColors"] = palette
+
     how = how_to_play(assets, index)
     if how:
         manifest["howToPlay"] = {level: [kind for kind, _key in rows] for level, rows in how.items()}

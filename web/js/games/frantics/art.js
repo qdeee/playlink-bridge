@@ -9,6 +9,7 @@
 //     "images": { slot: "file.png", ... },
 //     "tint": [slot, ...],
 //     "languages": ["en-gb", "ru-ru", ...],
+//     "playerColors": { "byId": [CSS colour, ...], "default": CSS colour },
 //     "howToPlay": { level: ["gyro3d", "button", ...] },
 //     "sounds": { "ring" | "message" | "hangup": "file.ogg" },
 //     "voice": { language: ["file.ogg", ...] } }
@@ -65,6 +66,15 @@ export const SLOTS = Object.freeze({
   sliderHandle: 'the app\'s layout: the handle of the bid slider, grey',
   tag: 'the app\'s layout: the tag that holds the bid, grey',
   trapMap: 'Trappy\'s field, 3:4, five stones wide and nine deep',
+  howPanel: 'the app\'s layout: the panel behind "how to play"',
+  playerButton: 'the app\'s layout: the clay a player to choose sits on, grey',
+  nameTag: 'the app\'s layout: the tag with a player\'s name',
+  aimHead: 'the app\'s layout: the head of the launcher\'s arrow, grey',
+  aimShaft: 'the app\'s layout: the shaft of the launcher\'s arrow',
+  tiltDots: 'the app\'s layout: the dotted circle of the tilt ring',
+  tiltLine: 'the app\'s layout: the groove for tilting left and right',
+  tiltLineDots: 'the app\'s layout: the dotted line of that groove',
+  calibRing: 'the app\'s layout: the ring to hold the phone level in',
   tiltSide: 'how to play: tilt left and right',
   tiltAny: 'how to play: tilt any way',
 });
@@ -90,6 +100,7 @@ const SAFE_SOUND = /^[A-Za-z0-9_.-]+\.(ogg|mp3|m4a|wav)$/i;
 export const NO_ART = Object.freeze({
   has: false, colors: Object.freeze({}), font: null, images: Object.freeze({}), image: () => null, tinted: () => false,
   languages: Object.freeze([]), texts: NO_TEXTS, howToPlay: () => [], sound: () => null, voice: () => [],
+  playerColor: () => null,
 });
 
 const SAFE_LANGUAGE = /^[a-z]{2}-[a-z]{2}$/;
@@ -144,8 +155,14 @@ export function readArt(json, base) {
   for (const [level, kinds] of Object.entries(object(json.howToPlay))) {
     if (/^[A-Za-z0-9]+$/.test(level) && Array.isArray(kinds)) how[level] = kinds.map((k) => (HOW_TO_KINDS.includes(k) ? k : ''));
   }
+  const palette = object(json.playerColors);
+  const safeColor = (v) => (typeof v === 'string' && SAFE_COLOR.test(v.trim()) ? v.trim() : null);
+  const byId = (Array.isArray(palette.byId) ? palette.byId : []).map(safeColor);
   return {
     has: true,
+    // the colour of a player's controls by the console's colour id; null
+    // when the build did not take the app's colours
+    playerColor: (id) => (Number.isInteger(id) && byId[id]) || safeColor(palette.default),
     colors,
     // the controls a level's how-to-play panel lists, '' for one unknown here
     howToPlay: (level) => how[level] || [],

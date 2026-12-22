@@ -787,3 +787,40 @@ test('Trappy: a field of the app\'s size is laid over the app\'s drawing of it',
   assert.ok(findTestId(other.root, 'fr-grid') !== null);
   other.inst.unmount();
 });
+
+test('the controls take the player\'s own colour when the build has the app\'s colours', () => {
+  const art = readArt({ images: {}, playerColors: { byId: ['#3db1ff', 'url(x)'], default: '#ff7a5c' } }, 'art/');
+  assert.equal(art.playerColor(0), '#3db1ff');
+  assert.equal(art.playerColor(1), '#ff7a5c'); // not a colour: the default
+  assert.equal(art.playerColor(undefined), '#ff7a5c');
+  assert.equal(NO_ART.playerColor(0), null);
+  assert.equal(readArt({ images: {} }, 'art/').playerColor(0), null);
+  const data = { level: 'Jog', me: 'a', state: {}, players: [{ guid: 'a', name: 'Me', me: true, colorId: 0 }] };
+  const { root, inst } = mountDemo('LOOK_AT_TV', art, data);
+  assert.equal(root.style.getPropertyValue('--fr-accent'), '#3db1ff');
+  inst.update({ screen: 'fr-play', variant: 'LOOK_AT_TV', seq: 2, data: { ...data, players: [] } });
+  assert.equal(root.style.getPropertyValue('--fr-accent'), '#ff7a5c');
+  inst.unmount();
+  const own = mountDemo('LOOK_AT_TV', null, data);
+  assert.equal(own.root.style.getPropertyValue('--fr-accent'), '');
+  own.inst.unmount();
+});
+
+test('the app\'s layout: the launcher has the app\'s arrow, and a left-right level its groove', () => {
+  const art = framedArt({ aimHead: 'h.png', aimShaft: 's.png', tiltLine: 'l.png', tiltRing: 'r.png', tiltDot: 'd.png' });
+  art.howToPlay = (level) => (level === 'Bouncy' ? ['gyro2d', 'button'] : level === 'Chu' ? ['gyro3d'] : []);
+  const shot = mountDemo('ACTION_LAUNCHER', art);
+  const launcher = findTestId(shot.root, 'fr-launcher');
+  assert.ok(Array.from(launcher.childNodes).some((c) => c.classList.contains('fr-aim')));
+  shot.inst.unmount();
+  const own = mountDemo('ACTION_LAUNCHER', null);
+  assert.ok(!Array.from(findTestId(own.root, 'fr-launcher').childNodes).some((c) => c.classList.contains('fr-aim')));
+  own.inst.unmount();
+
+  const side = mountDemo('MOVEMENT', art, { level: 'Bouncy', state: {}, players: [] });
+  assert.ok(findTestId(side.root, 'fr-tilt').parentNode.classList.contains('linear'));
+  side.inst.unmount();
+  const any = mountDemo('MOVEMENT', art, { level: 'Chu', state: {}, players: [] });
+  assert.equal(findTestId(any.root, 'fr-tilt').parentNode.classList.contains('linear'), false);
+  any.inst.unmount();
+});

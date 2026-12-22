@@ -14,7 +14,7 @@ import { NO_ART, slotBackground } from '../art.js';
 import { ANIMALS, LEVELS, MODE, NO_PRACTICE, NO_SABOTAGE, pickSabotage } from '../machine.js';
 
 export const demos = [
-  { variant: 'LOOK_AT_TV', data: { level: 'Jog', me: 'a', state: { CoinsCount: 120, CrownsCount: 1 }, players: [{ guid: 'a', name: 'Me', me: true, avatarId: 5 }] } },
+  { variant: 'LOOK_AT_TV', data: { level: 'Jog', me: 'a', state: { CoinsCount: 120, CrownsCount: 1 }, players: [{ guid: 'a', name: 'Me', me: true, avatarId: 5, colorId: 0 }] } },
   { variant: 'INTRO', data: { level: 'Chu', state: {}, players: [] } },
   { variant: 'ACTION_BUTTON', data: { level: 'Walk', state: { ActionButtonInteractable: true }, players: [] } },
   { variant: 'ACTION_SWIPE', data: { level: 'Jog', state: {}, players: [] } },
@@ -179,7 +179,7 @@ export function controlsKey(variant, s, players) {
   return [variant, !!s.MustPressReady, !!s.GyroInputEnabled, !!s.ActionButtonInteractable,
     !!s.ActionLauncherInteractable, !!s.GenericTimerEnabled, s.GenericTimerCooldown || 0, s.CurrentRound || 0,
     !!s.IsTutorial,
-    (players || []).map((p) => p.guid + (p.photoUrl ? '+' : '') + (p.me ? '@' + p.avatarId : '')).join(','),
+    (players || []).map((p) => p.guid + (p.photoUrl ? '+' : '') + (p.me ? '@' + p.avatarId + '/' + p.colorId : '')).join(','),
     variant === 'AUCTION' ? s.CoinsCount || 0 : 0, // the most one can bid
     JSON.stringify(LEVEL_SHAPING.map((k) => plain(s[k])))].join('|');
 }
@@ -239,7 +239,8 @@ function ownText(ctx, key) {
 const FRAME = ['topBar', 'tabLeft', 'tabRight', 'buttonBase', 'wideButton', 'wideBase', 'roundButton',
   'timer', 'timerHand', 'panel', 'marker', 'ring', 'aimRing'];
 // More of them, for single screens: used when there, not required.
-const FRAME_EXTRA = ['roundBase', 'slider', 'sliderHandle', 'tag'];
+const FRAME_EXTRA = ['roundBase', 'slider', 'sliderHandle', 'tag', 'howPanel', 'playerButton', 'nameTag',
+  'aimHead', 'aimShaft', 'tiltDots', 'tiltLine', 'tiltLineDots', 'knob', 'tiltDot', 'calibRing'];
 
 // Where the stones of Trappy's field sit on the app's drawing of it (the
 // trapMap picture), as fractions of the drawing: five columns, nine rows.
@@ -325,6 +326,8 @@ export function mount(ctx, view) {
   let tiltOn = false;
   let lastTilt = 0;
   let tiltDot = null;
+  let tiltLinear = false;
+  let level = '';
   let shakeOn = false;
   let lastShake = 0;
   let pulseTarget = null;
@@ -339,7 +342,7 @@ export function mount(ctx, view) {
     if (!g) return;
     lastTilt = now;
     game.actions.frTilt(g.x, g.y, g.upsideDown);
-    if (tiltDot) tiltDot.style.transform = `translate(calc(-50% + ${g.x * 40}vmin), calc(-50% + ${-g.y * 40}vmin))`;
+    if (tiltDot) tiltDot.style.transform = `translate(calc(-50% + ${g.x * 40}vmin), calc(-50% + ${tiltLinear ? 0 : -g.y * 40}vmin))`;
   }
 
   function pulse() {
@@ -546,6 +549,9 @@ export function mount(ctx, view) {
       h('div', { class: 'fr-target' }), power, band, knob, h('span', { class: 'fr-pad-label', text: ft(ctx, enabled ? 'launch' : 'launchWait') }));
     paint(p, 'pad');
     paint(knob, 'knob');
+    // the app's arrow: it points where the shot will go and grows with the pull
+    const aim = h('i', { class: 'fr-aim' }, h('i', { class: 'fr-aim-shaft' }), h('i', { class: 'fr-aim-head' }));
+    if (appLayout && art.image('aimHead') && art.image('aimShaft')) p.insertBefore(aim, knob);
     if (!enabled) return p;
     let start = null;
     let last = 0;
@@ -553,6 +559,7 @@ export function mount(ctx, view) {
       knob.style.transform = '';
       band.style.width = '0';
       power.style.transform = 'translate(-50%, -50%) scale(0)';
+      aim.style.transform = 'rotate(0rad) scale(0)';
     };
     p.addEventListener('pointerdown', (e) => {
       const r = p.getBoundingClientRect();
@@ -576,6 +583,8 @@ export function mount(ctx, view) {
       band.style.width = `${Math.hypot(dx, dy)}px`;
       band.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
       power.style.transform = `translate(-50%, -50%) scale(${v.power})`;
+      // away from the finger: up is a pull straight down
+      aim.style.transform = `rotate(${Math.atan2(-dx, dy)}rad) scale(${Math.max(0.25, Math.min(1, len / max))})`;
       const now = Date.now();
       if (now - last >= LAUNCH_EVERY_MS) {
         last = now;
@@ -610,7 +619,9 @@ export function mount(ctx, view) {
     const ring = h('div', { class: 'fr-tilt-ring', testid: 'fr-tilt' }, h('div', { class: 'fr-tilt-cross' }), dot);
     paint(ring, 'tiltRing');
     paint(dot, 'tiltDot');
-    const out = h('div', { class: 'fr-tilt' + (tiltOn ? ' on' : '') }, ring);
+    // levels steered left and right only get the app's groove, not its ring
+    tiltLinear = appLayout && art.howToPlay(level).includes('gyro2d') && !!art.image('tiltLine');
+    const out = h('div', { class: 'fr-tilt' + (tiltOn ? ' on' : '') + (tiltLinear ? ' linear' : '') }, ring);
     if (tiltOn) {
       tiltDot = dot;
       out.appendChild(hint('tiltOn'));
@@ -1009,6 +1020,7 @@ export function mount(ctx, view) {
     const s = d.state || {};
     const ui = (v && v.variant) || '';
     const parts = [];
+    level = d.level || '';
     root.dataset.ui = ui;
     pulseTarget = null;
     if (helpOpen) {
@@ -1208,6 +1220,10 @@ export function mount(ctx, view) {
     const animal = me && Number.isInteger(me.avatarId) ? art.image('animal', ANIMALS[me.avatarId]) : null;
     portrait.style.setProperty('--fr-animal', animal ? 'url("' + animal + '")' : 'none');
     portrait.classList.toggle('known', !!animal);
+    // the controls take the player's own colour, as the app's do
+    const colour = art.playerColor(me ? me.colorId : undefined);
+    if (colour) root.style.setProperty('--fr-accent', colour);
+    else root.style.removeProperty('--fr-accent');
     help.classList.toggle('open', helpOpen);
     root.classList.toggle('attract', !!s.ActionButtonDoAttract); // the console wants the button noticed
     const k = controlsKey(v && v.variant, s, d.players);

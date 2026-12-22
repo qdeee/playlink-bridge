@@ -1463,3 +1463,185 @@
 /* Prison's result is words alone */
 .fr[data-layout="app"][data-ui^="WON_"] .fr-pic { display: none; }
 .fr[data-layout="app"][data-ui^="WON_"] .fr-say { font-size: calc(120 * var(--u)); }
+
+/* the player's own colour comes in on the root: its shades follow it */
+.fr {
+  --fr-accent-dark: color-mix(in srgb, var(--fr-accent) 68%, #1a0520);
+  --fr-accent-light: color-mix(in srgb, var(--fr-accent) 62%, #fff);
+}
+
+.fr-aim { display: none; }
+
+/* ==== the app's layout: the controls that were still ours ==== */
+
+/* the launcher: a knob in the player's colour inside a dotted circle; the
+   arrow points where the shot will go and grows with the pull */
+.fr[data-layout="app"] .fr-target {
+  width: min(96%, calc(1190 * var(--u)));
+  max-height: none;
+  border: 0;
+  background: var(--fr-pic-aimRing) center / contain no-repeat;
+  opacity: 0.22;
+}
+
+.fr[data-layout="app"] .fr-band,
+.fr[data-layout="app"] .fr-power { display: none; }
+
+.fr[data-layout="app"] .fr-knob.fr-art {
+  width: calc(224 * var(--u));
+  background-color: var(--fr-accent);
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-knob, none) center / contain no-repeat;
+  mask: var(--fr-pic-knob, none) center / contain no-repeat;
+}
+
+.fr[data-layout="app"] .fr-aim {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: calc(500 * var(--u));
+  height: calc(520 * var(--u));
+  margin-left: calc(-250 * var(--u));
+  transform-origin: 50% 100%;
+  transform: rotate(0rad) scale(0);
+  pointer-events: none;
+}
+
+.fr[data-layout="app"] .fr-aim-shaft {
+  position: absolute;
+  left: 50%;
+  bottom: calc(70 * var(--u));
+  width: calc(150 * var(--u));
+  height: calc(330 * var(--u));
+  margin-left: calc(-75 * var(--u));
+  background: var(--fr-pic-aimShaft) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-aim-head {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(420 * var(--u));
+  height: calc(268 * var(--u));
+  margin-left: calc(-210 * var(--u));
+  background: var(--fr-accent) var(--fr-pic-aimHead) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-aimHead) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-aimHead) center / 100% 100% no-repeat;
+}
+
+/* the tilt ring: the app's crater with its dotted circle; a level steered
+   left and right only gets the groove instead */
+.fr[data-layout="app"] .fr-tilt-ring.fr-art { width: min(calc(950 * var(--u)), 40vh); }
+
+.fr[data-layout="app"] .fr-tilt-ring::after {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  background: var(--fr-pic-tiltDots, none) center / contain no-repeat;
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.fr[data-layout="app"] .fr-tilt.linear .fr-tilt-ring.fr-art {
+  aspect-ratio: 4 / 1;
+  background-image: var(--fr-pic-tiltLine) !important;
+  background-size: 100% 100%;
+}
+
+.fr[data-layout="app"] .fr-tilt.linear .fr-tilt-ring::after { inset: 0; background: var(--fr-pic-tiltLineDots, none) center / 100% 100% no-repeat; }
+.fr[data-layout="app"] .fr-tilt.linear .fr-tilt-dot { width: auto; height: 80%; aspect-ratio: 1; }
+
+.fr[data-layout="app"] .fr-tilt-dot.fr-art {
+  background-color: var(--fr-accent);
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-tiltDot, none) center / contain no-repeat;
+  mask: var(--fr-pic-tiltDot, none) center / contain no-repeat;
+}
+
+/* a player to choose: a slab of clay in the player's colour, the name on
+   a tag under the face */
+.fr[data-layout="app"] .fr-player {
+  position: relative;
+  isolation: isolate;
+  padding: calc(34 * var(--u)) calc(30 * var(--u)) calc(26 * var(--u));
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.fr[data-layout="app"] .fr-player::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: color-mix(in srgb, var(--fr-accent) 55%, #9a96a0) var(--fr-pic-playerButton, none) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-playerButton, none) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-playerButton, none) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-player.chosen { outline: 0; }
+.fr[data-layout="app"] .fr-player.chosen::before { background-color: var(--fr-accent); filter: brightness(1.15); }
+.fr[data-layout="app"] .fr-player:active { transform: scale(0.96); box-shadow: none; }
+
+.fr[data-layout="app"] .fr-player-name {
+  display: block;
+  margin-top: calc(16 * var(--u));
+  padding: calc(10 * var(--u)) calc(24 * var(--u)) calc(16 * var(--u));
+  font-size: calc(60 * var(--u));
+  background: var(--fr-pic-nameTag, none) center / 100% 100% no-repeat;
+}
+
+/* how to play: the rows on the app's dark panel */
+.fr[data-layout="app"] .fr-how {
+  gap: calc(20 * var(--u));
+  padding: calc(70 * var(--u)) calc(60 * var(--u)) calc(90 * var(--u));
+  background: var(--fr-pic-howPanel, none) center / 100% 100% no-repeat;
+}
+
+.fr[data-layout="app"] .fr-how-row { padding: calc(10 * var(--u)) 0; font-size: calc(58 * var(--u)); background: none; }
+.fr[data-layout="app"] .fr-how-pic { width: calc(200 * var(--u)); height: calc(200 * var(--u)); }
+
+/* the lobby's shake: the app shows the picture over the words, no button
+   of clay; the picture still takes a tap for a phone that cannot shake */
+.fr[data-layout="app"][data-ui="CUSTOMIZE_AVATAR"] .fr-body > :first-child { margin-top: 0; }
+
+.fr[data-layout="app"][data-ui="CUSTOMIZE_AVATAR"] .fr-big {
+  order: -1;
+  width: calc(560 * var(--u));
+  aspect-ratio: 1;
+  margin-top: 0;
+  background: none;
+}
+
+.fr[data-layout="app"][data-ui="CUSTOMIZE_AVATAR"] .fr-big-face { display: none; }
+.fr[data-layout="app"][data-ui="CUSTOMIZE_AVATAR"] .fr-big-icon { width: 78%; height: 78%; }
+
+/* calibrating: the app's ring with the player's dot held in it */
+.fr[data-layout="app"] .fr-phone-flat {
+  position: relative;
+  width: calc(500 * var(--u));
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 0;
+  transform: none;
+  background: var(--fr-pic-calibRing, none) center / 80% no-repeat;
+  box-shadow: none;
+  animation: none;
+}
+
+.fr[data-layout="app"] .fr-phone-flat::before { content: none; }
+
+.fr[data-layout="app"] .fr-phone-flat::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  background: var(--fr-accent) var(--fr-pic-tiltDot, none) center / contain no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-tiltDot, none) center / contain no-repeat;
+  mask: var(--fr-pic-tiltDot, none) center / contain no-repeat;
+  opacity: 0.85;
+}
