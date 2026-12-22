@@ -345,6 +345,13 @@ export function mount(ctx, view) {
     if (tiltDot) tiltDot.style.transform = `translate(calc(-50% + ${g.x * 40}vmin), calc(-50% + ${tiltLinear ? 0 : -g.y * 40}vmin))`;
   }
 
+  // Plays a one-off CSS animation again from its start.
+  function restart(node, cls) {
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+  }
+
   function pulse() {
     if (!pulseTarget) return;
     pulseTarget.classList.remove('fr-pulse');
@@ -551,7 +558,11 @@ export function mount(ctx, view) {
     paint(knob, 'knob');
     // the app's arrow: it points where the shot will go and grows with the pull
     const aim = h('i', { class: 'fr-aim' }, h('i', { class: 'fr-aim-shaft' }), h('i', { class: 'fr-aim-head' }));
-    if (appLayout && art.image('aimHead') && art.image('aimShaft')) p.insertBefore(aim, knob);
+    if (appLayout && art.image('aimHead') && art.image('aimShaft')) {
+      p.insertBefore(aim, knob);
+      // while idle a ghost of the arrow's head drifts off, as in the app
+      if (enabled) p.insertBefore(h('i', { class: 'fr-aim-ghost' }), knob);
+    }
     if (!enabled) return p;
     let start = null;
     let last = 0;
@@ -1070,7 +1081,9 @@ export function mount(ctx, view) {
         if (s.ActionButtonInteractable) parts.push(bigButton('press', { hold: true, level: d.level }));
         break;
       case 'CALIBRATE':
-        parts.push(say('calibrate', 'small'), h('div', { class: 'fr-phone-flat' }), wide('calibrateButton', () => {
+        const level = h('div', { class: 'fr-phone-flat' });
+        parts.push(say('calibrate', 'small'), level, wide('calibrateButton', () => {
+          level.classList.add('done');
           startTilt();
           game.actions.frCalibrated(0);
         }, 'fr-calibrate', 'accent'));
@@ -1206,13 +1219,20 @@ export function mount(ctx, view) {
     view = v;
     const d = (v && v.data) || {};
     const s = d.state || {};
-    crowns.n.textContent = String(s.CrownsCount || 0);
-    coins.n.textContent = String(s.CoinsCount || 0);
+    // a count that changes bumps, as the app's does
+    for (const [c, n] of [[crowns, s.CrownsCount || 0], [coins, s.CoinsCount || 0]]) {
+      const text = String(n);
+      if (c.n.textContent !== text) {
+        if (c.n.textContent !== '') restart(c.box, 'fr-bump');
+        c.n.textContent = text;
+      }
+    }
     bar.hidden = d.level === 'Cust';
     if (d.level !== helpLevel) {
       helpLevel = d.level;
       helpOpen = false;
       key = null;
+      restart(help, 'fr-new'); // the app's "?" waves when a game starts
     }
     help.hidden = !(art.howToPlay(d.level).length || art.texts.howToWin[d.level]);
     // who plays: the animal the console gave this phone

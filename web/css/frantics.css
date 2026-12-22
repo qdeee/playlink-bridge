@@ -1645,3 +1645,160 @@
   mask: var(--fr-pic-tiltDot, none) center / contain no-repeat;
   opacity: 0.85;
 }
+
+/* ==== the app's layout: its motion ====
+   Timings and amounts are the app's own animation clips; a turn the app
+   writes anticlockwise is negative here. */
+
+.fr-aim-ghost { display: none; }
+
+/* the bar drops in, the animal bounces in from the left, the tabs slide
+   out from the sides and their pictures nod */
+.fr[data-layout="app"] .fr-bar { animation: fr-app-bar-in 667ms ease-out backwards; }
+@keyframes fr-app-bar-in { from { transform: translateY(calc(-250 * var(--u))); } }
+
+.fr[data-layout="app"] .fr-portrait.known { animation: fr-app-portrait-in 583ms ease-out backwards; }
+
+@keyframes fr-app-portrait-in {
+  0% { transform: translateX(calc(-478 * var(--u))) rotate(40deg) scale(1.32); }
+  43% { transform: translateX(calc(-128 * var(--u))) rotate(20deg) scale(1); }
+  57% { transform: translateX(calc(82 * var(--u))) rotate(-25deg) scale(1.1); }
+  74% { transform: scale(1); }
+  86% { transform: translateX(calc(-53 * var(--u))) rotate(20deg) scale(1.1); }
+  100% { transform: none; }
+}
+
+.fr[data-layout="app"] .fr-crowns { transform-origin: 0 50%; animation: fr-app-tab-in 583ms ease-out backwards; }
+.fr[data-layout="app"] .fr-coins { transform-origin: 100% 50%; animation: fr-app-tab-in 583ms ease-out backwards; }
+
+@keyframes fr-app-tab-in {
+  0% { transform: scaleX(0.02); }
+  57% { transform: scaleX(1); }
+  80% { transform: scaleX(0.96); }
+  100% { transform: none; }
+}
+
+.fr[data-layout="app"] .fr-count-pic { animation: fr-app-pic-in 583ms ease-out backwards; }
+.fr[data-layout="app"] .fr-coins .fr-count-pic { --turn: -15deg; }
+
+@keyframes fr-app-pic-in {
+  0%, 57% { transform: none; }
+  80% { transform: scale(1.4) rotate(var(--turn, 15deg)); }
+  100% { transform: none; }
+}
+
+/* a count that changes: the picture swells and turns, the number swells */
+.fr[data-layout="app"] .fr-count.fr-bump .fr-count-pic { animation: fr-app-count-pic 417ms ease-in-out; }
+.fr[data-layout="app"] .fr-count.fr-bump b { display: inline-block; animation: fr-app-count-n 417ms ease-in-out; }
+@keyframes fr-app-count-pic { 60% { transform: scale(1.6) rotate(var(--turn, 20deg)); } }
+@keyframes fr-app-count-n { 60% { transform: scale(1.75); } }
+
+/* the big button asking to be pressed: it swells and wags */
+.fr[data-layout="app"].attract .fr-big:not(.down):not(.off) { animation: none; }
+.fr[data-layout="app"].attract .fr-big:not(.down):not(.off) .fr-big-face,
+.fr[data-layout="app"].attract .fr-big:not(.down):not(.off) .fr-big-icon { animation: fr-app-flash 583ms linear infinite; }
+.fr[data-layout="app"].attract .fr-big:not(.down):not(.off) .fr-big-icon { --at: translate(-50%, -50%); }
+
+@keyframes fr-app-flash {
+  0% { transform: var(--at, translate(0)) scale(1) rotate(0deg); }
+  12% { transform: var(--at, translate(0)) scale(1.07) rotate(10deg); }
+  23% { transform: var(--at, translate(0)) scale(1.13) rotate(-10deg); }
+  34% { transform: var(--at, translate(0)) scale(1.2) rotate(5deg); }
+  48% { transform: var(--at, translate(0)) scale(1.13) rotate(-15deg); }
+  60% { transform: var(--at, translate(0)) scale(1.08) rotate(0deg); }
+  100% { transform: var(--at, translate(0)) scale(1) rotate(0deg); }
+}
+
+/* the round button that answers the fox does the same, then rests */
+.fr[data-layout="app"][data-ui="FOX_CALL"] .fr-round::before,
+.fr[data-layout="app"][data-ui="FOX_CALL"] .fr-round-pic { animation: fr-app-flash-rest 3.5s linear infinite; }
+
+@keyframes fr-app-flash-rest {
+  0% { transform: scale(1) rotate(0deg); }
+  2% { transform: scale(1.07) rotate(10deg); }
+  3.8% { transform: scale(1.13) rotate(-10deg); }
+  5.7% { transform: scale(1.2) rotate(5deg); }
+  8% { transform: scale(1.13) rotate(-15deg); }
+  10% { transform: scale(1.08) rotate(0deg); }
+  16.6%, 100% { transform: scale(1) rotate(0deg); }
+}
+
+/* a lot or a player gives under the finger */
+.fr[data-layout="app"] .fr-lot:active,
+.fr[data-layout="app"] .fr-player:active { transform: scale(0.9); transition-duration: 100ms; }
+
+/* "?" pops in from the right when a game starts and waves three times */
+.fr[data-layout="app"] .fr-help.fr-new { animation: fr-app-help-in 333ms ease-out, fr-app-help-wave 833ms ease-in-out 333ms 3; }
+
+@keyframes fr-app-help-in {
+  0% { transform: translateX(calc(215 * var(--u))); }
+  75% { transform: scale(1.2); }
+}
+
+@keyframes fr-app-help-wave {
+  20% { transform: scale(1.2); }
+  30% { transform: scale(1.2) rotate(10deg); }
+  40% { transform: scale(1.2) rotate(-5deg); }
+  50% { transform: scale(1.2) rotate(2.5deg); filter: brightness(1.5); }
+  60% { transform: scale(1.2) rotate(-1.2deg); }
+  80% { transform: scale(1.2); }
+}
+
+/* "how to play" slides in from the right */
+.fr[data-layout="app"] .fr-how { animation: fr-app-how-in 250ms ease-out backwards; }
+@keyframes fr-app-how-in { from { transform: translateX(100vw); } }
+
+/* the fox's message drops in from above */
+.fr[data-layout="app"] .fr-fox-note { animation: fr-app-note-in 1s ease-out backwards; }
+@keyframes fr-app-note-in { from { transform: translateY(calc(-1100 * var(--u))); } }
+
+/* calibrated: the dot bursts and the ring shakes */
+.fr[data-layout="app"] .fr-phone-flat.done { animation: fr-app-level-shake 170ms linear 330ms; }
+.fr[data-layout="app"] .fr-phone-flat.done::after { animation: fr-app-level-pop 420ms ease-out forwards; }
+@keyframes fr-app-level-pop { 0% { transform: scale(0.6); } 40% { transform: scale(1.6); opacity: 1; } 100% { transform: scale(0.5); opacity: 1; } }
+
+@keyframes fr-app-level-shake {
+  20% { transform: translateX(calc(100 * var(--u))); }
+  40% { transform: translateX(calc(-75 * var(--u))); }
+  60% { transform: translateX(calc(50 * var(--u))); }
+  80% { transform: translateX(calc(-25 * var(--u))); }
+}
+
+/* the launcher at rest: a ghost of the arrow's head drifts off and fades */
+.fr[data-layout="app"] .fr-aim-ghost {
+  display: block;
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: calc(420 * var(--u));
+  height: calc(268 * var(--u));
+  margin-left: calc(-210 * var(--u));
+  background: var(--fr-accent) var(--fr-pic-aimHead) center / 100% 100% no-repeat;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--fr-pic-aimHead) center / 100% 100% no-repeat;
+  mask: var(--fr-pic-aimHead) center / 100% 100% no-repeat;
+  pointer-events: none;
+  animation: fr-app-ghost 1s linear infinite;
+}
+
+.fr[data-layout="app"] .fr-launcher.pulling .fr-aim-ghost { display: none; }
+@keyframes fr-app-ghost { from { opacity: 0.33; } to { opacity: 0; transform: translateY(calc(-600 * var(--u))); } }
+
+/* the swipe pad's hand shows the moves: up and back, then side to side */
+.fr[data-layout="app"] .fr-pad-arrows.fr-art { animation: fr-app-swipe 6s ease-in-out infinite; }
+
+@keyframes fr-app-swipe {
+  0%, 9.5% { transform: translate(-50%, -50%); }
+  18%, 26% { transform: translate(-50%, calc(-50% - 135 * var(--u))); }
+  33%, 42% { transform: translate(-50%, -50%); }
+  48% { transform: translate(calc(-50% + 75 * var(--u)), calc(-50% - 76 * var(--u))); }
+  55%, 63% { transform: translate(calc(-50% - 68 * var(--u)), calc(-50% - 76 * var(--u))); }
+  71%, 76% { transform: translate(calc(-50% + 75 * var(--u)), calc(-50% - 76 * var(--u))); }
+  84%, 100% { transform: translate(-50%, -50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr[data-layout="app"] *,
+  .fr[data-layout="app"] *::before,
+  .fr[data-layout="app"] *::after { animation: none !important; }
+}

@@ -824,3 +824,17 @@ test('the app\'s layout: the launcher has the app\'s arrow, and a left-right lev
   assert.equal(findTestId(any.root, 'fr-tilt').parentNode.classList.contains('linear'), false);
   any.inst.unmount();
 });
+
+test('a count that changes bumps, and "?" waves when a game starts', () => {
+  const data = { level: 'Jog', state: { CoinsCount: 5 }, players: [] };
+  const { root, inst } = mountDemo('LOOK_AT_TV', framedArt(), data);
+  const coins = findTestId(root, 'fr-coins').parentNode;
+  const crowns = findTestId(root, 'fr-crowns').parentNode;
+  assert.equal(coins.classList.contains('fr-bump'), false); // the first number is not a change
+  assert.ok(findTestId(root, 'fr-help').classList.contains('fr-new'));
+  inst.update({ screen: 'fr-play', variant: 'LOOK_AT_TV', seq: 2, data: { ...data, state: { CoinsCount: 9 } } });
+  assert.equal(findTestId(root, 'fr-coins').textContent, '9');
+  assert.ok(coins.classList.contains('fr-bump'));
+  assert.equal(crowns.classList.contains('fr-bump'), false);
+  inst.unmount();
+});
