@@ -29,6 +29,12 @@ export function msgFrame(json) {
   return JSON.stringify({ t: 'msg', id: JSON_TRANSFER_ID, json });
 }
 
+// A piece of the page's log, for a bridge that records the session. `now` is
+// this device's clock as it sends, so the bridge can work out the times.
+export function logFrame(now, entries) {
+  return JSON.stringify({ t: 'log', now, entries });
+}
+
 // Builders for the game side (tests, fakes).
 export function joinedFrame() { return '{"t":"joined"}'; }
 export function pendingFrame() { return '{"t":"pending"}'; }

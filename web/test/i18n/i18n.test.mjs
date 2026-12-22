@@ -248,3 +248,23 @@ test("That's You! translations only cover its own keys, with the same placeholde
     }
   }
 });
+
+test('the host\'s language comes before the phone\'s, and gives a whole locale', async () => {
+  const fetch = fakeFetch({});
+  const texts = { en: { 'port.title': 'T' }, ru: { EnterNameTitle: 'RU?' }, de: { 'port.title': 'no shared screens' } };
+  const ru = await loadI18n({ lang: 'ru', languages: ['en-US'], fetch, texts });
+  assert.deepEqual([ru.lang, ru.locale, ru.t('EnterNameTitle')], ['ru', 'ru-RU', 'RU?']);
+  assert.notEqual(ru.t('port.next'), EN['port.next']);
+  assert.equal((await loadI18n({ lang: 'ru', languages: ['ru-KZ'], fetch, texts })).locale, 'ru-KZ');
+  assert.equal((await loadI18n({ languages: ['ru-RU'], fetch, texts })).lang, 'ru'); // the phone's own still works
+  const de = await loadI18n({ languages: ['de-DE'], locale: 'de-DE', fetch, texts });
+  assert.deepEqual([de.lang, de.locale, de.t('EnterNameTitle')], ['en', 'de-DE', EN.EnterNameTitle]);
+});
+
+test('Frantics has the shared screens in Russian', async () => {
+  const { TEXTS } = await import('../../js/games/frantics/texts.js');
+  const { EN: SHARED } = await import('../../js/i18n/en.js');
+  const other = /^(OtherPerson|WaitForNextQuestion|Tutorial_TakePhoto_Sendable)/; // rounds Frantics does not have
+  const { PORT_TEXTS } = await import('../../js/i18n/port-texts.js');
+  assert.deepEqual(Object.keys(SHARED).filter((k) => !other.test(k) && !TEXTS.ru[k] && !PORT_TEXTS.ru[k]), []);
+});

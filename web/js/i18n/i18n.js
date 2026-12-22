@@ -58,6 +58,19 @@ async function fetchJson(fetchFn, url) {
   }
 }
 
+// A full locale ("ru-RU") for a language, the phone's own when it has one.
+function localeOf(lang, phone) {
+  if (lang.includes('-')) return lang;
+  const own = phone.find((l) => typeof l === 'string' && l.toLowerCase().startsWith(lang.toLowerCase() + '-'));
+  if (own) return own;
+  try {
+    const l = new Intl.Locale(lang).maximize();
+    return l.region ? `${l.language}-${l.region}` : lang;
+  } catch {
+    return lang;
+  }
+}
+
 function defaultLanguages() {
   const nav = globalThis.navigator;
   if (nav && Array.isArray(nav.languages) && nav.languages.length) return nav.languages;
@@ -67,16 +80,20 @@ function defaultLanguages() {
 
 // `texts` are a game's own built-in texts per language code ({ en: {...}, cs:
 // {...} }), used after the extracted strings like the shared ones.
-export async function loadI18n({ languages, fetch: fetchFn, locale, base = '', texts = null } = {}) {
-  const langs = languages || defaultLanguages();
+// `lang` (the host's choice for every phone) comes before the phone's own languages.
+export async function loadI18n({ lang: wanted = '', languages, fetch: fetchFn, locale, base = '', texts = null } = {}) {
+  const phone = languages || defaultLanguages();
+  const langs = wanted ? [wanted, ...phone] : phone;
   const f = fetchFn || globalThis.fetch?.bind(globalThis);
-  const loc = locale || globalThis.navigator?.language || (typeof langs[0] === 'string' ? langs[0] : 'en-US');
+  const loc = (wanted && localeOf(wanted, phone)) || locale || globalThis.navigator?.language || (typeof langs[0] === 'string' ? langs[0] : 'en-US');
   let lang = 'en';
   let table = null;
+  let extracted = false;
   if (f) {
     const index = await fetchJson(f, `${base}i18n/index.json`);
     const entries = index && index.languages && typeof index.languages === 'object' ? index.languages : null;
     if (entries) {
+      extracted = true;
       const codes = Object.keys(entries).filter((c) => isSafeRelative(entries[c]));
       const picked = pickLanguage(langs, codes, typeof index.default === 'string' ? index.default : 'en');
       if (codes.includes(picked)) {
@@ -89,6 +106,8 @@ export async function loadI18n({ languages, fetch: fetchFn, locale, base = '', t
     }
   }
   const own = texts && typeof texts === 'object' ? texts : {};
+  // a game whose app has no texts for the shared screens may bring its own
+  if (!extracted) lang = pickLanguage(langs, Object.keys(own).filter((c) => own[c] && own[c].EnterNameTitle));
   const fallbacks = [PORT_TEXTS[lang], own[lang], EN, own.en].filter((m) => m && typeof m === 'object');
   const lookup = (key) => {
     if (table && typeof table[key] === 'string') return table[key];

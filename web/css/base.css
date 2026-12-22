@@ -53,7 +53,12 @@ body {
   line-height: 1.4;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
+
+input, textarea { user-select: text; -webkit-user-select: text; }
 
 #app { height: 100dvh; overflow: hidden; }
 
@@ -251,6 +256,15 @@ button:focus-visible, input:focus-visible, a:focus-visible {
 .debug-log.collapsed .debug-lines { display: none; }
 .debug-toggle { align-self: flex-end; background: #333; color: #fff; border: 0; padding: 4px 10px; font: inherit; }
 .debug-lines { margin: 0; padding: 4px 8px 4px 28px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* bug button, while the bridge records (#rec=1) */
+.rec-mark {
+  position: fixed; left: var(--safe-left); top: 50%; z-index: 1001;
+  min-width: 34px; height: 44px; padding: 0 6px; border: 0; border-radius: 0 12px 12px 0;
+  background: #b3261e; color: #fff; opacity: 0.6;
+  font: 700 13px/1 var(--font-system); touch-action: manipulation; user-select: none; -webkit-user-select: none;
+}
+.rec-mark.marked { opacity: 1; background: #1b7f3b; }
 
 /* ---------- art mode ---------- */
 body.art {

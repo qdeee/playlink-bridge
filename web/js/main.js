@@ -8,16 +8,20 @@
 //                               (popup:<reason>[:reconnect], pause, leave,
 //                               reconnecting, bad-connection)
 //   debug=1                     show the log overlay
+//   lang=<code>                 show the page in this language, whatever the phone's
+//   rec=1                       the bridge records: send it the log, show the
+//                               bug button (with demo: only the button)
 
 import { h, clear } from './util/dom.js';
 import { loadI18n } from './i18n/i18n.js';
 import { neutralAssets } from './assets/assets.js';
 import { createApp, createDemoGame, applyBodyDataset } from './ui/app.js';
 import { createSound } from './ui/sound.js';
+import { keepUnselected } from './ui/noselect.js';
 import { loadScreen, screenGame, SCREEN_MODULES } from './ui/registry.js';
 import { GAMES, GAME_IDS } from './games/index.js';
 
-const LOCAL_KEYS = new Set(['demo', 'overlay', 'debug', 'g']);
+const LOCAL_KEYS = new Set(['demo', 'overlay', 'debug', 'g', 'rec', 'lang']);
 
 // The bridge names the game in the join link (g=<id>); a link without it
 // gets the first game of the table.
@@ -25,7 +29,7 @@ export { GAME_IDS };
 
 export function parseFragment(hash) {
   const raw = String(hash || '').replace(/^#/, '');
-  const out = { demo: null, overlay: null, debug: false, gameId: GAME_IDS[0], joinHash: '' };
+  const out = { demo: null, overlay: null, debug: false, rec: false, lang: '', gameId: GAME_IDS[0], joinHash: '' };
   const rest = [];
   for (const part of raw.split('&')) {
     if (!part) continue;
@@ -36,6 +40,8 @@ export function parseFragment(hash) {
     if (!LOCAL_KEYS.has(key)) { rest.push(part); continue; }
     if (key === 'g' && GAME_IDS.includes(value)) out.gameId = value;
     if (key === 'debug') out.debug = value === '1' || value === 'true' || value === '';
+    if (key === 'lang' && /^[a-z]{2,3}(-[a-z0-9]{2,4})?$/i.test(value)) out.lang = value;
+    if (key === 'rec') out.rec = value === '1';
     if (key === 'demo') {
       if (!value) out.demo = { index: true, screen: null, variant: null };
       else {
@@ -50,6 +56,21 @@ export function parseFragment(hash) {
   }
   out.joinHash = rest.length ? `#${rest.join('&')}` : '';
   return out;
+}
+
+// A link without join keys (the page's bare address): the bridge that serves
+// the page hands them out itself. Keys in the link still count, over those.
+// The time in the address keeps every cache out of it.
+export async function completeFragment(hash, fetchFn = globalThis.fetch, now = Date.now()) {
+  const frag = parseFragment(hash);
+  if (frag.demo || frag.joinHash) return frag;
+  try {
+    const signal = globalThis.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined;
+    const res = await fetchFn(`join.json?${now}`, { cache: 'no-store', signal });
+    const { join } = res.ok ? await res.json() : {};
+    if (typeof join === 'string' && join) return parseFragment(`#${join}&${String(hash || '').replace(/^#/, '')}`);
+  } catch { /* hosted elsewhere, or the bridge is not running */ }
+  return frag;
 }
 
 export function shouldRegisterSw(loc) {
@@ -177,9 +198,9 @@ export function demoScreensFor(gameId, ids) {
   });
 }
 
-async function renderDemoIndex(root, i18n, gameId) {
+async function renderDemoIndex(root, i18n, gameId, lang = '') {
   const items = [];
-  const g = `&g=${gameId}`;
+  const g = `&g=${gameId}${lang ? `&lang=${lang}` : ''}`;
   for (const id of demoScreensFor(gameId, Object.keys(SCREEN_MODULES))) {
     let demos = [];
     try { demos = (await loadScreen(id)).demos || []; } catch { demos = null; }
@@ -201,13 +222,23 @@ async function renderDemoIndex(root, i18n, gameId) {
   applyBodyDataset(document.body, { screen: 'demo', variant: '', overlay: '' });
 }
 
+async function record(game, log) {
+  try {
+    const { startRecorder } = await import('./ui/recorder.js');
+    startRecorder({ game, log });
+  } catch (e) {
+    log.warn(`recorder: ${e && e.message}`);
+  }
+}
+
 export async function boot() {
   const root = document.getElementById('app') || document.body;
-  const frag = parseFragment(location.hash);
+  const frag = await completeFragment(location.hash);
   const log = await loadLog();
   // a demo of a game's own screen is shown in that game's look
   if (frag.demo && frag.demo.screen && screenGame(frag.demo.screen)) frag.gameId = screenGame(frag.demo.screen);
   document.body.dataset.game = frag.gameId;
+  keepUnselected(document);
   globalThis.addEventListener('error', (e) => log.error(`error: ${e && e.message}`));
   globalThis.addEventListener('unhandledrejection', (e) => log.error(`unhandled: ${e && e.reason && e.reason.message ? e.reason.message : e && e.reason}`));
 
@@ -216,13 +247,13 @@ export async function boot() {
   const page = GAMES[frag.gameId];
   const gameBase = `${page.id}/`;
   const texts = page.texts;
-  const i18nBase = { base: gameBase, texts };
+  const i18nBase = { base: gameBase, texts, lang: frag.lang };
   let i18n = null;
   try {
     i18n = await loadI18n(i18nBase);
   } catch (e) {
     log.warn(`i18n: ${e && e.message}`);
-    i18n = await loadI18n({ fetch: async () => ({ ok: false }), texts });
+    i18n = await loadI18n({ fetch: async () => ({ ok: false }), texts, lang: frag.lang });
   }
   document.documentElement.lang = i18n.lang;
   document.documentElement.dir = i18n.dir;
@@ -231,7 +262,7 @@ export async function boot() {
 
   let assets;
   try {
-    assets = await page.loadArt({ base: gameBase, body: document.body });
+    assets = await page.loadArt({ base: gameBase, body: document.body, locale: i18n.locale });
   } catch (e) {
     log.warn(`art: ${e && e.message}`);
     assets = neutralAssets();
@@ -248,14 +279,14 @@ export async function boot() {
   if (frag.demo) {
     globalThis.addEventListener('hashchange', () => location.reload());
     if (frag.demo.index || !frag.demo.screen) {
-      await renderDemoIndex(root, i18n, frag.gameId);
+      await renderDemoIndex(root, i18n, frag.gameId, frag.lang);
       return;
     }
     let mod = null;
     try { mod = await loadScreen(frag.demo.screen); } catch (e) { log.warn(`demo: ${e && e.message}`); }
     const view = demoView(frag.demo.screen, frag.demo.variant, mod && mod.demos);
     document.body.appendChild(h('a', {
-      class: 'demo-back', testid: 'demo-back', attrs: { href: `#demo&g=${page.id}` }, text: '\u2039 demo',
+      class: 'demo-back', testid: 'demo-back', attrs: { href: `#demo&g=${page.id}${frag.lang ? `&lang=${frag.lang}` : ''}` }, text: '\u2039 demo',
     }));
     const ov = demoOverlay(frag.overlay);
     let media;
@@ -271,6 +302,7 @@ export async function boot() {
     await app.start();
     if (ov.local) app.openOverlay(ov.local);
     if (ov.lastRxAgo) app.checkLink();
+    if (frag.rec) await record(game, log);
     globalThis.playlinkDemo = { game, app };
     return;
   }
@@ -302,6 +334,7 @@ export async function boot() {
   }
   const app = createApp({ root, game, media, i18n, assets, log, sound });
   await app.start();
+  if (frag.rec) await record(game, log);
   if (page.start) page.start({ game, body: document.body });
   globalThis.addEventListener('hashchange', () => {
     // a new QR code scanned while the page is open

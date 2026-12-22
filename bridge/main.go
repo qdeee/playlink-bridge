@@ -15,6 +15,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -22,6 +23,16 @@ import (
 	"playlink-bridge/pagelink/pagehost"
 	"playlink-bridge/pagelink/server"
 )
+
+var langRe = regexp.MustCompile(`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,4})?$`)
+
+// langParam is the part of the page's link that sets its language.
+func langParam(lang string) string {
+	if lang == "" {
+		return ""
+	}
+	return "&lang=" + lang
+}
 
 func logf(format string, args ...any) { log.Printf(format, args...) }
 
@@ -37,6 +48,8 @@ func main() {
 		cloudflared = flag.String("cloudflared", "", "path of cloudflared (default: found on PATH)")
 		tunnelCfg   = flag.String("tunnel-config", "", "your own Cloudflare tunnel for a fixed page address (default: tunnel.json in the -state folder, if there is one; see README)")
 		verbose     = flag.Bool("verbose", false, "log every message")
+		recordDir   = flag.String("record", "", "folder to record the session into: every message and the phones' logs (holds names and selfies)")
+		pageLang    = flag.String("lang", "", "language of the page on every phone, for example ru or pt-BR (default: each phone's own)")
 		demo        = flag.Bool("demo", false, "only publish the phone page and print a link to the list of its screens; no console needed")
 	)
 	flag.Parse()
@@ -47,9 +60,17 @@ func main() {
 	} else {
 		fatal("unknown game %q: -game takes one of %s", *gameFlag, gameIDs())
 	}
+	if *pageLang != "" && !langRe.MatchString(*pageLang) {
+		fatal("-lang takes a language code such as ru or pt-BR, not %q", *pageLang)
+	}
 	if *demo {
-		runDemo(*pageDir, *pageURL, *cloudflared, *stateDir, *tunnelCfg)
+		runDemo(*pageDir, *pageURL, *cloudflared, *stateDir, *tunnelCfg, *pageLang)
 		return
+	}
+	// From the environment only: a flag would show the secret in the process list.
+	joinKey := os.Getenv("JOIN_KEY")
+	if joinKey != "" && !secretRe.MatchString(joinKey) {
+		fatal("JOIN_KEY: at least 16 letters, digits, - or _ (e.g. the output of  openssl rand -hex 16)")
 	}
 	consoleIP := net.ParseIP(*consoleFlag).To4()
 	if consoleIP == nil {
@@ -76,19 +97,36 @@ func main() {
 
 	srv, err := server.Start(server.Config{
 		UDPPort: *udpPort, LANIP: ownIP.String(), CertPath: filepath.Join(*stateDir, "cert.pem"),
+		JoinKey: joinKey,
 	})
 	if err != nil {
 		fatal("cannot start the phone endpoint: %v", err)
 	}
 	defer srv.Stop()
 
-	base, stopPage := publishPage(*pageDir, *pageURL, *cloudflared, *stateDir, *tunnelCfg)
+	base, setJoin, stopPage := publishPage(*pageDir, *pageURL, *cloudflared, *stateDir, *tunnelCfg)
 	defer stopPage()
 	joinURL, err := srv.JoinURL(base)
 	if err != nil {
 		fatal("%v", err)
 	}
 	joinURL += "&g=" + game.id // tells the page which game's screens to show
+	joinURL += langParam(*pageLang)
+	var rec *recorder
+	if *recordDir != "" {
+		if rec, err = newRecorder(*recordDir, game.id, time.Now()); err != nil {
+			stopPage()
+			fatal("cannot record: %v", err)
+		}
+		defer rec.close()
+		joinURL += "&rec=1" // the page sends its log and shows the bug button
+	}
+	if setJoin != nil {
+		// a fixed address under a secret path: the page gets the rest from here
+		_, join, _ := strings.Cut(joinURL, "#")
+		setJoin(join)
+		joinURL = base
+	}
 
 	fmt.Println()
 	fmt.Printf("  Console: %s    players: up to %d (%s)\n", consoleIP, len(playerIPs), joinIPs(playerIPs))
@@ -98,20 +136,25 @@ func main() {
 	fmt.Println()
 	printQR(joinURL)
 	fmt.Println()
+	if rec != nil {
+		logf("recording to %s", rec.path)
+	}
 	logf("ready, press Ctrl-C to stop")
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
-	newBridge(bridgeConfig{consoleIP: consoleIP, playerIPs: playerIPs, verbose: *verbose}, srv).run(ctx)
+	newBridge(bridgeConfig{consoleIP: consoleIP, playerIPs: playerIPs, verbose: *verbose, record: rec}, srv).run(ctx)
 	logf("stopping")
 }
 
 // publishPage returns the public https address of the phone page, opening a
 // tunnel to the local folder unless an address was given: the owner's own tunnel
 // when it is configured, otherwise a quick one with a new random address.
-func publishPage(pageDir, pageURL, cloudflared, stateDir, tunnelCfg string) (string, func()) {
+// With the owner's own tunnel it also returns a function that takes the join parameters
+// and hands them to the page, so the link is just the address; otherwise nil.
+func publishPage(pageDir, pageURL, cloudflared, stateDir, tunnelCfg string) (string, func(join string), func()) {
 	if pageURL != "" {
-		return pageURL, func() {}
+		return pageURL, nil, func() {}
 	}
 	own, ownPath, err := loadOwnTunnel(tunnelCfg, stateDir)
 	if err != nil {
@@ -147,18 +190,21 @@ func publishPage(pageDir, pageURL, cloudflared, stateDir, tunnelCfg string) (str
 		host.Stop()
 		fatal("%v", err)
 	}
-	return base, host.Stop
+	if own != nil {
+		return base, host.SetJoin, host.Stop
+	}
+	return base, nil, host.Stop
 }
 
 // runDemo publishes the page and prints a link to the list of its screens,
 // each shown with sample data. Nothing talks to a console.
-func runDemo(pageDir, pageURL, cloudflared, stateDir, tunnelCfg string) {
+func runDemo(pageDir, pageURL, cloudflared, stateDir, tunnelCfg, lang string) {
 	if err := os.MkdirAll(stateDir, 0o700); err != nil {
 		fatal("%v", err)
 	}
-	base, stopPage := publishPage(pageDir, pageURL, cloudflared, stateDir, tunnelCfg)
+	base, _, stopPage := publishPage(pageDir, pageURL, cloudflared, stateDir, tunnelCfg)
 	defer stopPage()
-	link := strings.TrimRight(base, "/") + "/#demo&g=" + game.id
+	link := strings.TrimRight(base, "/") + "/#demo&g=" + game.id + langParam(lang)
 	fmt.Println()
 	fmt.Printf("  Screens of %s with sample data, no console needed. On a phone open:\n", game.title)
 	fmt.Println()

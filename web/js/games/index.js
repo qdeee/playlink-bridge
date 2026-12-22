@@ -5,7 +5,7 @@
 //             and in the built page (art and extracted texts)
 //   texts     built-in texts per language code (see i18n.js)
 //   screens   screen id -> module path inside the game's folder
-//   loadArt({ base, body })  -> the assets object for the screens
+//   loadArt({ base, body, locale })  -> the assets object for the screens
 //   start({ game, body })    optional: once the session object exists
 //   loadDef() -> what game.js needs to play it (see def.js)
 

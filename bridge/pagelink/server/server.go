@@ -24,6 +24,7 @@ type Config struct {
 	LogLevel     int           // 0 = off .. 4 = debug
 
 	// Not part of the C ABI; zero values give the contract defaults.
+	JoinKey         string        // a secret the join link's keys are made from; "" = new random ones
 	StunTimeout     time.Duration // pending peer without a hello; 0 = 15s
 	CloseFlush      time.Duration // graceful Close flush; 0 = 2s
 	StopFlush       time.Duration // Stop flush; 0 = 500ms
@@ -140,7 +141,7 @@ func Start(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("%w: udp4 port %d: %v", ErrBind, cfg.UDPPort, err)
 	}
 	s.port = s.udp.LocalAddr().(*net.UDPAddr).Port
-	s.ufrag, s.pwd, s.token = RandomString(8), RandomString(24), RandomString(16)
+	s.ufrag, s.pwd, s.token = joinSecrets(cfg.JoinKey)
 	s.logf(LogInfo, "listening on udp %s:%d", s.ip, s.port)
 
 	go s.readLoop()

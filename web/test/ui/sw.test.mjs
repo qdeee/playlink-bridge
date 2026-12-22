@@ -12,6 +12,7 @@ function makeResponse(body, status = 200, redirected = false) {
   return {
     ok: status >= 200 && status < 300, status, type: 'basic', body, redirected, statusText: '', headers: {},
     clone() { return makeResponse(body, status, redirected); },
+    async text() { return String(body); },
     async json() { return typeof body === 'string' ? JSON.parse(body) : body; },
   };
 }
@@ -39,7 +40,7 @@ function makeEnv(files) {
     location: { origin: 'http://127.0.0.1:8088' },
     addEventListener(type, fn) { handlers[type] = fn; },
     async skipWaiting() { env.skipped = true; },
-    clients: { async claim() { env.claimed = true; } },
+    clients: { async claim() { env.claimed = true; }, async matchAll() { return (env.clients || []).map((id) => ({ id })); } },
   };
   const fetch = async (r) => {
     const url = keyOf(r);
@@ -143,7 +144,7 @@ test('navigation picks up a new build in the background', async () => {
   env.files = { 'precache.json': { version: V2, files: ['index.html'] }, 'index.html': 'NEW' };
   const first = await dispatch('fetch', { request: req('', 'navigate') });
   assert.equal(first.body, 'OLD');
-  assert.deepEqual(Array.from(store.keys()), [`playlink-${V2}`]);
+  assert.ok(store.has(`playlink-${V2}`));
   const second = await dispatch('fetch', { request: req('', 'navigate') });
   assert.equal(second.body, 'NEW');
 });
@@ -182,4 +183,33 @@ test('redirected responses are never cached or served as is (Cloudflare redirect
   const res = await dispatch('fetch', { request: req('', 'navigate') });
   assert.equal(res.redirected, false);
   assert.equal(res.body, 'OLD');
+});
+
+test('a page keeps the build it was opened with, for what it loads later too', async () => {
+  const build = (v, tag) => ({ 'precache.json': { version: v, files: ['index.html', 'a.css', 'late.js'] }, 'index.html': tag, 'a.css': tag, 'late.js': tag });
+  const { env, store, dispatch, req } = makeEnv(build(V1, 'OLD'));
+  await dispatch('install');
+  await dispatch('activate');
+  env.files = build(V2, 'NEW');
+  env.clients = ['one'];
+  const load = async (clientId, path) => (await dispatch('fetch', { request: req(path), clientId })).body;
+  await dispatch('fetch', { request: req('', 'navigate'), resultingClientId: 'one' }); // finds the new build
+  assert.ok(store.has(`playlink-${V2}`));
+  assert.deepEqual([await load('one', 'a.css'), await load('one', 'late.js')], ['OLD', 'OLD']);
+  await dispatch('activate'); // not even a new worker takes it away
+  assert.equal(await load('one', 'late.js'), 'OLD');
+  assert.equal((await dispatch('fetch', { request: req('', 'navigate'), resultingClientId: 'two' })).body, 'NEW');
+  assert.equal(await load('two', 'late.js'), 'NEW');
+  env.clients = ['two']; // the first page is gone, and its build with it
+  await dispatch('activate');
+  assert.deepEqual(Array.from(store.keys()).filter((k) => k.startsWith('playlink-')), [`playlink-${V2}`]);
+});
+
+test('the join parameters always come from the bridge, never from a cache', async () => {
+  const files = { 'precache.json': { version: V1, files: ['index.html'] }, 'index.html': 'INDEX', 'join.json?1': '{}' };
+  const { store, dispatch, req } = makeEnv(files);
+  await dispatch('install');
+  await dispatch('activate');
+  assert.equal(await dispatch('fetch', { request: req('join.json?1') }), null); // left to the browser
+  assert.equal(store.get(`playlink-${V1}`).has(`${SCOPE}join.json?1`), false);
 });

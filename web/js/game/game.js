@@ -320,6 +320,7 @@ export function createGame(opts = {}) {
     link: {
       get state() { return link ? link.state : 'idle'; },
       lastRxAgo: () => (link ? link.lastRxAgo() : 0),
+      sendLog: (now, entries) => !!link && link.sendLog(now, entries),
     },
     get uid() { return uid; },
     on: (ev, fn) => em.on(ev, fn),

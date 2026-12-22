@@ -10,7 +10,7 @@
 import { createEmitter } from '../util/emitter.js';
 import { nullLog } from '../util/log.js';
 import {
-  helloFrame, pingFrame, msgFrame, parseTextFrame, encodeChunks, createReassembler, utf8Length, MAX_TEXT,
+  helloFrame, pingFrame, msgFrame, logFrame, parseTextFrame, encodeChunks, createReassembler, utf8Length, MAX_TEXT,
 } from './frames.js';
 
 export const LINK_TIMING = Object.freeze({
@@ -232,6 +232,15 @@ export function createLink({ params, uid, transportFactory, clock, log = nullLog
     return true;
   }
 
+  // Log lines for a recording bridge. False when they should be kept for a
+  // later try; lines too long for a frame are given up.
+  function sendLog(now, entries) {
+    if (ended || !['hello', 'pending', 'joined'].includes(state)) return false;
+    const text = logFrame(now, entries);
+    if (utf8Length(text) <= MAX_TEXT) enqueueText(text);
+    return true;
+  }
+
   function sendContent(transferId, bytes) {
     if (state !== 'joined' || ended) return Promise.resolve(false);
     let chunks;
@@ -271,6 +280,7 @@ export function createLink({ params, uid, transportFactory, clock, log = nullLog
     connect,
     sendMsg,
     sendContent,
+    sendLog,
     drain,
     close: (cause = 'local') => end(cause),
     on: (ev, fn) => em.on(ev, fn),

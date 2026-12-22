@@ -1,6 +1,7 @@
 package pagehost
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -381,5 +382,35 @@ func TestSecretPathPrefix(t *testing.T) {
 		if want == 200 && r.Header.Get("Referrer-Policy") != "no-referrer" {
 			t.Errorf("%s: Referrer-Policy %q", path, r.Header.Get("Referrer-Policy"))
 		}
+	}
+}
+
+func TestJoinFile(t *testing.T) {
+	h, err := Start(Config{Dir: site(t), Cloudflared: self(t), Env: []string{"FAKE_CF=ok"}, Verify: okVerify,
+		PathPrefix: "/s3cret/"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer h.Stop()
+	get := func(path string) (int, string, string) {
+		r, err := http.Get("http://" + h.Addr() + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer r.Body.Close()
+		b, _ := io.ReadAll(r.Body)
+		return r.StatusCode, strings.TrimSpace(string(b)), r.Header.Get("Cache-Control")
+	}
+	if code, _, _ := get("/s3cret/join.json"); code != 404 {
+		t.Errorf("before the bridge is ready: %d, want 404", code)
+	}
+	h.SetJoin("h=192.0.2.1&p=47000&g=kip")
+	code, body, cache := get("/s3cret/join.json?123")
+	var got struct{ Join string }
+	if json.Unmarshal([]byte(body), &got) != nil || code != 200 || got.Join != "h=192.0.2.1&p=47000&g=kip" || cache != "no-store" {
+		t.Errorf("got %d %q %q", code, body, cache)
+	}
+	if code, body, _ := get("/join.json"); code != 404 || strings.Contains(body, "192.0.2.1") {
+		t.Errorf("outside the secret path: %d %q", code, body)
 	}
 }

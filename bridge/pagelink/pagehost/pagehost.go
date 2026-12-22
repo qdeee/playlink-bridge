@@ -176,6 +176,7 @@ type Host struct {
 	attempts int
 	child    *exec.Cmd
 	running  bool
+	join     string
 }
 
 // Start serves cfg.Dir and starts the tunnel in the background.
@@ -227,6 +228,30 @@ func (h *Host) State() (State, string, string) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return h.state, h.url, h.detail
+}
+
+// JoinFile is where the page asks for the join parameters when its link has none.
+const JoinFile = "/join.json"
+
+// SetJoin gives the page the join parameters ("h=..&p=..") by itself, so that its bare
+// address is a complete link. Anyone who can open the page can read them. "" = none (404).
+func (h *Host) SetJoin(join string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.join = join
+}
+
+func (h *Host) serveJoin(w http.ResponseWriter, r *http.Request) {
+	h.mu.Lock()
+	join := h.join
+	h.mu.Unlock()
+	w.Header().Set("Cache-Control", "no-store") // it changes when the bridge restarts
+	if join == "" {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]string{"join": join})
 }
 
 // Attempts counts tunnel starts so far.
@@ -297,6 +322,10 @@ func (h *Host) handler() http.Handler {
 			r = &r2
 		}
 		p := path.Clean("/" + r.URL.Path)
+		if p == JoinFile {
+			h.serveJoin(w, r)
+			return
+		}
 		if p == "/" || p == "/index.html" || p == "/sw.js" {
 			w.Header().Set("Cache-Control", "private, no-cache")
 		}

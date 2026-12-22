@@ -18,7 +18,14 @@ the service worker work there. On a phone the page must be served over https.
 
 - `#h=..&p=..&u=..&w=..&f=..&t=..` join parameters from the game's QR code
   (parsed by `js/net/params.js`; never sent anywhere).
+- No join parameters at all: the page asks the bridge that serves it
+  (`join.json`, only with the owner's own tunnel) for them and the keys below.
 - `#debug=1` shows the log overlay (can be combined with the join keys).
+- `#lang=ru` shows the page in that language instead of the phone's (the bridge
+  adds it with `PAGE_LANG`).
+- `#rec=1` is added by a bridge that records (`RECORD=1`): the page sends it its
+  log and shows the bug button (`js/ui/recorder.js`). With `#demo=` it only
+  shows the button.
 - `#demo` lists every demo screen; `#demo=<screen>[:<variant>]` renders one
   screen from its module's `demos` export without a connection.
   `&overlay=<id>[:<arg>]` adds an overlay: `popup:<reason>[:reconnect]`

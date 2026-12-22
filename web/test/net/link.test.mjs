@@ -212,3 +212,15 @@ test('oversized messages are rejected', async () => {
   tr.recvText('{"t":"joined"}');
   assert.equal(link.sendMsg({ TypeString: 'X', Text: 'x'.repeat(70000) }), false);
 });
+
+test('log lines go out once the bridge knows the phone, too long ones never', async () => {
+  const { link, tr } = await setup({ open: false });
+  assert.equal(link.sendLog(5, []), false);
+  tr.accept();
+  await flush();
+  assert.equal(link.sendLog(5, [{ t: 4, level: 'info', msg: 'a' }]), true);
+  assert.equal(tr.sent.at(-1), '{"t":"log","now":5,"entries":[{"t":4,"level":"info","msg":"a"}]}');
+  const n = tr.sent.length;
+  assert.equal(link.sendLog(5, [{ t: 4, level: 'info', msg: 'a'.repeat(70000) }]), true);
+  assert.equal(tr.sent.length, n);
+});

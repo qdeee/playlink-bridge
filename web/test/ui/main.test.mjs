@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseFragment, shouldRegisterSw, demoView, demoOverlay, formatLogEntry } from '../../js/main.js';
+import { completeFragment, parseFragment, shouldRegisterSw, demoView, demoOverlay, formatLogEntry } from '../../js/main.js';
 
 test('fragment: join keys pass through, page keys are taken out', () => {
   const f = parseFragment('#h=192.168.1.2&p=47000&u=abcdefgh&debug=1&w=x&f=y&t=z');
@@ -9,6 +9,10 @@ test('fragment: join keys pass through, page keys are taken out', () => {
   assert.equal(f.joinHash, '#h=192.168.1.2&p=47000&u=abcdefgh&w=x&f=y&t=z');
   assert.equal(parseFragment('').joinHash, '');
   assert.equal(parseFragment('#debug=0').debug, false);
+  assert.equal(parseFragment('#h=1&lang=pt-BR').lang, 'pt-BR');
+  assert.equal(parseFragment('#h=1&lang=../x').lang, '');
+  assert.equal(parseFragment('#h=1&rec=1').rec, true);
+  assert.equal(parseFragment('#h=1&rec=1').joinHash, '#h=1');
 });
 
 test('fragment: demo and overlay', () => {
@@ -50,4 +54,22 @@ test('log entries format', () => {
   assert.equal(formatLogEntry({ t: 0, level: 'info', msg: 'hi' }), '00:00:00.000 info hi');
   assert.equal(formatLogEntry({ level: 'warn', message: 'm', data: { a: 1 } }), 'warn m {"a":1}');
   assert.equal(formatLogEntry(null), '');
+});
+
+test('the bare address gets its join keys from the bridge', async () => {
+  const asked = [];
+  const from = (body, ok = true) => async (url, opts) => { asked.push([url, opts.cache]); return { ok, json: async () => body }; };
+  const join = { join: 'h=192.168.1.2&p=47000&u=a&w=x&f=y&t=z&g=frantics&lang=ru&rec=1' };
+  const f = await completeFragment('', from(join), 7);
+  assert.deepEqual(asked, [['join.json?7', 'no-store']]);
+  assert.equal(f.joinHash, '#h=192.168.1.2&p=47000&u=a&w=x&f=y&t=z');
+  assert.deepEqual([f.gameId, f.lang, f.rec], ['frantics', 'ru', true]);
+  const own = await completeFragment('#lang=de&debug=1', from(join));
+  assert.deepEqual([own.lang, own.debug, own.gameId], ['de', true, 'frantics']);
+  asked.length = 0;
+  assert.equal((await completeFragment('#h=1', from(join))).joinHash, '#h=1'); // a full link asks nobody
+  assert.ok((await completeFragment('#demo', from(join))).demo);
+  assert.deepEqual(asked, []);
+  assert.equal((await completeFragment('', from({}, false))).joinHash, '');
+  assert.equal((await completeFragment('', async () => { throw new Error('offline'); })).joinHash, '');
 });

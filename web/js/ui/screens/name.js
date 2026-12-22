@@ -1,6 +1,7 @@
 // Name entry (NAME_ENTRY). Limited to data.maxLength code points (10).
 
 import { clampCodePoints } from '../../util/dom.js';
+import { keepOutOfUndo } from '../noundo.js';
 
 export const demos = [
   { variant: '', data: { name: '', isGuest: false, maxLength: 10 } },
@@ -39,6 +40,7 @@ export function mount(ctx, view) {
     game.actions.profileName(clampCodePoints(clean(), maxLength), !!guest.checked);
   };
 
+  keepOutOfUndo(input);
   input.addEventListener('input', () => {
     const v = clampCodePoints(input.value, maxLength);
     if (v !== input.value) input.value = v;

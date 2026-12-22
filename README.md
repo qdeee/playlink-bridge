@@ -20,7 +20,7 @@ ordinary players.
 |---|---|
 | *That's You!* | Played against a real PS4. |
 | *Knowledge is Power* | All screens done, including the obstacles (ice, gloop, bombs, nibblers), the power-play wheel and the final. Checked against a recorded session and in a desktop browser. Not yet played against a console through this bridge. |
-| *Frantics* | In progress. The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). With `./run.sh frantics`, a phone joins a real PS4 through the bridge, takes its selfie and name and gets to the lobby; the controller (button, swipe, launcher, tilt, arena map, player choice) comes in our own look or with the app's art, and has not been played through yet. |
+| *Frantics* | In progress. The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). With `./run.sh frantics`, it has been played against a real PS4 from the lobby to the final, also with two phones; some of its mini-games have not come up yet (see [docs/testing.md](docs/testing.md)). The controller comes in our own look or with the app's art. |
 
 The bridge runs on macOS, Linux and Windows. It has been played with on macOS
 (Apple silicon) with iPhones. On Linux the tests, the page build, the extra
@@ -104,8 +104,8 @@ adapters (for example `wlan0`). On Windows, in an elevated PowerShell:
 ```
 
 Only these scripts need administrator rights; the bridge runs as a normal
-user. Playing with several phones this way has not been tested on a real
-console yet.
+user. Two phones have been played with this way on a real console, in
+*Frantics*.
 
 ### Looking at the screens without a console
 
@@ -116,12 +116,29 @@ console yet.
 This prints a link to a list of every screen with sample data. Nothing
 connects to a PS4, so it is handy for trying the page on a phone.
 
+### The page's language
+
+Each phone shows the page in its own language. To show it in the console's
+language on every phone, name it when you start the bridge:
+
+```sh
+PAGE_LANG=ru ./run.sh frantics <PS4 IP address>      # Windows: $env:PAGE_LANG = "ru" first
+```
+
+The original apps' translations come with their art (see
+[Original look](#original-look)). Without them the page is in English, except
+that *Frantics* also has Russian texts of its own.
+
 ### A fixed address (optional)
 
 The temporary address changes on every start and takes some seconds to come
 up. If you have a domain on Cloudflare, the bridge can use your own
-Cloudflare tunnel instead: the address stays the same (a printed QR code keeps
-working) and it is ready in a couple of seconds.
+Cloudflare tunnel instead. The address is then the whole link, it never
+changes, and it is ready in a couple of seconds: bookmark it or print its QR
+code, and reload the page after restarting the bridge, also with another game
+or language.
+Keep the address to yourself: whoever has it can join your game from your
+home network.
 
 1. In the Cloudflare dashboard, open Networking → Tunnels and create a
    tunnel of type *Cloudflared*. From the install command it shows, copy only
@@ -156,13 +173,30 @@ secret path; every other path answers 404. The page tells Cloudflare not to
 keep copies of it. `-tunnel-config <file>` reads the settings from another
 file. To go back to temporary addresses, rename or delete `tunnel.json`.
 
+### Keeping the keys of a link (optional)
+
+Without your own tunnel the link carries the keys that let a phone join, and
+they are new on every start. To keep them, make up a secret once and pass it
+each time. An open page then also finds the bridge again after a restart
+without a reload:
+
+```sh
+openssl rand -hex 16                                  # prints a new secret
+JOIN_KEY=<the secret> ./run.sh frantics <PS4 IP address>   # Windows: $env:JOIN_KEY = "<the secret>" first
+```
+
 ### When something does not work
 
 - `VERBOSE=1 ./run.sh ...` logs every message between the page and the
   console.
+- `RECORD=1 ./run.sh ...` (Windows: `$env:RECORD = "1"` first) records the whole
+  session into `work/sessions/` and shows a "bug" button on the phones that
+  marks a moment in it. The file holds the players' names and selfies. See
+  [docs/testing.md](docs/testing.md).
 - "No game found" on the phone means the console did not answer. Check the IP
   address and that the game is waiting for players.
-- Adding `&debug=1` to the page's link shows a log panel on the phone.
+- Adding `&debug=1` to the page's link (`#debug=1` to your own fixed address)
+  shows a log panel on the phone.
 
 ## Original look
 
@@ -207,7 +241,7 @@ python3 -m pipeline.build_page \
 | `bridge/` | the bridge (one Go module). `games.go` lists the games; `pagelink/` is the WebRTC link to the page and the tunnel; `unet/` is the UNET transport for *Frantics*, `cmd/probe-frantics` joins it without a phone |
 | `web/` | the phone page. Shared code is in the top folders of `web/js/`; each game has `web/js/games/<game>/`, listed in `web/js/games/index.js` |
 | `pipeline/` | builds the page into `work/web-dist`; `build_thatsyou.py`, `build_kip.py` and `build_frantics.py` take the art from each app |
-| `scripts/` | extra local addresses for extra phones (`.sh` for macOS and Linux, `.ps1` for Windows) |
+| `scripts/` | `session.mjs` prints a recorded session; extra local addresses for extra phones (`.sh` for macOS and Linux, `.ps1` for Windows) |
 | `docs/` | notes on the protocol and the original phone app, and a catalogue of messages |
 | `work/`, `bin/` | build output, downloaded tools, unpacked apps (not tracked) |
 

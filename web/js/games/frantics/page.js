@@ -17,10 +17,9 @@ export const page = Object.freeze({
   // Our own look, or the app's art if the build unpacked it (see art.js).
   // "look=own" in the link's fragment keeps our own whatever the build
   // holds. The shared screens keep the plain look.
-  async loadArt({ base, body }) {
+  async loadArt({ base, body, locale = '' }) {
     const assets = neutralAssets();
     const { loadArt, applyArt } = await import('./art.js');
-    const locale = (globalThis.document && document.documentElement.lang) || (globalThis.navigator && navigator.language) || '';
     assets.frantics = { art: await loadArt(base, { own: ownLook(globalThis.location && location.hash), locale }) };
     applyArt(body, assets.frantics.art);
     return assets;

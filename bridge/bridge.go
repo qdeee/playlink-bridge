@@ -22,6 +22,7 @@ type bridgeConfig struct {
 	consolePort int      // tests only
 	listenPort  int      // tests only
 	verbose     bool
+	record      *recorder // nil: not recording
 }
 
 // player links one phone page (a data channel session) to one console link.
@@ -105,17 +106,22 @@ func (b *bridge) onPageEvent(ev server.Event) {
 	switch ev.Kind {
 	case server.EventText:
 		if p := b.byPage[ev.Session]; p != nil {
+			if b.cfg.record.phoneLog(p.uid, ev.Data) {
+				return
+			}
+			b.cfg.record.text("up", p.uid, ev.Data)
 			p.console.fromPageText(ev.Data)
 		} else {
 			b.onHello(ev.Session, ev.Data)
 		}
 	case server.EventBinary:
 		if p := b.byPage[ev.Session]; p != nil {
+			b.cfg.record.binary("up", p.uid, ev.TransferID, ev.Data)
 			p.console.fromPageBinary(ev.TransferID, ev.Data)
 		}
 	case server.EventClosed:
 		if p := b.byPage[ev.Session]; p != nil {
-			logf("%s: phone disconnected", p.uid)
+			b.cfg.record.report(p.uid, "phone disconnected")
 			b.drop(p)
 		}
 	case server.EventLog:
@@ -143,7 +149,7 @@ func (b *bridge) onHello(page int32, frame []byte) {
 	}
 	ip := b.pickIP(uid)
 	if ip == nil {
-		logf("%s: refused, all %d player addresses are in use", uid, len(b.cfg.playerIPs))
+		b.cfg.record.report(uid, "refused, all %d player addresses are in use", len(b.cfg.playerIPs))
 		b.srv.SendText(page, []byte(fmt.Sprintf(`{"t":"refused","reason":%d}`, refuseGameFull)))
 		b.srv.Close(page)
 		return
@@ -153,7 +159,7 @@ func (b *bridge) onHello(page int32, frame []byte) {
 		listenPort: b.cfg.listenPort, verbose: b.cfg.verbose, events: b.events,
 	})
 	if err != nil {
-		logf("%s: %v", uid, err)
+		b.cfg.record.report(uid, "%v", err)
 		b.srv.Close(page)
 		return
 	}
@@ -162,7 +168,7 @@ func (b *bridge) onHello(page int32, frame []byte) {
 	b.bySess[cs] = p
 	b.ipOfUID[uid] = ip.String()
 	b.ipInUse[ip.String()] = p
-	logf("%s: phone connected, joining the console from %s", uid, ip)
+	b.cfg.record.report(uid, "phone connected, joining the console from %s", ip)
 }
 
 func (b *bridge) pickIP(uid string) net.IP {
@@ -217,15 +223,15 @@ func (b *bridge) onConsoleEvent(ev linkEvent) {
 	switch ev.kind {
 	case evJoined:
 		p.joined = true
-		logf("%s: joined the game", p.uid)
+		b.cfg.record.report(p.uid, "joined the game")
 		b.srv.SendText(p.page, []byte(`{"t":"joined"}`))
 	case evRefused:
-		logf("%s: the console refused the player (reason %d)", p.uid, ev.reason)
+		b.cfg.record.report(p.uid, "the console refused the player (reason %d)", ev.reason)
 		b.srv.SendText(p.page, []byte(fmt.Sprintf(`{"t":"refused","reason":%d}`, ev.reason)))
 		b.srv.Close(p.page)
 		b.drop(p)
 	case evDead:
-		logf("%s: %s", p.uid, ev.detail)
+		b.cfg.record.report(p.uid, "%s", ev.detail)
 		b.srv.Close(p.page)
 		b.drop(p)
 	case evMessage:
@@ -237,21 +243,24 @@ func (b *bridge) onConsoleEvent(ev linkEvent) {
 
 func (b *bridge) send(p *player, f pageFrame) {
 	if f.text == nil {
+		b.cfg.record.binary("down", p.uid, f.transferID, f.binary)
 		if err := b.srv.SendBinary(p.page, f.transferID, f.binary); err != nil {
-			logf("%s: binary %d not delivered: %v", p.uid, f.transferID, err)
+			b.cfg.record.report(p.uid, "binary %d not delivered: %v", f.transferID, err)
 		}
 		return
 	}
+	b.cfg.record.text("down", p.uid, f.text)
 	if len(f.text) > maxTextFrame {
-		logf("%s: dropped a %d byte message, too large for the page", p.uid, len(f.text))
+		b.cfg.record.report(p.uid, "dropped a %d byte message, too large for the page", len(f.text))
 		return
 	}
 	if err := b.srv.SendText(p.page, f.text); err != nil {
-		logf("%s: message not delivered: %v", p.uid, err)
+		b.cfg.record.report(p.uid, "message not delivered: %v", err)
 	}
 }
 
 func (b *bridge) housekeeping(now time.Time) {
+	b.cfg.record.flush()
 	for _, p := range b.byPage {
 		if !p.joined && !p.pending && now.Sub(p.since) > pendingAfter {
 			p.pending = true

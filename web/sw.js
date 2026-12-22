@@ -4,13 +4,16 @@
 // "playlink-<version>" at install; requests are served cache-first with network
 // fallback (and cache fill); navigations get the cached index.html. Opening
 // the page also checks precache.json in the background and, when its version
-// changed, caches the new version and drops the old one (next load uses it).
+// changed, caches the new version (next load uses it). A page keeps getting
+// the version it was opened with, also for the modules it loads later: new
+// code with old styles does not work. Old versions go once no page needs them.
 //
 // Plain web/ (no precache.json, development): network first, runtime cache
 // "playlink-runtime" as the offline fallback.
 
 const CACHE_PREFIX = 'playlink-';
 const RUNTIME_CACHE = 'playlink-runtime';
+const PINS_CACHE = 'pins-playlink'; // page (client id) -> the version it was opened with
 const VERSIONED = /^playlink-[0-9a-f]{16}$/;
 const UPDATE_EVERY_MS = 60 * 1000;
 
@@ -36,9 +39,9 @@ function parsePrecache(json) {
   return { version: json.version, files };
 }
 
-// Our caches other than `keep` (other apps on the origin are left alone).
-function cachesToDelete(names, keep) {
-  return names.filter((n) => n.startsWith(CACHE_PREFIX) && n !== keep);
+// Our caches other than those to keep (other apps on the origin are left alone).
+function cachesToDelete(names, ...keep) {
+  return names.filter((n) => n.startsWith(CACHE_PREFIX) && !keep.includes(n));
 }
 
 function pickCurrent(names) {
@@ -94,9 +97,27 @@ async function currentCache() {
   return activeCache;
 }
 
-async function dropOthers(keep) {
+// The pins are kept in a cache because the browser stops an idle worker.
+const pinUrl = (clientId) => scopeUrl('__client/' + clientId);
+
+async function pin(clientId, name) {
+  if (!clientId) return;
+  const pins = await caches.open(PINS_CACHE);
+  await pins.put(pinUrl(clientId), new Response(name));
+}
+
+async function pinned(clientId) {
+  if (!clientId) return null;
+  const res = await (await caches.open(PINS_CACHE)).match(pinUrl(clientId));
+  const name = res ? await res.clone().text() : null;
+  return name && (await caches.keys()).includes(name) ? name : null;
+}
+
+async function dropOthers(...keep) {
+  const open = await self.clients.matchAll({ includeUncontrolled: true });
+  const used = await Promise.all(open.map((c) => pinned(c.id)));
   const names = await caches.keys();
-  await Promise.all(cachesToDelete(names, keep).map((n) => caches.delete(n)));
+  await Promise.all(cachesToDelete(names, ...keep, ...used).map((n) => caches.delete(n)));
 }
 
 // Background check for a newer build (runs at most once a minute).
@@ -109,7 +130,7 @@ function checkForUpdate(now) {
     if (!pc || cacheNameFor(pc.version) === cur) return cur;
     const name = await fillCache(pc);
     activeCache = name;
-    await dropOthers(name);
+    await dropOthers(name, cur); // the page being opened right now still loads from cur
     return name;
   })().catch(() => null).finally(() => { updating = null; });
   return updating;
@@ -122,9 +143,10 @@ async function fromCache(name, request) {
 
 async function handle(request, event) {
   const isNav = request.mode === 'navigate';
-  const name = await currentCache();
+  const name = (!isNav && event && await pinned(event.clientId)) || await currentCache();
   if (name) {
     if (isNav) {
+      if (event) await pin(event.resultingClientId, name);
       const p = checkForUpdate(Date.now());
       if (p && event && event.waitUntil) event.waitUntil(p);
       const hit = (await fromCache(name, request)) || (await fromCache(name, scopeUrl('index.html')));
@@ -196,5 +218,6 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (!shouldHandle(event.request)) return;
+  if (event.request.url.startsWith(scopeUrl('join.json'))) return; // changes with every start of the bridge
   event.respondWith(handle(event.request, event));
 });
