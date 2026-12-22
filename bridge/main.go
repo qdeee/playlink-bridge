@@ -9,6 +9,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"os"
@@ -38,11 +39,11 @@ func logf(format string, args ...any) { log.Printf(format, args...) }
 
 func main() {
 	var (
-		consoleFlag = flag.String("console", "", "IP address of the PS4 (required)")
+		consoleFlag = flag.String("console", "", "IP address of the console (default: found on the local network)")
 		gameFlag    = flag.String("game", "", "which game runs on the PS4 (required): "+gameIDs())
 		pageDir     = flag.String("page", "", "folder with the built phone page (work/web-dist)")
 		pageURL     = flag.String("page-url", "", "public https address where the page is already hosted (skips the tunnel)")
-		extraIPs    = flag.String("player-ips", "", "comma-separated extra local addresses, one per additional player")
+		extraIPs    = flag.String("player-ips", "", "comma-separated extra local addresses, one per additional player (default: every address added to the adapter)")
 		udpPort     = flag.Int("webrtc-port", 47000, "UDP port the phones connect to")
 		stateDir    = flag.String("state", defaultStateDir(), "folder for the certificate and tunnel pid file")
 		cloudflared = flag.String("cloudflared", "", "path of cloudflared (default: found on PATH)")
@@ -73,8 +74,10 @@ func main() {
 		fatal("JOIN_KEY: at least 16 letters, digits, - or _ (e.g. the output of  openssl rand -hex 16)")
 	}
 	consoleIP := net.ParseIP(*consoleFlag).To4()
-	if consoleIP == nil {
-		fatal("pass the PS4's address with -console, for example -console 192.168.1.50")
+	if *consoleFlag == "" {
+		consoleIP = findConsole()
+	} else if consoleIP == nil {
+		fatal("%q is not an IP address, such as 192.168.1.50", *consoleFlag)
 	}
 	ownIP, err := localIPFor(consoleIP)
 	if err != nil {
@@ -90,6 +93,9 @@ func main() {
 			fatal("%s is not an address of this computer; add it first (see README)", s)
 		}
 		playerIPs = append(playerIPs, ip)
+	}
+	if *extraIPs == "" {
+		playerIPs = append(playerIPs, moreAddresses(ownIP)...)
 	}
 	if err := os.MkdirAll(*stateDir, 0o700); err != nil {
 		fatal("%v", err)
@@ -239,6 +245,27 @@ func localIPFor(ip net.IP) (net.IP, error) {
 	}
 	defer c.Close()
 	return c.LocalAddr().(*net.UDPAddr).IP.To4(), nil
+}
+
+// findConsole looks for the console on the local network and asks which one
+// to use when there are several.
+func findConsole() net.IP {
+	logf("looking for the console...")
+	found := searchConsoles(searchTargets(), searchFor, searchSettle)
+	var in io.Reader // nobody to ask unless this is a terminal
+	if st, err := os.Stdin.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 {
+		in = os.Stdin
+	}
+	ip, err := chooseConsole(found, in, os.Stdout)
+	if err != nil {
+		fatal("%v", err)
+	}
+	for _, c := range found {
+		if c.ip.Equal(ip) {
+			logf("found %s", c)
+		}
+	}
+	return ip
 }
 
 func isLocal(ip net.IP) bool {

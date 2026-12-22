@@ -1,9 +1,8 @@
 # Starts the bridge for one of the games (Windows; run.sh does the same on macOS and Linux).
-#   .\run.ps1 thatsyou <PS4 IP> [extra player IP ...]
-#   .\run.ps1 kip      <PS4 IP> [extra player IP ...]
-#   .\run.ps1 frantics <PS4 IP> [extra player IP ...]
+#   .\run.ps1 thatsyou|kip|frantics [<PS4 IP> [extra player IP ...]]
 #   .\run.ps1 demo     thatsyou|kip|frantics   every screen with sample data, no PS4 needed
-# Extra player IPs must already exist on this computer (see scripts\add-player-ips.ps1).
+# Without an IP the bridge finds the console on the local network. Without extra player IPs
+# it takes every address added to the adapter (see scripts\add-player-ips.ps1).
 # Build the phone page first: python -m pipeline.build_page
 # Set $env:VERBOSE = "1" to log every message, $env:RECORD = "1" to record the session
 # into work\sessions (see docs/testing.md), $env:PAGE_LANG = "ru" to show the page in
@@ -12,10 +11,10 @@
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 function Usage {
-  Write-Error "usage: .\run.ps1 thatsyou|kip|frantics <PS4 IP> [extra player IP ...]   or   .\run.ps1 demo thatsyou|kip|frantics"
+  Write-Error "usage: .\run.ps1 thatsyou|kip|frantics [<PS4 IP> [extra player IP ...]]   or   .\run.ps1 demo thatsyou|kip|frantics"
   exit 1
 }
-if ($args.Count -lt 2) { Usage }
+if ($args.Count -lt 1) { Usage }
 $game = $args[0]; $console = $args[1]
 $extra = @($args | Select-Object -Skip 2)
 $demo = $false
@@ -40,7 +39,9 @@ if ($env:PAGE_LANG) { $lang = @('-lang', $env:PAGE_LANG) }
 if ($demo) {
   & $bin -demo -game $game -page $page -cloudflared $cloudflared @lang
 } else {
-  $flags = @('-game', $game, '-console', $console, '-page', $page, '-cloudflared', $cloudflared, '-player-ips', ($extra -join ','))
+  $flags = @('-game', $game, '-page', $page, '-cloudflared', $cloudflared)
+  if ($console) { $flags += @('-console', $console) }
+  if ($extra) { $flags += @('-player-ips', ($extra -join ',')) }
   if ($env:VERBOSE) { $flags += '-verbose' }
   if ($env:RECORD) { $flags += @('-record', (Join-Path $here 'work\sessions')) }
   & $bin @flags @lang

@@ -69,9 +69,13 @@ Start the game on the PS4 and wait on the screen where it asks for players.
 Then run:
 
 ```sh
-./run.sh thatsyou <PS4 IP address>       # Windows: .\run.ps1 thatsyou <PS4 IP address>
-./run.sh kip <PS4 IP address>            # Windows: .\run.ps1 kip <PS4 IP address>
+./run.sh thatsyou       # Windows: .\run.ps1 thatsyou
+./run.sh kip            # Windows: .\run.ps1 kip
+./run.sh frantics       # Windows: .\run.ps1 frantics
 ```
+
+The bridge finds the console on your network and asks when there are several.
+If it finds none, add the console's IP address: `./run.sh kip 192.168.1.50`.
 
 On Windows use `python` instead of `python3` in the commands above and
 below.
@@ -89,7 +93,7 @@ range:
 
 ```sh
 sudo scripts/add-player-ips.sh en0 192.168.1.231 192.168.1.232
-./run.sh thatsyou <PS4 IP address> 192.168.1.231 192.168.1.232   # three phones
+./run.sh thatsyou       # three phones: the bridge takes the added addresses by itself
 # afterwards:
 sudo scripts/add-player-ips.sh remove en0 192.168.1.231 192.168.1.232
 ```
@@ -99,7 +103,7 @@ adapters (for example `wlan0`). On Windows, in an elevated PowerShell:
 
 ```powershell
 .\scripts\add-player-ips.ps1 -Adapter Wi-Fi 192.168.1.231 192.168.1.232
-.\run.ps1 thatsyou <PS4 IP address> 192.168.1.231 192.168.1.232
+.\run.ps1 thatsyou
 .\scripts\add-player-ips.ps1 -Remove -Adapter Wi-Fi 192.168.1.231 192.168.1.232
 ```
 
@@ -122,7 +126,7 @@ Each phone shows the page in its own language. To show it in the console's
 language on every phone, name it when you start the bridge:
 
 ```sh
-PAGE_LANG=ru ./run.sh frantics <PS4 IP address>      # Windows: $env:PAGE_LANG = "ru" first
+PAGE_LANG=ru ./run.sh frantics      # Windows: $env:PAGE_LANG = "ru" first
 ```
 
 The original apps' translations come with their art (see
@@ -182,7 +186,7 @@ without a reload:
 
 ```sh
 openssl rand -hex 16                                  # prints a new secret
-JOIN_KEY=<the secret> ./run.sh frantics <PS4 IP address>   # Windows: $env:JOIN_KEY = "<the secret>" first
+JOIN_KEY=<the secret> ./run.sh frantics   # Windows: $env:JOIN_KEY = "<the secret>" first
 ```
 
 ### When something does not work
@@ -193,6 +197,9 @@ JOIN_KEY=<the secret> ./run.sh frantics <PS4 IP address>   # Windows: $env:JOIN_
   session into `work/sessions/` and shows a "bug" button on the phones that
   marks a moment in it. The file holds the players' names and selfies. See
   [docs/testing.md](docs/testing.md).
+- The bridge does not find the console: it must be on, not in rest mode, and
+  on the same network as this computer. Some routers keep Wi-Fi and cable
+  apart; then pass the console's IP address.
 - "No game found" on the phone means the console did not answer. Check the IP
   address and that the game is waiting for players.
 - Adding `&debug=1` to the page's link (`#debug=1` to your own fixed address)

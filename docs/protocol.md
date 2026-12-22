@@ -126,7 +126,8 @@ Batch (`UDPBatch`), carried as a network-message payload:
 - The phone keeps only consoles whose `running-app-name` exactly matches a line of `ExportedProject/Assets/TextAsset/ps4AppName.txt` (18 lines: 9 localised titles, each also with a trademark sign; lines are trimmed).
 - Choice (`OneRPCConsoleConnectivityWorker`, values from `App-Master.unity`): after at least 1 s, one console is auto-selected; 2 or more open CHOOSE_PS4; none for 10 s shows "No game found". Manual IP entry and Wi-Fi Direct (hotspot subnets 192.168.52/53, console at `.1`) are alternatives.
 - The chosen IP and name are saved as PlayerPrefs `OLD_SERVER_IP` / `OLD_SERVER_NAME` for the Reconnect button.
-- Port: none of this is needed. The QR code fragment (`h`, `p`, `u`, `w`, `f`, `t`) replaces discovery, the console list, manual IP and Wi-Fi Direct.
+- Bridge: `bridge/discover.go` sends the same search, to port 987 (PS4) and 9302 (PS5, protocol version `00030010`; checked live).
+- Port: the page needs none of this. The QR code fragment (`h`, `p`, `u`, `w`, `f`, `t`) replaces discovery, the console list, manual IP and Wi-Fi Direct.
 
 ## 3. Join, rejoin and leave
 

@@ -8,7 +8,7 @@ to work so far.
 
 ```sh
 python3 -m pipeline.build_page                  # after any change to web/
-RECORD=1 ./run.sh frantics <PS4 IP> [extra player IPs]
+RECORD=1 ./run.sh frantics
 ```
 
 - The bridge writes everything to `work/sessions/<game>-<time>.jsonl`: each
