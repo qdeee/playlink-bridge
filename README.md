@@ -2,17 +2,18 @@
 
 [![test](https://github.com/qdeee/playlink-bridge/actions/workflows/test.yml/badge.svg)](https://github.com/qdeee/playlink-bridge/actions/workflows/test.yml)
 
-Play the PS4 PlayLink party games *That's You!* and *Knowledge is Power* with
-phone browsers, now that their companion apps are gone from the app stores.
+Play the PS4 PlayLink party games *That's You!*, *Knowledge is Power* and
+*Frantics* with phone browsers, now that their companion apps are gone from
+the app stores.
 
 Each player opens a web page on their phone, with no app to install. A small
 program on a computer in the same network passes every message between the
-page and the PS4, using the protocol the original apps used. The console sees
+page and the PS4, using the protocols the original apps used. The console sees
 ordinary players.
 
 > **Unofficial fan project.** It is not affiliated with, endorsed by or
-> sponsored by Sony Interactive Entertainment or Wish Studios. It contains no
-> game assets. See [Legal](#legal).
+> sponsored by Sony Interactive Entertainment, Wish Studios or NapNok Games.
+> It contains no game assets. See [Legal](#legal).
 
 ## Status
 
@@ -20,7 +21,7 @@ ordinary players.
 |---|---|
 | *That's You!* | Played against a real PS4. |
 | *Knowledge is Power* | All screens done, including the obstacles (ice, gloop, bombs, nibblers), the power-play wheel and the final. Checked against a recorded session and in a desktop browser. Not yet played against a console through this bridge. |
-| *Frantics* | In progress. The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). With `./run.sh frantics`, it has been played against a real PS4 from the lobby to the final, also with two phones; some of its mini-games have not come up yet (see [docs/testing.md](docs/testing.md)). The controller comes in our own look or with the app's art. |
+| *Frantics* | Played against a real PS4 from the lobby to the final, also with two phones. Every mini-game has its controller, but some have not come up in a live game yet, and some fixes from the first games still wait to be seen on a console ([docs/testing.md](docs/testing.md) lists them). The game uses Unity's UNET instead of the protocol of the other two (see [docs/unet.md](docs/unet.md)). |
 
 The bridge runs on macOS, Linux and Windows. It has been played with on macOS
 (Apple silicon) with iPhones. On Linux the tests, the page build, the extra
@@ -117,7 +118,7 @@ other two games have not been tried with several phones yet.
 ### Looking at the screens without a console
 
 ```sh
-./run.sh demo kip        # or: ./run.sh demo thatsyou
+./run.sh demo kip        # or: ./run.sh demo thatsyou, ./run.sh demo frantics
 ```
 
 This prints a link to a list of every screen with sample data. Nothing
@@ -225,23 +226,12 @@ python3 -m pipeline.build_page \
 - Each app is unpacked once and kept in `work/`, so later builds can leave
   its option out. `--no-art` builds the plain page again without removing
   anything.
-- For Frantics the build takes the pictures (each level's button, the
-  auction's lots, the controls of "how to play"), the font, the sounds of
-  the fox's phone call with his voice and, in every language of the app,
-  its wording: game titles, how to win and to play, the fox's missions,
-  buttons and headings. What the app has no text for stays ours. A page
-  built with the art still shows our own look when `&look=own` is added to
-  its link.
-
 - Only these versions are accepted; the build checks each file's SHA-256.
 - The build unpacks the apps with [AssetRipper](https://github.com/AssetRipper/AssetRipper).
   It is downloaded on first use from its GitHub release, and its checksum is
   verified.
 - Everything taken from the apps stays in `work/`, which git ignores. This
   repository does not contain or link to the apps or anything taken from them.
-- While the bridge runs, the built page, including that art, can be reached
-  by anyone who has the tunnel's random address, or, with your own tunnel,
-  the link with its secret path. Nothing is served when the bridge stops.
 
 ## Repository layout
 
@@ -252,7 +242,7 @@ python3 -m pipeline.build_page \
 | `web/` | the phone page. Shared code is in the top folders of `web/js/`; each game has `web/js/games/<game>/`, listed in `web/js/games/index.js` |
 | `pipeline/` | builds the page into `work/web-dist`; `build_thatsyou.py`, `build_kip.py` and `build_frantics.py` take the art from each app |
 | `scripts/` | `session.mjs` prints a recorded session; extra local addresses for extra phones (`.sh` for macOS and Linux, `.ps1` for Windows) |
-| `docs/` | notes on the protocol and the original phone app, and a catalogue of messages |
+| `docs/` | notes on the two protocols (`protocol.md`, `unet.md`) and the original phone app, a catalogue of messages, and what has been tested on a real console (`testing.md`) |
 | `work/`, `bin/` | build output, downloaded tools, unpacked apps (not tracked) |
 
 `web/README.md` describes the page in more detail.
@@ -265,6 +255,7 @@ Adding a game means adding a folder in `web/js/games/` and one entry each in
 ```sh
 (cd bridge && go test ./...)
 node --test $(find web/test -name '*.test.mjs')
+python3 -m unittest discover -s pipeline -t .
 ```
 
 Node.js 20 or newer is only needed for the page's tests. GitHub Actions runs
@@ -272,33 +263,24 @@ these tests and a plain-look page build on Linux, macOS and Windows.
 
 ## Credits
 
-The phone page, the WebRTC link (`bridge/pagelink/`, called `iwyknet`
-upstream), parts of the build and the protocol notes in `docs/` come from
-[thats-you-desktop](https://github.com/007hacky007/thats-you-desktop) by
-007hacky007. They are used under the MIT License; the notice is in
-[`LICENSE.thats-you-desktop`](LICENSE.thats-you-desktop). They were copied
-from upstream commit `f6bfc505b2a90d2de87bbf23e52a2029feb38ac0` and changed
-as follows:
+The phone page's shared code and its *That's You!* screens, the WebRTC link
+(`bridge/pagelink/`), parts of the build and the protocol notes in `docs/`
+come from [thats-you-desktop](https://github.com/007hacky007/thats-you-desktop)
+by 007hacky007 and were changed here. They are used under the MIT License;
+the notice is in [`LICENSE.thats-you-desktop`](LICENSE.thats-you-desktop).
 
-| Here | Upstream | Changes |
-|---|---|---|
-| `web/` | `web/` | each game in its own folder, *Knowledge is Power* screens, live previews in the camera's effects panel, a demo list per game |
-| `bridge/pagelink/` | `native/iwyknet/` (without the Unity plugin) | renamed, part of the bridge's Go module |
-| `pipeline/` | parts of `pipeline/` | a builder per game; `build_kip.py` is new |
-| `docs/` | `docs/notes/`, `protocol/` | none |
-
-The bridge itself (`bridge/*.go`), the *Knowledge is Power* code and the
-scripts were written for this project.
+The bridge itself and the *Knowledge is Power* and *Frantics* code were
+written for this project.
 
 ## Legal
 
 - This is an independent, non-commercial fan project. It is not affiliated
   with, endorsed by or sponsored by Sony Interactive Entertainment, Wish
-  Studios or any other rights holder.
+  Studios, NapNok Games or any other rights holder.
 - PlayStation, PS4 and PlayLink are trademarks of Sony Interactive
-  Entertainment Inc. *That's You!* and *Knowledge is Power* are trademarks of
-  their respective owners. They are named here only to say which games this
-  software works with.
+  Entertainment Inc. *That's You!*, *Knowledge is Power* and *Frantics* are
+  trademarks of their respective owners. They are named here only to say
+  which games this software works with.
 - This repository contains no code, art, audio, fonts or text from the
   games or their apps. The original look is optional: the build takes it
   only from copies of the apps that you supply, and only on your own
